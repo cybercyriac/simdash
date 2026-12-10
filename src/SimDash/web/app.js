@@ -45,6 +45,7 @@ function connect() {
     if (m.t === 'tel') { state.tel = m; schedule(); }
     else if (m.t === 'info') onInfo(m);
     else if (m.t === 'aviso') toast(m.msg);
+    else if (m.t === 'music') onMusic(m);
   };
   ws.onclose = () => {
     setLink(false);
@@ -381,6 +382,89 @@ function renderButtons(t) {
     setClass(b.el, 'phase-off', phaseOff);
     setText(b.badge, badge);
   }
+}
+
+// ---------------------------------------------------------------- música
+const music = { m: null, at: 0, art: '' };
+
+function onMusic(m) {
+  music.m = m;
+  music.at = performance.now();
+  renderMusic();
+}
+
+function fmtTime(s) {
+  s = Math.max(0, Math.floor(s));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function renderMusic() {
+  const m = music.m;
+  const on = !!(m && m.on);
+  setText($('musicApp'), on ? (m.app || 'Música') : 'Nada sonando');
+  setText($('musicTitle'), on ? (m.title || 'Sin título') : 'Pon música en el PC');
+  setText($('musicArtist'), on ? [m.artist, m.album].filter(Boolean).join(' · ') : 'Spotify, YouTube, el reproductor de Windows…');
+  $('playIcon').setAttribute('href', on && m.playing ? '#i-pause' : '#i-play');
+  const art = on ? m.art : '';
+  if (art !== music.art) {
+    music.art = art;
+    const img = $('cover');
+    if (art) {
+      img.src = `/api/caratula?k=${art}`;
+    } else {
+      img.removeAttribute('src');
+      img.classList.remove('on');
+      $('musicBg').classList.remove('on');
+    }
+  }
+  updateMusicProgress();
+}
+
+$('cover').addEventListener('load', () => {
+  $('cover').classList.add('on');
+  $('musicBg').style.backgroundImage = `url("${$('cover').src}")`;
+  $('musicBg').classList.add('on');
+});
+$('cover').addEventListener('error', () => {
+  $('cover').classList.remove('on');
+  $('musicBg').classList.remove('on');
+});
+
+function updateMusicProgress() {
+  const m = music.m;
+  if (!m || !m.on) {
+    setText($('musicPos'), '0:00');
+    setText($('musicDur'), '0:00');
+    $('musicBar').style.width = '0';
+    return;
+  }
+  let pos = m.pos + (m.playing ? (performance.now() - music.at) / 1000 : 0);
+  if (m.dur > 0) pos = Math.min(pos, m.dur);
+  setText($('musicPos'), fmtTime(pos));
+  setText($('musicDur'), m.dur > 0 ? fmtTime(m.dur) : '--:--');
+  $('musicBar').style.width = m.dur > 0 ? `${(pos / m.dur) * 100}%` : '0';
+}
+setInterval(updateMusicProgress, 500);
+
+for (const b of document.querySelectorAll('[data-cmd]')) {
+  b.addEventListener('pointerdown', () => { b.classList.add('down'); vibrate(12); });
+  const up = (commit) => {
+    if (!b.classList.contains('down')) return;
+    b.classList.remove('down');
+    if (!commit) return;
+    if (!send({ t: 'm', cmd: b.dataset.cmd })) { toast('Sin conexión con el PC'); return; }
+    // Respuesta inmediata en el botón; el PC confirma al momento.
+    if (b.dataset.cmd === 'toggle' && music.m && music.m.on) {
+      updateMusicProgress();
+      music.m.pos += music.m.playing ? (performance.now() - music.at) / 1000 : 0;
+      music.at = performance.now();
+      music.m.playing = music.m.playing ? 0 : 1;
+      renderMusic();
+    }
+  };
+  b.addEventListener('pointerup', () => up(true));
+  b.addEventListener('pointercancel', () => up(false));
+  b.addEventListener('pointerleave', () => up(false));
 }
 
 // ---------------------------------------------------------------- pantallas deslizables

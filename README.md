@@ -1,10 +1,12 @@
 # simdash
 
-Dashboard y botonera de **Assetto Corsa** en el móvil. Un programa en el PC (`simdash.exe`) lee la telemetría de AC, sirve una web en tu red de casa y pulsa teclas cuando tocas los botones del móvil.
+Dashboard y botonera de **Assetto Corsa** en el móvil. Un programa en el PC (`simdash.exe`) lee la telemetría de AC, sirve una web en tu red de casa, pulsa teclas cuando tocas los botones del móvil y te deja manejar la música del PC.
 
 | Conducción | Botonera |
 |---|---|
 | ![Conducción](docs/capturas/1-conduccion.png) | ![Botonera](docs/capturas/2-botonera.png) |
+| **Testigos encendidos** (warning, limpias, ABS actuando) | **Música** |
+| ![Testigos](docs/capturas/3-testigos.png) | ![Música](docs/capturas/4-musica.png) |
 
 Hecho para **AC clásico + Content Manager + Custom Shaders Patch (CSP)**, pensando en servidores **No Hesi** (tráfico, autopista, coches de calle con luces, intermitentes y limpias). Funciona igual en cualquier sesión, online u offline.
 
@@ -59,6 +61,17 @@ Se cambia de pantalla **deslizando** a los lados (o tocando los puntitos de abaj
 Botones grandes con vibración al pulsar. Se iluminan con el estado real del coche (luces, largas, intermitentes, warning, limpias, limitador…). Los que pone «mantén» (claxon, ráfagas, mirar atrás) funcionan mientras tienes el dedo encima. Si deslizas empezando encima de un botón, cambia de pantalla sin pulsarlo.
 
 Arriba, mientras estás en la botonera, sigues viendo marcha y velocidad.
+
+### Música
+
+Lo que suena en el PC, sea lo que sea: **Spotify**, YouTube o Spotify web en Chrome/Edge, el reproductor de Windows, Apple Music, Deezer… Cualquier app que salga en el control multimedia de Windows (el que aparece al subir el volumen o en la barra de tareas). simdash lo lee con la misma API de Windows (`GlobalSystemMediaTransportControlsSessionManager`).
+
+- **Carátula** (también de fondo, difuminada), título, artista, disco y de qué app viene.
+- **Barra de progreso** con el tiempo.
+- **Anterior, play/pausa, siguiente** en grande.
+- **Volumen −, silenciar, volumen +**: el volumen general de Windows (teclas multimedia), así que no hace falta salir del juego.
+
+Si suenan varias cosas a la vez, manda la que Windows considera «actual» (la última que empezó a sonar). Si no hay ninguna app registrada, play/siguiente/anterior se mandan como teclas multimedia normales.
 
 ### Ajustes (⚙)
 
@@ -200,6 +213,7 @@ Estructura:
 - `src/SimDash/Telemetry/` — lectura de AC, demo, delta y consumo, y el bucle que manda la telemetría.
 - `src/SimDash/Input/` — combinaciones de teclas, tabla de scancodes, `SendInput`, mando virtual y cola de acciones.
 - `src/SimDash/Web/` — WebSocket, ficheros de la web, certificados, IPs y QR.
+- `src/SimDash/Music/` — «lo que suena» de Windows (y una lista de mentira para la demo).
 - `src/SimDash/web/` — la web del móvil (HTML/CSS/JS sin compilar, va embebida en el exe).
 - `csp/SimDash/` — la app Lua de CSP (también va embebida en el exe).
 - `tests/SimDash.Tests/` — tests.

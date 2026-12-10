@@ -34,6 +34,14 @@
     <symbol id="i-abs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 6.5a11 11 0 0 0 0 11M21 6.5a11 11 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="12" y="15" text-anchor="middle" font-size="7.5" font-weight="700" font-family="Rajdhani, sans-serif" fill="currentColor">ABS</text></symbol>
     <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.6" height="16" rx="1.3"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.3"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 5.2v13.6a.9.9 0 0 0 1.4.75L15 13v5.5a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-13a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5V11L5.4 4.45A.9.9 0 0 0 4 5.2z"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M20 5.2v13.6a.9.9 0 0 1-1.4.75L9 13v5.5a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-13a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 .5.5V11l9.6-6.55A.9.9 0 0 1 20 5.2z"/></symbol>
+    <symbol id="i-vol-up" viewBox="0 0 24 24"><path d="M3 9.5v5h3.5L12 19V5L6.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-vol-down" viewBox="0 0 24 24"><path d="M3 9.5v5h3.5L12 19V5L6.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9.5v5h3.5L12 19V5L6.5 9.5z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.83V5l12-2v12.5a3 3 0 1 1-2-2.83V6.4L9 7.9z"/></symbol>
   </defs>
 </svg>
 
@@ -135,6 +143,34 @@
     <!-- ======================= BOTONERA ======================= -->
     <section class="screen" id="buttons" data-title="Botonera">
       <div class="button-grid" id="buttonGrid"></div>
+    </section>
+
+    <!-- ======================= MÚSICA ======================= -->
+    <section class="screen" id="music" data-title="Música">
+      <div class="music-bg" id="musicBg"></div>
+      <div class="music">
+        <div class="cover" id="coverBox">
+          <img id="cover" alt="">
+          <svg class="cover-empty"><use href="#i-note"/></svg>
+        </div>
+        <div class="music-info">
+          <div class="music-app" id="musicApp">Nada sonando</div>
+          <div class="music-title" id="musicTitle">Pon música en el PC</div>
+          <div class="music-artist" id="musicArtist">Spotify, YouTube, el reproductor de Windows…</div>
+          <div class="music-progress"><i id="musicBar"></i></div>
+          <div class="music-times"><span id="musicPos">0:00</span><span id="musicDur">0:00</span></div>
+          <div class="music-ctrl">
+            <button class="mbtn" data-cmd="prev" aria-label="Anterior"><svg><use href="#i-prev"/></svg></button>
+            <button class="mbtn play" data-cmd="toggle" aria-label="Play/pausa"><svg><use id="playIcon" href="#i-play"/></svg></button>
+            <button class="mbtn" data-cmd="next" aria-label="Siguiente"><svg><use href="#i-next"/></svg></button>
+          </div>
+          <div class="music-vol">
+            <button class="vbtn" data-cmd="voldown" aria-label="Bajar volumen"><svg><use href="#i-vol-down"/></svg></button>
+            <button class="vbtn" data-cmd="mute" aria-label="Silenciar"><svg><use href="#i-mute"/></svg></button>
+            <button class="vbtn" data-cmd="volup" aria-label="Subir volumen"><svg><use href="#i-vol-up"/></svg></button>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 

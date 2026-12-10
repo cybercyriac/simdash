@@ -43,7 +43,7 @@ async function show(i) {
 // Esperar a que la demo complete una vuelta para que haya delta y consumo.
 await page.waitForFunction(() => document.getElementById('delta').textContent !== '—', { timeout: 120000 }).catch(() => console.warn('sin delta todavía'));
 
-const shots = (process.env.SHOTS || 'conduccion,botonera').split(',');
+const shots = (process.env.SHOTS || 'conduccion,botonera,2:4-musica').split(',');
 if (shots.includes('conduccion')) {
   await show(0);
   // Una captura con el reloj alto de vueltas (luces de cambio encendidas) queda más vistosa.

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SimDash;
 using SimDash.Input;
+using SimDash.Music;
 using SimDash.Setup;
 using SimDash.Telemetry;
 using SimDash.Web;
@@ -67,22 +68,26 @@ foreach (var err in actionErrors) Log.Warn($"simdash.json: {err}");
 ITelemetrySource source;
 IKeySender keys;
 IVirtualPad? pad = null;
+IMusicSource music;
 #if WINDOWS
 if (demo)
 {
     source = new DemoSource();
     keys = new ConsoleKeySender();
+    music = new DemoMusicSource();
 }
 else
 {
     source = new AcSharedMemorySource();
     keys = new WindowsKeySender();
+    music = new WindowsMusicSource();
     if (config.VirtualPad.Enabled) pad = VigemPad.TryCreate();
     if (config.InstallCspApp) CspAppInstaller.Run(config, appDir);
 }
 #else
 source = new DemoSource();
 keys = new ConsoleKeySender();
+music = new DemoMusicSource();
 #endif
 
 await using var actionService = new ActionService(actions, keys, pad, config.TapMs, config.HoldMaxMs, demo ? source.OnAction : null);
@@ -111,10 +116,11 @@ if (config.Https)
 }
 builder.WebHost.ConfigureKestrel(k => k.ListenAnyIP(config.Port));
 
-var hub = new ClientHub();
+var hub = new ClientHub { Music = music.CommandAsync };
 var files = new StaticFiles(cli.WebFolder);
 builder.Services.AddSingleton(hub);
 builder.Services.AddHostedService(_ => new TelemetryService(source, hub, config, actionService, demo ? "demo" : "ac"));
+builder.Services.AddHostedService(_ => new MusicService(music, hub));
 
 var app = builder.Build();
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(5) });
@@ -124,6 +130,14 @@ app.Map("/ws", async (HttpContext ctx) =>
     if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }
     using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
     await hub.RunAsync(socket, ctx.Connection.RemoteIpAddress?.ToString() ?? "?", actionService, ctx.RequestAborted);
+});
+
+// Carátula de lo que suena. El móvil la pide con ?k=<hash> para no quedarse con una vieja en caché.
+app.MapGet("/api/caratula", (HttpContext ctx) =>
+{
+    if (music.Artwork is not { } art) return Results.NotFound();
+    ctx.Response.Headers.CacheControl = "public, max-age=86400";
+    return Results.Bytes(art.Data, art.ContentType);
 });
 
 app.MapGet("/certificado", (HttpContext ctx) =>
@@ -171,6 +185,7 @@ catch (IOException e)
 Program.PrintBanner(config, lan, demo, ca is not null, configPath, files.Count);
 await app.WaitForShutdownAsync();
 source.Dispose();
+music.Dispose();
 return 0;
 
 public partial class Program

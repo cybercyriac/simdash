@@ -3,6 +3,7 @@ using System.Net.WebSockets;
 using System.Text.Json;
 using System.Threading.Channels;
 using SimDash.Input;
+using SimDash.Music;
 
 namespace SimDash.Web;
 
@@ -10,15 +11,21 @@ namespace SimDash.Web;
 public sealed class ClientHub
 {
     private readonly ConcurrentDictionary<int, Channel<byte[]>> _clients = new();
+    // Últimos mensajes de cada tipo que un móvil recién conectado necesita sin esperar a que cambien.
+    private readonly ConcurrentDictionary<string, byte[]> _sticky = new();
     private int _nextId;
-    private volatile byte[] _info = "{\"t\":\"info\"}"u8.ToArray();
 
     public int Count => _clients.Count;
 
-    public void SetInfo(byte[] info)
+    /// <summary>Quién atiende play/pausa/siguiente/volumen (fase de música).</summary>
+    public Func<MusicCommand, Task<bool>>? Music { get; set; }
+
+    public void SetInfo(byte[] info) => SetSticky("info", info);
+
+    public void SetSticky(string kind, byte[] message)
     {
-        _info = info;
-        Broadcast(info);
+        _sticky[kind] = message;
+        Broadcast(message);
     }
 
     public void Broadcast(byte[] message)
@@ -31,7 +38,8 @@ public sealed class ClientHub
         int id = Interlocked.Increment(ref _nextId);
         // Un móvil lento no debe frenar a nadie: si se le acumulan mensajes, se tiran los más viejos.
         var outbox = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(8) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
-        outbox.Writer.TryWrite(_info);
+        if (_sticky.TryGetValue("info", out var info)) outbox.Writer.TryWrite(info);
+        foreach (var (kind, msg) in _sticky) if (kind != "info") outbox.Writer.TryWrite(msg);
         _clients[id] = outbox;
         Log.Ok($"Móvil conectado ({remote}). Conectados: {_clients.Count}.");
 
@@ -77,15 +85,18 @@ public sealed class ClientHub
                 break;
             }
             if (!result.EndOfMessage || result.MessageType != WebSocketMessageType.Text) continue; // mensajes nuestros: siempre pequeños
-            var reply = HandleMessage(buffer.AsSpan(0, result.Count), id, actions);
+            var reply = HandleMessage(buffer.AsSpan(0, result.Count), id, actions, Music);
             if (reply is not null && _clients.TryGetValue(id, out var ch)) ch.Writer.TryWrite(reply);
         }
     }
 
-    /// <summary>{"t":"a","id":"luces","p":"tap"|"down"|"up"} → acción. Devuelve un aviso para el móvil, si hace falta.</summary>
-    internal static byte[]? HandleMessage(ReadOnlySpan<byte> json, int client, ActionService actions)
+    /// <summary>
+    /// {"t":"a","id":"luces","p":"tap"|"down"|"up"} → acción; {"t":"m","cmd":"toggle"|"next"|…} → música.
+    /// Devuelve un aviso para el móvil, si hace falta.
+    /// </summary>
+    internal static byte[]? HandleMessage(ReadOnlySpan<byte> json, int client, ActionService actions, Func<MusicCommand, Task<bool>>? music = null)
     {
-        string? type = null, actionId = null, phase = null;
+        string? type = null, actionId = null, phase = null, command = null;
         try
         {
             var reader = new Utf8JsonReader(json);
@@ -100,12 +111,20 @@ public sealed class ClientHub
                     case "t": type = value; break;
                     case "id": actionId = value; break;
                     case "p": phase = value; break;
+                    case "cmd": command = value; break;
                     default: reader.Skip(); break;
                 }
             }
         }
         catch (JsonException) { return null; }
 
+        if (type == "m")
+        {
+            if (MusicCommands.Parse(command) is not { } cmd) return null;
+            if (music is null) return Notice("La música no está disponible en este PC");
+            _ = music(cmd).ContinueWith(t => { if (t.IsFaulted) Log.Warn($"Música: {t.Exception!.GetBaseException().Message}"); }, TaskScheduler.Default);
+            return null;
+        }
         if (type != "a" || actionId is null) return null;
         var ph = phase switch { "down" => ActionPhase.Down, "up" => ActionPhase.Up, _ => ActionPhase.Tap };
         return actions.Handle(client, actionId, ph) switch
