@@ -233,6 +233,20 @@ body.ac-off .offline { display: grid; }
 .vbtn { border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .05); color: #c9d1df; border-radius: 14px; width: max(46px, 13vh); height: max(36px, 10vh); display: grid; place-items: center; }
 .vbtn svg { width: 50%; height: 60%; fill: currentColor; }
 
+/* ---------- retrovisor ---------- */
+#mirror { display: grid; grid-template-rows: 1fr auto; padding: 1vh 1.4vw 3.6vh; gap: 1vh; }
+.mirror-stage { position: relative; min-height: 0; border-radius: 14px; overflow: hidden; background: #000; border: 1px solid var(--line); }
+#mirrorCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mirror-msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); font-size: max(14px, 4vh); text-align: center; padding: 0 10%; pointer-events: none; }
+.mirror-msg[hidden] { display: none; }
+.mirror-stage.calib { touch-action: none; }
+.mirror-sel { position: absolute; border: 2px solid var(--cyan); background: rgba(0, 224, 255, .12); box-shadow: 0 0 0 9999px rgba(0, 0, 0, .45); pointer-events: none; }
+.mirror-hud { display: flex; align-items: center; gap: 1vw; font-size: max(12px, 3.4vh); color: var(--dim); }
+.mirror-hud .spacer { flex: 1; }
+.hud-btn { border: 1px solid #2c3547; background: #161b26; color: #c9d1df; border-radius: 10px; padding: .8vh 1.6vw; font-weight: 700; font-size: max(12px, 3.6vh); }
+.hud-btn.primary { border-color: var(--cyan); color: var(--cyan); }
+.hud-btn[hidden] { display: none; }
+
 /* ---------- avisos, ajustes, girar ---------- */
 #toast {
   position: fixed; left: 50%; top: 9vh; transform: translate(-50%, -20px); opacity: 0; pointer-events: none;

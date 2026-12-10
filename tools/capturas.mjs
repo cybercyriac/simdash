@@ -43,7 +43,7 @@ async function show(i) {
 // Esperar a que la demo complete una vuelta para que haya delta y consumo.
 await page.waitForFunction(() => document.getElementById('delta').textContent !== '—', { timeout: 120000 }).catch(() => console.warn('sin delta todavía'));
 
-const shots = (process.env.SHOTS || 'conduccion,botonera,2:4-musica').split(',');
+const shots = (process.env.SHOTS || 'conduccion,botonera,2:4-musica,retrovisor').split(',');
 if (shots.includes('conduccion')) {
   await show(0);
   // Una captura con el reloj alto de vueltas (luces de cambio encendidas) queda más vistosa.
@@ -74,6 +74,30 @@ for (const extra of shots.filter((s) => /^\d+:/.test(s))) {
   await new Promise((r) => setTimeout(r, 1500));
   await page.screenshot({ path: `${out}/${name}.png` });
   console.log(`${name}.png`);
+}
+if (shots.includes('retrovisor')) {
+  await show(3);
+  await page.waitForFunction(() => document.getElementById('mirrorMsg').hidden, { timeout: 10000 });
+  await new Promise((r) => setTimeout(r, 1500));
+  await page.screenshot({ path: `${out}/5-retrovisor.png` });
+  console.log('5-retrovisor.png');
+  // Ajustar zona: pantalla entera y una selección arrastrando el dedo sobre el retrovisor virtual.
+  await page.click('#btnCalib');
+  await page.waitForFunction(() => document.getElementById('mirrorInfo').textContent.includes('×1080'), { timeout: 5000 }).catch(() => {});
+  await new Promise((r) => setTimeout(r, 1500));
+  const box = await (await page.$('#mirrorStage')).boundingBox();
+  const r = await page.evaluate(() => mirror.drawRect);
+  const at = (fx, fy) => [box.x + r.x + fx * r.w, box.y + r.y + fy * r.h];
+  await page.mouse.move(...at(0.33, 0.005));
+  await page.mouse.down();
+  await page.mouse.move(...at(0.5, 0.07), { steps: 5 });
+  await page.mouse.move(...at(0.67, 0.13), { steps: 5 });
+  await page.mouse.up();
+  await new Promise((r) => setTimeout(r, 300));
+  await page.screenshot({ path: `${out}/6-ajustar-zona.png` });
+  console.log('6-ajustar-zona.png');
+  await page.click('#btnCalibCancel');
+  await new Promise((r) => setTimeout(r, 500));
 }
 
 await browser.close();

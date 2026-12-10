@@ -7,6 +7,8 @@ Dashboard y botonera de **Assetto Corsa** en el móvil. Un programa en el PC (`s
 | ![Conducción](docs/capturas/1-conduccion.png) | ![Botonera](docs/capturas/2-botonera.png) |
 | **Testigos encendidos** (warning, limpias, ABS actuando) | **Música** |
 | ![Testigos](docs/capturas/3-testigos.png) | ![Música](docs/capturas/4-musica.png) |
+| **Retrovisor** (demo) | **Ajustar la zona del retrovisor** |
+| ![Retrovisor](docs/capturas/5-retrovisor.png) | ![Ajustar zona](docs/capturas/6-ajustar-zona.png) |
 
 Hecho para **AC clásico + Content Manager + Custom Shaders Patch (CSP)**, pensando en servidores **No Hesi** (tráfico, autopista, coches de calle con luces, intermitentes y limpias). Funciona igual en cualquier sesión, online u offline.
 
@@ -72,6 +74,31 @@ Lo que suena en el PC, sea lo que sea: **Spotify**, YouTube o Spotify web en Chr
 - **Volumen −, silenciar, volumen +**: el volumen general de Windows (teclas multimedia), así que no hace falta salir del juego.
 
 Si suenan varias cosas a la vez, manda la que Windows considera «actual» (la última que empezó a sonar). Si no hay ninguna app registrada, play/siguiente/anterior se mandan como teclas multimedia normales.
+
+### Retrovisor
+
+Una **zona de la pantalla del PC en directo en el móvil**, pensada para el retrovisor virtual de AC (F11, arriba en el centro) aunque vale para cualquier cosa que se vea en pantalla: los retrovisores reales de CSP en la vista de cabina, la pantalla del coche, otra app…
+
+1. En el juego, enciende el **retrovisor virtual** (F11 o el botón «Retrovisor virtual» de la botonera).
+2. En el móvil, ve a la pantalla **Retrovisor** (la última) y toca **Ajustar zona**: verás la pantalla entera del PC.
+3. **Arrastra el dedo** sobre el retrovisor para marcarlo y toca **Guardar zona**. Se guarda en `simdash.json` → `"retrovisor"` → `"zona"` (en fracciones de pantalla, así que no depende de la resolución).
+
+Cómo funciona: simdash captura la pantalla con **Windows Graphics Capture** (la API de Windows que usa OBS), la tarjeta gráfica recorta solo la zona, se pasa a **JPEG** y va al móvil por su propio WebSocket, siempre la imagen más reciente (si la Wi-Fi se atasca se saltan imágenes en lugar de acumular retraso). **Solo captura mientras tienes abierta la pantalla Retrovisor** en el móvil; el resto del tiempo no gasta nada.
+
+Opciones en `simdash.json` → `"retrovisor"`: `"fps"` (30), `"calidad"` JPEG (70), `"anchoMax"` (960 px; si la zona es más ancha se reduce) y `"monitor"` (-1 = el monitor donde está AC; 0, 1… para elegir otro).
+
+Cosas a saber:
+
+- Necesita **Windows 10 2004** o posterior. En **Windows 10**, mientras se captura Windows dibuja un **borde amarillo** alrededor de la pantalla (lo impone Windows); en **Windows 11** simdash pide quitarlo.
+- Si la imagen sale **negra**, pon AC en **ventana sin bordes** en vez de pantalla completa exclusiva (la consola avisa).
+- **Retraso**: no lo he podido medir sin Windows. Por cómo funciona (captura + JPEG de unos pocos ms + Wi-Fi) debería quedar en torno a 50–150 ms; con la Wi-Fi de 5 GHz, mejor. Si va a tirones, baja `"fps"` a 20 o `"anchoMax"` a 640.
+- Se descartó **WebRTC**: con una zona pequeña casi todo el retraso es la Wi-Fi, y WebRTC exigiría un codificador de vídeo y una negociación que complican mucho el exe para poca mejora. Si el JPEG se queda corto, es el siguiente paso.
+
+### Cámara de parking (investigación, no implementada)
+
+- AC y CSP **no publican la imagen de ninguna cámara** para programas externos. El retrovisor virtual (F11) ya es, en la práctica, una cámara trasera, y es lo que usa la pantalla Retrovisor.
+- **CSP sí permite fabricar una**: desde Lua, `ac.GeometryShot` dibuja la escena desde una cámara cualquiera (posición, dirección, campo de visión) a una textura (así hacen algunos coches con pantalla de CSP su cámara de marcha atrás), y `:accessData()` trae los píxeles a la CPU. Una app de CSP podría colocar una cámara en el paragolpes trasero y pasar la imagen a simdash por memoria compartida, como ya hace con las luces.
+- **El precio**: un render extra de toda la escena en cada fotograma (bajada de FPS, que en No Hesi con tráfico se nota), copiar la imagen de la GPU a la CPU desde Lua, y no sé si los servidores lo permiten online. Por eso no está hecho. Alternativa ya posible: si tu coche tiene pantalla con cámara trasera de CSP visible en la vista de cabina, apunta ahí la zona del retrovisor.
 
 ### Ajustes (⚙)
 
@@ -166,6 +193,7 @@ simdash hace lo mismo que herramientas que se usan a diario en servidores públi
 
 - **Lee la memoria compartida oficial** de AC (`acpmf_physics`, `acpmf_graphics`, `acpmf_static`) en solo lectura, como SimHub o CrewChief. No se inyecta en AC, no escribe en su memoria y no toca ficheros del juego (salvo copiar la app de CSP a `apps\lua`).
 - **Pulsa teclas** con `SendInput`, como un teclado, un Stream Deck o un programa de macros.
+- **El retrovisor captura la pantalla** con Windows Graphics Capture, como OBS o la herramienta Recortes: solo ve la imagen que ya está en el monitor.
 - **La app SimDash de CSP** solo lee el estado de tu propio coche (`ac.getCar(0)`) y lo escribe en una memoria compartida con el prefijo `AcTools.CSP.Limited.`, el que CSP permite a cualquier script. No cambia controles, física ni nada del juego.
 
 No conozco ningún ajuste de servidor que bloquee apps Lua de CSP; si algún servidor lo hiciera, solo perderías los testigos de luces.
@@ -187,6 +215,20 @@ No conozco ningún ajuste de servidor que bloquee apps Lua de CSP; si algún ser
 - **Botón que avisa «no tiene tecla»**: esa acción tiene `"teclas": ""` en `simdash.json`.
 - **Testigos de luces apagados**: falta la app de CSP o no está cargando (mira su ventana en el juego).
 - **La pantalla del móvil se apaga**: toca la pantalla una vez al abrirla (Chrome necesita un toque para activar el modo «siempre encendida»); con HTTPS va mejor.
+- **El retrovisor sale negro o no se mueve**: AC en «ventana sin bordes»; comprueba que el retrovisor virtual está encendido (F11) y que la zona guardada lo cubre (Ajustar zona).
+
+## Primera prueba (lista)
+
+Lo que no se ha podido probar sin Windows, en el orden en que conviene hacerlo:
+
+1. Abrir `simdash.exe`, aceptar el firewall en **redes privadas**, abrir el QR en el móvil: sale «Esperando a Assetto Corsa…».
+2. Entrar en pista: velocidad, marcha, RPM, luces de cambio, neumáticos y combustible se mueven con el coche. Comprobar que las presiones/temperaturas cuadran con las de las apps de AC.
+3. En la consola de simdash: «App SimDash de CSP detectada». En el juego, la ventana SimDash dice «Enviando». Encender luces, largas, intermitentes, warning y limpias en el coche y ver los testigos en el móvil (también **online en No Hesi**).
+4. Botonera con AC en primer plano: luces, largas, intermitentes, warning, limpias, claxon (mantener), cámara, retrovisor virtual, TC/ABS. La consola enseña `⌨ tecla → acs` en cada pulsación.
+5. Asignar en Content Manager **F13** (ráfagas), **F14** (limitador de CSP) y **F15** (mirar atrás) con el truco del móvil, y probarlos.
+6. Música con Spotify o YouTube sonando: título, carátula, play/pausa, siguiente, volumen.
+7. Retrovisor: Ajustar zona sobre el retrovisor virtual, guardar, y mirar si el retraso es aceptable conduciendo.
+8. Opcional: certificado HTTPS e instalar como app; mando virtual con ViGEmBus.
 
 ## Para desarrollar (sin Windows)
 
@@ -204,7 +246,7 @@ dotnet test
 cd tools && npm install && node capturas.mjs http://localhost:18080
 
 # El exe para Windows (desde Linux)
-dotnet publish src/SimDash -f net10.0-windows10.0.19041.0 -r win-x64 -c Release -o artifacts/win-x64
+dotnet publish src/SimDash -f net10.0-windows10.0.22621.0 -r win-x64 -c Release -o artifacts/win-x64
 ```
 
 Estructura:
@@ -214,6 +256,7 @@ Estructura:
 - `src/SimDash/Input/` — combinaciones de teclas, tabla de scancodes, `SendInput`, mando virtual y cola de acciones.
 - `src/SimDash/Web/` — WebSocket, ficheros de la web, certificados, IPs y QR.
 - `src/SimDash/Music/` — «lo que suena» de Windows (y una lista de mentira para la demo).
+- `src/SimDash/Mirror/` — retrovisor: captura de pantalla con Windows Graphics Capture, JPEG y su WebSocket (y uno de mentira en SVG para la demo).
 - `src/SimDash/web/` — la web del móvil (HTML/CSS/JS sin compilar, va embebida en el exe).
 - `csp/SimDash/` — la app Lua de CSP (también va embebida en el exe).
 - `tests/SimDash.Tests/` — tests.

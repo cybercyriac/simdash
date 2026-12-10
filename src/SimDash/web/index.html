@@ -172,6 +172,22 @@
         </div>
       </div>
     </section>
+
+    <!-- ======================= RETROVISOR ======================= -->
+    <section class="screen" id="mirror" data-title="Retrovisor">
+      <div class="mirror-stage" id="mirrorStage">
+        <canvas id="mirrorCanvas"></canvas>
+        <div class="mirror-sel" id="mirrorSel" hidden></div>
+        <div class="mirror-msg" id="mirrorMsg">Conectando con el retrovisor…</div>
+      </div>
+      <div class="mirror-hud">
+        <span id="mirrorInfo"></span>
+        <span class="spacer"></span>
+        <button class="hud-btn" id="btnCalib">Ajustar zona</button>
+        <button class="hud-btn" id="btnCalibCancel" hidden>Cancelar</button>
+        <button class="hud-btn primary" id="btnCalibSave" hidden>Guardar zona</button>
+      </div>
+    </section>
   </main>
 
   <nav id="dots"></nav>

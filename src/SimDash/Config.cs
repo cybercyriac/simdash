@@ -32,6 +32,8 @@ public sealed class SimDashConfig
 
     [JsonPropertyName("mandoVirtual")] public VirtualPadConfig VirtualPad { get; set; } = new();
 
+    [JsonPropertyName("retrovisor")] public MirrorConfig Mirror { get; set; } = new();
+
     [JsonPropertyName("acciones")] public List<ActionConfig> Actions { get; set; } = DefaultActions();
 
     public static readonly JsonSerializerOptions JsonOptions = new()
@@ -62,6 +64,14 @@ public sealed class SimDashConfig
         {
             throw new ConfigException($"{path} no es JSON válido (línea {e.LineNumber + 1}): {e.Message}");
         }
+    }
+
+    /// <summary>Guarda los cambios hechos desde el móvil (p. ej. la zona del retrovisor). Se pierden los comentarios del fichero.</summary>
+    public void Save(string path)
+    {
+        var tmp = path + ".tmp";
+        File.WriteAllText(tmp, JsonSerializer.Serialize(this, JsonOptions));
+        File.Move(tmp, path, overwrite: true);
     }
 
     /// <summary>
@@ -100,6 +110,29 @@ public sealed class ShiftLightsConfig
     [JsonPropertyName("inicio")] public double Start { get; set; } = 0.70;
     /// <summary>Fracción a la que están todas encendidas y empiezan a parpadear: ¡cambia!</summary>
     [JsonPropertyName("cambio")] public double Shift { get; set; } = 0.94;
+}
+
+/// <summary>Zona de la pantalla que se manda al móvil como retrovisor.</summary>
+public sealed class MirrorConfig
+{
+    /// <summary>Monitor a capturar: -1 = donde esté la ventana de AC (o el principal); 0, 1… = por orden de Windows.</summary>
+    [JsonPropertyName("monitor")] public int Monitor { get; set; } = -1;
+    /// <summary>Zona en fracción de la pantalla (0–1), para que no dependa de la resolución. Se ajusta desde el móvil.</summary>
+    [JsonPropertyName("zona")] public MirrorRegion Region { get; set; } = new();
+    [JsonPropertyName("fps")] public int Fps { get; set; } = 30;
+    /// <summary>Calidad JPEG (1–100).</summary>
+    [JsonPropertyName("calidad")] public int Quality { get; set; } = 70;
+    /// <summary>Si la zona es más ancha, se reduce a este ancho antes de mandarla (menos Wi-Fi, menos retraso).</summary>
+    [JsonPropertyName("anchoMax")] public int MaxWidth { get; set; } = 960;
+}
+
+public sealed class MirrorRegion
+{
+    // Por defecto: franja centrada arriba, donde AC dibuja el retrovisor virtual (F11).
+    [JsonPropertyName("x")] public double X { get; set; } = 0.33;
+    [JsonPropertyName("y")] public double Y { get; set; } = 0.0;
+    [JsonPropertyName("ancho")] public double Width { get; set; } = 0.34;
+    [JsonPropertyName("alto")] public double Height { get; set; } = 0.13;
 }
 
 public sealed class VirtualPadConfig

@@ -492,10 +492,207 @@ function onScroll() {
   document.body.className = document.body.className.replace(/\bpage-\d\b/g, '').trim() + ` page-${i}`;
   [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === i));
   localStorage.setItem('simdash.page', String(i));
+  setMirrorVisible(pages[i] && pages[i].id === 'mirror');
 }
 
 screens.addEventListener('scroll', onScroll, { passive: true });
-window.addEventListener('resize', () => goTo(state.page, false));
+window.addEventListener('resize', () => { goTo(state.page, false); drawMirror(); });
+
+// ---------------------------------------------------------------- retrovisor
+// Solo se conecta (y el PC solo captura) mientras esta pantalla está a la vista.
+const mirror = {
+  ws: null, wanted: false, closeTimer: 0, retryTimer: 0,
+  calib: false, zona: null, sel: null, status: '',
+  img: null, busy: false, pending: null, drawRect: null,
+  frames: 0, fps: 0, fpsAt: performance.now(),
+};
+
+function setMirrorVisible(visible) {
+  mirror.wanted = visible;
+  clearTimeout(mirror.closeTimer);
+  if (visible) openMirror();
+  else mirror.closeTimer = setTimeout(() => { if (mirror.ws) mirror.ws.close(); }, 1500);
+}
+
+function openMirror() {
+  if (mirror.ws) return;
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/retrovisor`);
+  ws.binaryType = 'arraybuffer';
+  mirror.ws = ws;
+  ws.onmessage = (e) => {
+    if (typeof e.data === 'string') onMirrorStatus(JSON.parse(e.data));
+    else { mirror.pending = e.data; if (!mirror.busy) decodeMirror(); }
+  };
+  ws.onclose = () => {
+    mirror.ws = null;
+    if (mirror.calib) exitCalib();
+    showMirrorMsg(mirror.wanted ? 'Sin conexión con el retrovisor. Reintentando…' : '');
+    clearTimeout(mirror.retryTimer);
+    if (mirror.wanted) mirror.retryTimer = setTimeout(openMirror, 1500);
+  };
+  ws.onerror = () => ws.close();
+}
+
+function showMirrorMsg(text) {
+  const el = $('mirrorMsg');
+  el.textContent = text;
+  el.hidden = !text;
+}
+
+function onMirrorStatus(m) {
+  mirror.zona = m.zona;
+  mirror.status = m.status || '';
+  if (m.status && m.status.startsWith('Error')) showMirrorMsg(`No se puede capturar la pantalla. ${m.status}`);
+  if (m.mode === 'calibrar') enterCalib(); else exitCalib();
+  updateMirrorInfo();
+}
+
+async function decodeMirror() {
+  const buf = mirror.pending;
+  mirror.pending = null;
+  if (!buf) return;
+  mirror.busy = true;
+  try {
+    const kind = new Uint8Array(buf, 0, 1)[0];
+    const blob = new Blob([new Uint8Array(buf, 1)], { type: kind === 1 ? 'image/jpeg' : 'image/svg+xml' });
+    let img;
+    if (kind === 1 && window.createImageBitmap) {
+      img = await createImageBitmap(blob);
+    } else {
+      const url = URL.createObjectURL(blob);
+      img = new Image();
+      img.src = url;
+      try { await img.decode(); } finally { URL.revokeObjectURL(url); }
+    }
+    if (mirror.img && mirror.img.close) mirror.img.close();
+    mirror.img = img;
+    showMirrorMsg('');
+    drawMirror();
+    mirror.frames++;
+  } catch { /* imagen rota: se salta */ }
+  finally {
+    mirror.busy = false;
+    if (mirror.pending) decodeMirror();
+  }
+}
+
+setInterval(() => {
+  const now = performance.now();
+  mirror.fps = Math.round(mirror.frames * 1000 / (now - mirror.fpsAt));
+  mirror.frames = 0;
+  mirror.fpsAt = now;
+  if (mirror.ws) updateMirrorInfo();
+}, 1000);
+
+function updateMirrorInfo() {
+  const parts = [];
+  if (mirror.status && !mirror.status.startsWith('Error')) parts.push(mirror.status);
+  if (mirror.ws) parts.push(`${mirror.fps} fps`);
+  if (mirror.calib) parts.push('arrastra para marcar la zona del retrovisor');
+  setText($('mirrorInfo'), parts.join(' · '));
+}
+
+function drawMirror() {
+  const canvas = $('mirrorCanvas');
+  const stage = $('mirrorStage');
+  const img = mirror.img;
+  if (!img || !stage.clientWidth) return;
+  const dpr = window.devicePixelRatio || 1;
+  const cw = stage.clientWidth, ch = stage.clientHeight;
+  if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+  }
+  const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
+  if (!iw || !ih) return;
+  const scale = Math.min(cw / iw, ch / ih);
+  const w = iw * scale, h = ih * scale;
+  const r = { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
+  mirror.drawRect = r;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, r.x, r.y, r.w, r.h);
+  renderSel();
+}
+
+// --- ajustar zona: el PC manda la pantalla entera y se marca el retrovisor arrastrando el dedo.
+function enterCalib() {
+  if (!mirror.calib) mirror.sel = mirror.zona ? { ...mirror.zona } : null;
+  mirror.calib = true;
+  $('mirrorStage').classList.add('calib');
+  $('btnCalib').hidden = true;
+  $('btnCalibSave').hidden = false;
+  $('btnCalibCancel').hidden = false;
+  renderSel();
+}
+
+function exitCalib() {
+  mirror.calib = false;
+  mirror.sel = null;
+  $('mirrorStage').classList.remove('calib');
+  $('btnCalib').hidden = false;
+  $('btnCalibSave').hidden = true;
+  $('btnCalibCancel').hidden = true;
+  renderSel();
+}
+
+function renderSel() {
+  const el = $('mirrorSel');
+  const r = mirror.drawRect, s = mirror.sel;
+  if (!mirror.calib || !r || !s) { el.hidden = true; return; }
+  el.hidden = false;
+  el.style.left = `${r.x + s.x * r.w}px`;
+  el.style.top = `${r.y + s.y * r.h}px`;
+  el.style.width = `${s.w * r.w}px`;
+  el.style.height = `${s.h * r.h}px`;
+}
+
+function stagePoint(e) {
+  const box = $('mirrorStage').getBoundingClientRect();
+  const r = mirror.drawRect || { x: 0, y: 0, w: box.width, h: box.height };
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  return { x: clamp((e.clientX - box.left - r.x) / r.w), y: clamp((e.clientY - box.top - r.y) / r.h) };
+}
+
+let dragFrom = null;
+$('mirrorStage').addEventListener('pointerdown', (e) => {
+  if (!mirror.calib) return;
+  dragFrom = stagePoint(e);
+  $('mirrorStage').setPointerCapture(e.pointerId);
+});
+$('mirrorStage').addEventListener('pointermove', (e) => {
+  if (!dragFrom) return;
+  const p = stagePoint(e);
+  mirror.sel = { x: Math.min(dragFrom.x, p.x), y: Math.min(dragFrom.y, p.y), w: Math.abs(p.x - dragFrom.x), h: Math.abs(p.y - dragFrom.y) };
+  renderSel();
+});
+const endDrag = () => {
+  if (!dragFrom) return;
+  dragFrom = null;
+  if (mirror.sel && (mirror.sel.w < 0.02 || mirror.sel.h < 0.02)) mirror.sel = mirror.zona ? { ...mirror.zona } : null;
+  renderSel();
+};
+$('mirrorStage').addEventListener('pointerup', endDrag);
+$('mirrorStage').addEventListener('pointercancel', endDrag);
+
+function mirrorSend(obj) {
+  if (mirror.ws && mirror.ws.readyState === WebSocket.OPEN) { mirror.ws.send(JSON.stringify(obj)); return true; }
+  toast('Sin conexión con el retrovisor');
+  return false;
+}
+
+$('btnCalib').addEventListener('click', () => { vibrate(12); if (mirrorSend({ cmd: 'calibrar' })) enterCalib(); });
+$('btnCalibCancel').addEventListener('click', () => { vibrate(12); mirrorSend({ cmd: 'normal' }); exitCalib(); });
+$('btnCalibSave').addEventListener('click', () => {
+  vibrate(20);
+  const s = mirror.sel;
+  if (!s) { toast('Marca la zona arrastrando el dedo'); return; }
+  if (mirrorSend({ cmd: 'zona', x: s.x, y: s.y, w: s.w, h: s.h })) { exitCalib(); toast('Zona guardada'); }
+});
+
 
 // ---------------------------------------------------------------- pantalla completa y pantalla encendida
 let wakeLock = null;
