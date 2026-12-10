@@ -1,0 +1,141 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace SimDash;
+
+/// <summary>Contenido de <c>simdash.json</c>. Se crea con valores por defecto la primera vez.</summary>
+public sealed class SimDashConfig
+{
+    [JsonPropertyName("puerto")] public int Port { get; set; } = 8080;
+
+    /// <summary>HTTPS con certificado propio: necesario para instalar la web como app de verdad (ver README).</summary>
+    [JsonPropertyName("https")] public bool Https { get; set; } = true;
+    [JsonPropertyName("puertoHttps")] public int HttpsPort { get; set; } = 8443;
+
+    /// <summary>Envíos de telemetría por segundo al móvil.</summary>
+    [JsonPropertyName("frecuenciaHz")] public int RateHz { get; set; } = 30;
+
+    /// <summary>Cuánto se mantiene pulsada una tecla en las acciones de «pulsar». AC lee el teclado una vez por fotograma: menos de ~40 ms puede perderse.</summary>
+    [JsonPropertyName("pulsacionMs")] public int TapMs { get; set; } = 70;
+
+    /// <summary>Seguridad: una acción de «mantener» (claxon, ráfagas) se suelta sola pasado este tiempo.</summary>
+    [JsonPropertyName("mantenerMaxMs")] public int HoldMaxMs { get; set; } = 8000;
+
+    [JsonPropertyName("lucesCambio")] public ShiftLightsConfig ShiftLights { get; set; } = new();
+
+    /// <summary>Copiar la app de CSP (testigos de luces/intermitentes) a assettocorsa\apps\lua al arrancar.</summary>
+    [JsonPropertyName("instalarAppCsp")] public bool InstallCspApp { get; set; } = true;
+
+    /// <summary>Carpeta de Assetto Corsa si no está en Steam por defecto, p. ej. "D:\\Juegos\\steamapps\\common\\assettocorsa".</summary>
+    [JsonPropertyName("carpetaAC")] public string? AcFolder { get; set; }
+
+    [JsonPropertyName("mandoVirtual")] public VirtualPadConfig VirtualPad { get; set; } = new();
+
+    [JsonPropertyName("acciones")] public List<ActionConfig> Actions { get; set; } = DefaultActions();
+
+    public static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        PropertyNameCaseInsensitive = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    public static SimDashConfig LoadOrCreate(string path, out bool created)
+    {
+        created = !File.Exists(path);
+        if (created)
+        {
+            var fresh = new SimDashConfig();
+            File.WriteAllText(path, JsonSerializer.Serialize(fresh, JsonOptions));
+            return fresh;
+        }
+        try
+        {
+            return JsonSerializer.Deserialize<SimDashConfig>(File.ReadAllText(path), JsonOptions)
+                ?? throw new ConfigException($"{path} está vacío.");
+        }
+        catch (JsonException e)
+        {
+            throw new ConfigException($"{path} no es JSON válido (línea {e.LineNumber + 1}): {e.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Teclas por defecto. Las de AC y CSP son las suyas de fábrica; las acciones que no traen tecla
+    /// de fábrica usan F13–F24, que no existen en ningún teclado físico y por eso no chocan con nada:
+    /// se asignan en Content Manager pulsando el botón del móvil (ver README).
+    /// </summary>
+    public static List<ActionConfig> DefaultActions() =>
+    [
+        new("luces", "Luces", "L", note: "AC · Headlights (L de fábrica)"),
+        new("largas", "Largas", "Alt+L", note: "CSP · High/low beams (Alt+L de fábrica)"),
+        new("rafagas", "Ráfagas", "F13", ActionMode.Hold, note: "AC · Flash headlights: asígnale F13 en Content Manager"),
+        new("intermitente_izq", "Intermitente izquierdo", "Alt+Left", note: "CSP · Left turn signal (Alt+← de fábrica)"),
+        new("warning", "Warning", "Alt+Down", note: "CSP · Hazards (Alt+↓ de fábrica)"),
+        new("intermitente_der", "Intermitente derecho", "Alt+Right", note: "CSP · Right turn signal (Alt+→ de fábrica)"),
+        new("claxon", "Claxon", "H", ActionMode.Hold, note: "AC · Horn (H de fábrica)"),
+        new("limpias_mas", "Limpias +", "Alt+NumPad2", note: "CSP · Speed up wipers (Alt+Num2 de fábrica)"),
+        new("limpias_menos", "Limpias −", "Alt+NumPad1", note: "CSP · Slow down wipers (Alt+Num1 de fábrica)"),
+        new("limpias_off", "Limpias off", "Alt+NumPad0", note: "CSP · Stop wipers (Alt+Num0 de fábrica)"),
+        new("limitador", "Limitador de boxes", "F14", note: "CSP · Pit limiter: asígnale F14 en Content Manager"),
+        new("extra_a", "Antinieblas (extra A)", "Alt+NumPad7", note: "CSP · Extra option A (Alt+Num7 de fábrica); según el coche es antinieblas, luz extra…"),
+        new("camara", "Cámara", "F1", note: "AC · Cambiar cámara (F1)"),
+        new("retrovisor", "Retrovisor virtual", "F11", note: "AC · Virtual mirror (F11)"),
+        new("mirar_atras", "Mirar atrás", "F15", ActionMode.Hold, note: "AC · Look back: asígnale F15 en Content Manager"),
+        new("tc_mas", "TC +", "Ctrl+T", note: "AC · TC arriba (Ctrl+T)"),
+        new("tc_menos", "TC −", "Ctrl+Shift+T", note: "AC · TC abajo (Ctrl+Shift+T)"),
+        new("abs_mas", "ABS +", "Ctrl+A", note: "AC · ABS arriba (Ctrl+A)"),
+        new("abs_menos", "ABS −", "Ctrl+Shift+A", note: "AC · ABS abajo (Ctrl+Shift+A)"),
+        new("guardar_clip", "Guardar clip", "Ctrl+Shift+S", note: "CSP · Guarda la repetición de los últimos 30 s (Ctrl+Shift+S)"),
+    ];
+}
+
+public sealed class ShiftLightsConfig
+{
+    /// <summary>Fracción de las RPM máximas a la que se enciende la primera luz.</summary>
+    [JsonPropertyName("inicio")] public double Start { get; set; } = 0.70;
+    /// <summary>Fracción a la que están todas encendidas y empiezan a parpadear: ¡cambia!</summary>
+    [JsonPropertyName("cambio")] public double Shift { get; set; } = 0.94;
+}
+
+public sealed class VirtualPadConfig
+{
+    /// <summary>Usar un mando de Xbox virtual (ViGEmBus) en las acciones que tengan "boton".</summary>
+    [JsonPropertyName("activo")] public bool Enabled { get; set; }
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter<ActionMode>))]
+public enum ActionMode
+{
+    /// <summary>Un toque: pulsar y soltar.</summary>
+    [JsonStringEnumMemberName("pulsar")] Tap,
+    /// <summary>Mientras mantienes el dedo (claxon, ráfagas).</summary>
+    [JsonStringEnumMemberName("mantener")] Hold,
+}
+
+public sealed class ActionConfig
+{
+    public ActionConfig() { }
+
+    public ActionConfig(string id, string name, string keys, ActionMode mode = ActionMode.Tap, string? note = null)
+    {
+        Id = id; Name = name; Keys = keys; Mode = mode; Note = note;
+    }
+
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("nombre")] public string Name { get; set; } = "";
+    /// <summary>Combinación como en CSP: "L", "Alt+Left", "Ctrl+Shift+T", "F13"… Vacío = sin tecla.</summary>
+    [JsonPropertyName("teclas")] public string Keys { get; set; } = "";
+    [JsonPropertyName("modo")] public ActionMode Mode { get; set; } = ActionMode.Tap;
+    /// <summary>Botón del mando virtual (A, B, X, Y, LB, RB, Back, Start, LS, RS, Arriba, Abajo, Izquierda, Derecha).</summary>
+    [JsonPropertyName("boton")] public string? PadButton { get; set; }
+    /// <summary>Ocultar el botón en la botonera sin borrar la acción.</summary>
+    [JsonPropertyName("visible")] public bool Visible { get; set; } = true;
+    [JsonPropertyName("nota")] public string? Note { get; set; }
+}
+
+public sealed class ConfigException(string message) : Exception(message);

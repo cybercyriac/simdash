@@ -1,0 +1,8 @@
+bin/
+obj/
+artifacts/
+publish/
+node_modules/
+*.user
+.vs/
+.idea/

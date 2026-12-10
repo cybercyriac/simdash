@@ -1,0 +1,532 @@
+'use strict';
+// simdash: web del móvil. Sin dependencias ni compilación: el exe la sirve tal cual.
+
+const $ = (id) => document.getElementById(id);
+
+const ICONS = {
+  luces: 'i-low', largas: 'i-high', rafagas: 'i-flash', intermitente_izq: 'i-left', intermitente_der: 'i-right',
+  warning: 'i-hazard', claxon: 'i-horn', limpias_mas: 'i-wiper', limpias_menos: 'i-wiper', limpias_off: 'i-wiper',
+  limitador: 'i-pit', extra_a: 'i-fog', camara: 'i-camera', retrovisor: 'i-mirror', mirar_atras: 'i-back',
+  guardar_clip: 'i-clip', tc_mas: 'i-tc', tc_menos: 'i-tc', abs_mas: 'i-abs', abs_menos: 'i-abs',
+};
+const COLORS = {
+  luces: 'green', largas: 'blue', rafagas: 'blue', intermitente_izq: 'green', intermitente_der: 'green', warning: 'red',
+  claxon: 'cyan', limitador: 'amber', extra_a: 'green', limpias_mas: 'cyan', limpias_menos: 'cyan',
+};
+
+const state = {
+  info: null,
+  tel: null,
+  linkOk: false,
+  lastMsg: 0,
+  page: 0,
+  prefs: loadPrefs(),
+  pressed: new Set(),
+  cspHintShown: false,
+};
+
+function loadPrefs() {
+  const def = { bar: false, vibrate: true, wake: true };
+  try { return Object.assign(def, JSON.parse(localStorage.getItem('simdash.prefs') || '{}')); } catch { return def; }
+}
+function savePrefs() { localStorage.setItem('simdash.prefs', JSON.stringify(state.prefs)); }
+
+// ---------------------------------------------------------------- conexión
+let ws = null;
+let retry = 0;
+
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+  ws.onopen = () => { retry = 0; setLink(true); };
+  ws.onmessage = (e) => {
+    state.lastMsg = performance.now();
+    let m;
+    try { m = JSON.parse(e.data); } catch { return; }
+    if (m.t === 'tel') { state.tel = m; schedule(); }
+    else if (m.t === 'info') onInfo(m);
+    else if (m.t === 'aviso') toast(m.msg);
+  };
+  ws.onclose = () => {
+    setLink(false);
+    setTimeout(connect, Math.min(3000, 250 * 2 ** retry++));
+  };
+  ws.onerror = () => ws.close();
+}
+
+function send(obj) {
+  if (ws && ws.readyState === WebSocket.OPEN) { ws.send(JSON.stringify(obj)); return true; }
+  return false;
+}
+
+function setLink(ok) {
+  state.linkOk = ok;
+  if (!ok) { state.tel = null; schedule(); }
+  updateLinkDot();
+}
+
+function updateLinkDot() {
+  const dot = $('link');
+  const fresh = performance.now() - state.lastMsg < 3000;
+  dot.className = 'dot' + (state.linkOk && fresh ? (state.tel && state.tel.on ? ' ok' : ' wait') : '');
+}
+
+setInterval(() => {
+  updateLinkDot();
+  // Si el PC deja de mandar (Wi-Fi caída sin cerrar el socket), forzar reconexión.
+  if (ws && ws.readyState === WebSocket.OPEN && performance.now() - state.lastMsg > 6000) ws.close();
+  const d = new Date();
+  setText($('clock'), `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+}, 1000);
+
+// ---------------------------------------------------------------- info y botonera
+function onInfo(m) {
+  state.info = m;
+  setText($('car'), m.car ? `${m.car}${m.track ? ' · ' + m.track : ''}` : 'simdash');
+  buildButtons(m.actions || []);
+  $('aboutInfo').textContent = `simdash ${m.version || ''} · ${m.source === 'demo' ? 'modo demo' : 'Assetto Corsa'}`;
+  lastMaxRpm = 0;
+  schedule();
+}
+
+const buttons = new Map(); // id → { el, action, badge }
+
+function buildButtons(actions) {
+  const grid = $('buttonGrid');
+  grid.textContent = '';
+  buttons.clear();
+  const n = actions.length;
+  const cols = n <= 8 ? 4 : n <= 20 ? 5 : 6;
+  grid.style.setProperty('--cols', cols);
+  for (const a of actions) {
+    const el = document.createElement('button');
+    el.className = 'btn' + (a.mode === 'hold' ? ' hold' : '') + (COLORS[a.id] ? ' ' + COLORS[a.id] : '');
+    el.dataset.id = a.id;
+    const icon = ICONS[a.id];
+    if (icon) {
+      el.insertAdjacentHTML('beforeend', `<svg><use href="#${icon}"/></svg>`);
+    } else {
+      const t = document.createElement('span');
+      t.className = 'txt';
+      t.textContent = a.name.slice(0, 3).toUpperCase();
+      el.append(t);
+    }
+    const label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = a.name;
+    el.append(label);
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    el.append(badge);
+    el.title = a.keys ? `Tecla: ${a.keys}` : 'Sin tecla';
+    bindButton(el, a);
+    grid.append(el);
+    buttons.set(a.id, { el, action: a, badge });
+  }
+}
+
+function vibrate(ms) { if (state.prefs.vibrate && navigator.vibrate) navigator.vibrate(ms); }
+
+function bindButton(el, a) {
+  let active = false;
+  const press = (e) => {
+    if (e.button > 0) return;
+    active = true;
+    el.classList.add('down');
+    vibrate(a.mode === 'hold' ? 25 : 14);
+    if (a.mode === 'hold') { state.pressed.add(a.id); send({ t: 'a', id: a.id, p: 'down' }); }
+  };
+  const release = (commit) => {
+    if (!active) return;
+    active = false;
+    el.classList.remove('down');
+    if (a.mode === 'hold') { state.pressed.delete(a.id); send({ t: 'a', id: a.id, p: 'up' }); }
+    else if (commit && !send({ t: 'a', id: a.id, p: 'tap' })) toast('Sin conexión con el PC');
+  };
+  el.addEventListener('pointerdown', press);
+  el.addEventListener('pointerup', () => release(true));
+  // pointercancel: el navegador se ha quedado el gesto para deslizar de pantalla → no es un toque.
+  el.addEventListener('pointercancel', () => release(false));
+  el.addEventListener('pointerleave', () => release(false));
+}
+
+// Si la pestaña se oculta con algo apretado (claxon), soltarlo.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') {
+    for (const id of state.pressed) send({ t: 'a', id, p: 'up' });
+    state.pressed.clear();
+  }
+});
+
+// ---------------------------------------------------------------- pintado
+let pending = false;
+function schedule() {
+  if (!pending) { pending = true; requestAnimationFrame(render); }
+}
+
+function setText(el, v) {
+  if (el._v !== v) { el._v = v; el.textContent = v; }
+}
+function setClass(el, cls, on) {
+  if (el.classList.contains(cls) !== on) el.classList.toggle(cls, on);
+}
+
+const ARC_R = 128;
+const ARC_LEN = 2 * Math.PI * ARC_R;
+const ARC_SWEEP = ARC_LEN * 0.75;
+const LEDS = 15;
+let lastMaxRpm = 0;
+
+function buildLeds() {
+  const leds = $('leds');
+  for (let i = 0; i < LEDS; i++) {
+    const el = document.createElement('i');
+    el.className = i < 5 ? 'g' : i < 10 ? 'y' : 'r';
+    leds.append(el);
+  }
+}
+
+function buildTicks(maxRpm, shiftFrac) {
+  const g = $('ticks');
+  g.textContent = '';
+  const ns = 'http://www.w3.org/2000/svg';
+  const step = maxRpm > 12000 ? 2000 : 1000;
+  for (let r = 0; r <= maxRpm + 1; r += step / 2) {
+    const major = r % step === 0;
+    const a = (135 + 270 * (r / maxRpm)) * Math.PI / 180;
+    const r1 = major ? 106 : 111, r2 = 118;
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', 150 + r1 * Math.cos(a)); line.setAttribute('y1', 150 + r1 * Math.sin(a));
+    line.setAttribute('x2', 150 + r2 * Math.cos(a)); line.setAttribute('y2', 150 + r2 * Math.sin(a));
+    if (major) line.setAttribute('class', 'major');
+    g.append(line);
+    if (major) {
+      const t = document.createElementNS(ns, 'text');
+      t.setAttribute('x', 150 + 92 * Math.cos(a)); t.setAttribute('y', 150 + 92 * Math.sin(a));
+      t.textContent = r / 1000;
+      g.append(t);
+    }
+  }
+  const start = Math.max(0, Math.min(1, shiftFrac));
+  $('arcRed').style.strokeDasharray = `0 ${ARC_SWEEP * start} ${ARC_SWEEP * (1 - start)} ${ARC_LEN}`;
+}
+
+function fmtLap(ms) {
+  if (!(ms > 0)) return '--:--.---';
+  const m = Math.floor(ms / 60000);
+  const s = (ms % 60000) / 1000;
+  return `${m}:${s.toFixed(3).padStart(6, '0')}`;
+}
+
+function tempColor(t) {
+  if (!(t > 1)) return '#2b3445';
+  if (t < 55) return '#3d7bff';
+  if (t < 70) return '#00e0ff';
+  if (t < 96) return '#2bff88';
+  if (t < 106) return '#ffb020';
+  return '#ff3b3b';
+}
+
+const tyreEls = [...document.querySelectorAll('.tyre')].map((el) => ({ el, t: el.querySelector('b'), p: el.querySelector('span') }));
+const tt = {
+  left: $('ttLeft'), right: $('ttRight'), low: $('ttLow'), high: $('ttHigh'), fog: $('ttFog'), hazard: $('ttHazard'),
+  wiper: $('ttWiper'), pit: $('ttPit'), tc: $('ttTc'), abs: $('ttAbs'),
+};
+
+function render() {
+  pending = false;
+  const t = state.tel;
+  const on = !!(t && t.on);
+  setClass(document.body, 'ac-off', !on);
+  if (!state.linkOk) {
+    setText($('offlineTitle'), 'Sin conexión con el PC');
+    setText($('offlineText'), '¿Está simdash abierto en el PC y el móvil en la misma Wi-Fi? Reintentando…');
+  } else {
+    setText($('offlineTitle'), 'Esperando a Assetto Corsa…');
+    setText($('offlineText'), 'Arranca una sesión en Content Manager y esto se enciende solo.');
+  }
+  if (!on) { renderButtons(null); return; }
+
+  const info = state.info || {};
+  const shift = info.shift || { start: 0.7, shift: 0.94 };
+  const maxRpm = Math.max(1000, t.mrpm || 8000);
+  if (maxRpm !== lastMaxRpm) { lastMaxRpm = maxRpm; buildTicks(maxRpm, shift.shift); }
+
+  // Marcha, velocidad, RPM
+  const gear = t.g < 0 ? 'R' : t.g === 0 ? 'N' : String(t.g);
+  const speed = String(Math.round(t.spd));
+  setText($('gear'), gear);
+  setText($('speed'), speed);
+  setText($('miniGear'), gear);
+  setText($('miniSpeed'), speed);
+  setText($('rpm'), String(t.rpm));
+  const frac = Math.max(0, Math.min(1.02, t.rpm / maxRpm));
+  $('arcVal').style.strokeDasharray = `${ARC_SWEEP * Math.min(1, frac)} ${ARC_LEN}`;
+
+  // Luces de cambio
+  const lit = Math.max(0, Math.min(LEDS, Math.ceil((frac - shift.start) / (shift.shift - shift.start) * LEDS)));
+  const shiftNow = frac >= shift.shift;
+  const leds = $('leds');
+  setClass(leds, 'shift', shiftNow);
+  setClass(leds, 'blink', shiftNow && Math.floor(performance.now() / 70) % 2 === 0);
+  const ledEls = leds.children;
+  for (let i = 0; i < LEDS; i++) setClass(ledEls[i], 'on', i < lit);
+  setClass($('gear'), 'shift', shiftNow && !t.lim);
+  setClass($('gear'), 'limit', !!t.lim);
+  if (shiftNow) schedule(); // para que parpadee aunque no lleguen datos nuevos
+
+  $('pedThrottle').style.height = `${Math.round(t.thr * 100)}%`;
+  $('pedBrake').style.height = `${Math.round(t.brk * 100)}%`;
+
+  // Neumáticos
+  const bar = state.prefs.bar;
+  setText($('tyreUnit'), bar ? 'bar' : 'psi');
+  for (let i = 0; i < 4; i++) {
+    const temp = t.tt[i], psi = t.tp[i];
+    setText(tyreEls[i].t, temp > 1 ? `${Math.round(temp)}°` : '--°');
+    setText(tyreEls[i].p, psi > 1 ? (bar ? (psi * 0.0689476).toFixed(2) : psi.toFixed(1)) : '--');
+    const c = tempColor(temp);
+    if (tyreEls[i].el._c !== c) { tyreEls[i].el._c = c; tyreEls[i].el.style.setProperty('--c', c); }
+  }
+
+  // G
+  const ring = $('gdot').parentElement.clientHeight / 2 - 5;
+  const gx = Math.max(-1.6, Math.min(1.6, t.gx)), gz = Math.max(-1.6, Math.min(1.6, t.gz));
+  $('gdot').style.transform = `translate(${(gx / 1.6) * ring}px, ${(-gz / 1.6) * ring}px)`;
+  setText($('gval'), `${Math.hypot(t.gx, t.gz).toFixed(1)} G`);
+
+  // Vueltas
+  const deltaEl = $('delta');
+  if (t.d === null || t.d === undefined) {
+    setText(deltaEl, '—');
+    deltaEl.className = 'delta';
+    $('deltaBar').style.width = '0';
+  } else {
+    const s = t.d / 1000;
+    setText(deltaEl, `${s >= 0 ? '+' : '−'}${Math.abs(s).toFixed(2)}`);
+    deltaEl.className = 'delta ' + (s < 0 ? 'faster' : s > 0.005 ? 'slower' : '');
+    const w = Math.min(1, Math.abs(s) / 2) * 50;
+    const b = $('deltaBar');
+    b.style.width = `${w}%`;
+    b.style.left = s < 0 ? `${50 - w}%` : '50%';
+    b.style.background = s < 0 ? 'var(--green)' : 'var(--red)';
+  }
+  setText($('tCur'), fmtLap(t.cur));
+  setText($('tLast'), fmtLap(t.last));
+  setText($('tBest'), fmtLap(t.best));
+  setText($('lapCount'), t.nlaps > 0 ? `${t.laps}/${t.nlaps}` : String(t.laps));
+
+  // Combustible
+  setText($('fuel'), `${t.fuel.toFixed(1)} L`);
+  const ff = t.fmax > 0 ? t.fuel / t.fmax : 0;
+  $('fuelBar').style.width = `${Math.round(ff * 100)}%`;
+  setClass($('fuelBar').parentElement, 'low', ff < 0.1);
+  const lines = [];
+  if (t.l100 > 0) lines.push(`≈ ${Math.round(t.fuel / t.l100 * 100)} km · ${t.l100.toFixed(1)} L/100`);
+  if (t.fpl > 0) lines.push(`${(t.fuel / t.fpl).toFixed(1)} vueltas · ${t.fpl.toFixed(2)} L/v`);
+  setText($('fuelInfo'), lines.join('\n') || 'calculando consumo…');
+
+  // Testigos
+  const csp = !!t.csp;
+  const blinkOn = !csp || t.bp === 1;
+  const turnL = csp && (t.tl || t.hz), turnR = csp && (t.tr || t.hz);
+  setClass(tt.left, 'on', !!turnL); setClass(tt.left, 'phase-off', !!turnL && !blinkOn);
+  setClass(tt.right, 'on', !!turnR); setClass(tt.right, 'phase-off', !!turnR && !blinkOn);
+  setClass(tt.low, 'on', csp && !!t.lt);
+  setClass(tt.high, 'on', csp && !!t.hb);
+  setClass(tt.fog, 'on', csp && !!t.xa);
+  setClass(tt.hazard, 'on', csp && !!t.hz && blinkOn);
+  setClass(tt.wiper, 'on', csp && t.wp > 0);
+  setText($('wiperMode'), csp && t.wp > 0 ? String(t.wp) : '');
+  setClass(tt.pit, 'on', !!t.pit);
+  setTelltaleAid(tt.tc, t.tc, csp && t.tci, csp && t.tcms > 0 ? t.tcm : null, $('tcMode'));
+  setTelltaleAid(tt.abs, t.abs, csp && t.absi, csp && t.absms > 0 ? t.absm : null, $('absMode'));
+
+  if (!csp && !state.cspHintShown && state.info && state.info.source !== 'demo') {
+    state.cspHintShown = true;
+    toast('Sin la app SimDash de CSP no hay testigos de luces ni intermitentes (mira el README)', 6000);
+  }
+
+  renderButtons(t);
+}
+
+function setTelltaleAid(el, enabled, active, mode, modeEl) {
+  setClass(el, 'ready', !!enabled && !active);
+  setClass(el, 'on', !!active);
+  setText(modeEl, mode === null || mode === undefined ? '' : String(mode));
+}
+
+function renderButtons(t) {
+  const csp = !!(t && t.csp);
+  const blinkOn = !csp || t.bp === 1;
+  for (const [id, b] of buttons) {
+    let on = false, phaseOff = false, badge = '';
+    if (t) {
+      switch (id) {
+        case 'luces': on = csp && !!t.lt; break;
+        case 'largas': on = csp && !!t.hb; break;
+        case 'rafagas': on = state.pressed.has(id); break;
+        case 'claxon': on = state.pressed.has(id) || (csp && !!t.hn); break;
+        case 'intermitente_izq': on = csp && !!t.tl && !t.hz; phaseOff = on && !blinkOn; break;
+        case 'intermitente_der': on = csp && !!t.tr && !t.hz; phaseOff = on && !blinkOn; break;
+        case 'warning': on = csp && !!t.hz; phaseOff = on && !blinkOn; break;
+        case 'limitador': on = !!t.pit; break;
+        case 'extra_a': on = csp && !!t.xa; break;
+        case 'limpias_mas': case 'limpias_menos': on = csp && t.wp > 0; badge = csp ? `${t.wp}/${Math.max(0, t.wpm - 1)}` : ''; break;
+        case 'tc_mas': case 'tc_menos': badge = csp && t.tcms > 0 ? String(t.tcm) : ''; break;
+        case 'abs_mas': case 'abs_menos': badge = csp && t.absms > 0 ? String(t.absm) : ''; break;
+        default: on = state.pressed.has(id);
+      }
+    }
+    setClass(b.el, 'on', on);
+    setClass(b.el, 'phase-off', phaseOff);
+    setText(b.badge, badge);
+  }
+}
+
+// ---------------------------------------------------------------- pantallas deslizables
+const screens = $('screens');
+const pages = [...screens.children];
+
+function buildDots() {
+  const dots = $('dots');
+  pages.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', p.dataset.title);
+    b.addEventListener('click', () => goTo(i));
+    dots.append(b);
+  });
+}
+
+function goTo(i, smooth = true) {
+  screens.scrollTo({ left: i * screens.clientWidth, behavior: smooth ? 'smooth' : 'instant' });
+}
+
+function onScroll() {
+  const i = Math.round(screens.scrollLeft / Math.max(1, screens.clientWidth));
+  if (i === state.page) return;
+  state.page = i;
+  document.body.className = document.body.className.replace(/\bpage-\d\b/g, '').trim() + ` page-${i}`;
+  [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === i));
+  localStorage.setItem('simdash.page', String(i));
+}
+
+screens.addEventListener('scroll', onScroll, { passive: true });
+window.addEventListener('resize', () => goTo(state.page, false));
+
+// ---------------------------------------------------------------- pantalla completa y pantalla encendida
+let wakeLock = null;
+let wakeVideoReady = false;
+
+async function keepAwake() {
+  if (!state.prefs.wake) {
+    if (wakeLock) { wakeLock.release(); wakeLock = null; }
+    $('keepAwake').pause();
+    return;
+  }
+  if ('wakeLock' in navigator && window.isSecureContext) {
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+      return;
+    } catch { /* sin permiso: plan B */ }
+  }
+  // Plan B sin HTTPS: Chrome mantiene la pantalla encendida mientras se reproduce un vídeo de tipo
+  // MediaStream en una página visible (aunque sea diminuto y mudo). Lo alimentamos con un canvas.
+  const v = $('keepAwake');
+  if (!wakeVideoReady) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 2;
+    const ctx = c.getContext('2d');
+    const paint = () => { ctx.fillStyle = `rgb(0,0,${Math.random() * 4 | 0})`; ctx.fillRect(0, 0, 2, 2); };
+    paint();
+    setInterval(paint, 5000);
+    v.srcObject = c.captureStream(1);
+    wakeVideoReady = true;
+  }
+  v.play().catch(() => {});
+}
+
+function isStandalone() {
+  return matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches;
+}
+
+async function goFullscreen() {
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    }
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {});
+  } catch { /* el navegador no deja: no pasa nada */ }
+}
+
+document.addEventListener('pointerdown', () => {
+  keepAwake();
+  if (!isStandalone()) goFullscreen();
+}, { once: true, capture: true });
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.prefs.wake) keepAwake();
+});
+
+$('btnFull').addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen(); else goFullscreen();
+});
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// ---------------------------------------------------------------- ajustes
+function openSettings() {
+  $('optBar').checked = state.prefs.bar;
+  $('optVibrate').checked = state.prefs.vibrate;
+  $('optWake').checked = state.prefs.wake;
+  renderInstallInfo();
+  $('settings').hidden = false;
+}
+
+async function renderInstallInfo() {
+  const box = $('installInfo');
+  const t = state.tel;
+  const parts = [];
+  if (t && t.on) parts.push(t.csp ? '✅ App SimDash de CSP: conectada (hay testigos).' : '⚠️ App SimDash de CSP: no detectada. Sin ella no hay testigos de luces, intermitentes ni limpias.');
+  if (isStandalone()) {
+    parts.push('✅ Funcionando como app instalada.');
+  } else if (window.isSecureContext) {
+    parts.push('Para instalarla: menú ⋮ de Chrome → <b>Añadir a pantalla de inicio</b> → Instalar.');
+  } else {
+    let https = null;
+    try { const r = await fetch('/api/estado'); const j = await r.json(); if (j.httpsPort) https = `https://${location.hostname}:${j.httpsPort}/`; } catch { /* sin API */ }
+    parts.push('Ahora mismo va por HTTP: funciona todo, pero Chrome no deja instalarla como app de verdad ni usar el bloqueo de pantalla oficial (se usa un truco).');
+    if (https) parts.push(`Para instalarla: descarga el <a href="/certificado">certificado de simdash</a>, instálalo en Ajustes → Seguridad → Cifrado y credenciales → Instalar certificado → <b>Certificado de CA</b>, y abre <a href="${https}">${https}</a>. Detalles en el README.`);
+  }
+  box.innerHTML = parts.map((p) => `<p>${p}</p>`).join('');
+}
+
+$('btnSettings').addEventListener('click', openSettings);
+$('btnCloseSettings').addEventListener('click', () => { $('settings').hidden = true; });
+$('settings').addEventListener('click', (e) => { if (e.target === $('settings')) $('settings').hidden = true; });
+$('optBar').addEventListener('change', (e) => { state.prefs.bar = e.target.checked; savePrefs(); schedule(); });
+$('optVibrate').addEventListener('change', (e) => { state.prefs.vibrate = e.target.checked; savePrefs(); });
+$('optWake').addEventListener('change', (e) => { state.prefs.wake = e.target.checked; savePrefs(); keepAwake(); });
+$('tyrePanel').addEventListener('click', () => { state.prefs.bar = !state.prefs.bar; savePrefs(); schedule(); });
+
+// ---------------------------------------------------------------- avisos
+let toastTimer = 0;
+function toast(msg, ms = 2500) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+// ---------------------------------------------------------------- arranque
+buildLeds();
+buildDots();
+const savedPage = Math.min(pages.length - 1, Number(location.hash.replace('#', '')) || Number(localStorage.getItem('simdash.page')) || 0);
+state.page = -1;
+requestAnimationFrame(() => { goTo(savedPage, false); onScroll(); });
+connect();
+render();
+
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
