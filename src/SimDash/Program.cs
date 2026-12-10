@@ -1,0 +1,272 @@
+using System.Net;
+using System.Reflection;
+using System.Text;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using SimDash;
+using SimDash.Input;
+using SimDash.Setup;
+using SimDash.Telemetry;
+using SimDash.Web;
+
+Console.OutputEncoding = Encoding.UTF8;
+AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+{
+    Log.Error($"Error inesperado: {e.ExceptionObject}");
+    Program.PauseIfDoubleClicked(1);
+};
+ConsoleSetup.DisableQuickEdit();
+
+var cli = Cli.Parse(args);
+if (cli.Error is not null)
+{
+    Console.Error.WriteLine(cli.Error);
+    Console.Error.WriteLine();
+    Cli.PrintHelp();
+    return 2;
+}
+if (cli.Help)
+{
+    Cli.PrintHelp();
+    return 0;
+}
+
+// Carpeta del exe (en single-file, BaseDirectory es la del .exe; con «dotnet simdash.dll», la del dll).
+string appDir = AppContext.BaseDirectory;
+string configPath = Path.GetFullPath(cli.ConfigPath ?? Path.Combine(appDir, "simdash.json"));
+
+SimDashConfig config;
+try
+{
+    config = SimDashConfig.LoadOrCreate(configPath, out bool created);
+    if (created) Log.Ok($"Creado {configPath} con las teclas por defecto.");
+}
+catch (ConfigException e)
+{
+    Log.Error(e.Message);
+    return Program.PauseIfDoubleClicked(1);
+}
+if (cli.Port is { } port) config.Port = port;
+
+if (cli.Firewall) return Firewall.Install(config);
+
+bool demo = cli.Demo;
+if (!demo && !OperatingSystem.IsWindows())
+{
+    Log.Warn("Sin Windows no hay Assetto Corsa que leer: arrancando en modo demo (usa --demo para no ver este aviso).");
+    demo = true;
+}
+
+var (actions, actionErrors) = ActionDef.FromConfig(config.Actions);
+foreach (var err in actionErrors) Log.Warn($"simdash.json: {err}");
+
+ITelemetrySource source;
+IKeySender keys;
+IVirtualPad? pad = null;
+#if WINDOWS
+if (demo)
+{
+    source = new DemoSource();
+    keys = new ConsoleKeySender();
+}
+else
+{
+    source = new AcSharedMemorySource();
+    keys = new WindowsKeySender();
+    if (config.VirtualPad.Enabled) pad = VigemPad.TryCreate();
+    if (config.InstallCspApp) CspAppInstaller.Run(config, appDir);
+}
+#else
+source = new DemoSource();
+keys = new ConsoleKeySender();
+#endif
+
+await using var actionService = new ActionService(actions, keys, pad, config.TapMs, config.HoldMaxMs, demo ? source.OnAction : null);
+
+var lan = Network.LanAddresses();
+var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { Args = [], ContentRootPath = appDir });
+builder.WebHost.UseKestrelHttpsConfiguration();
+builder.Logging.ClearProviders();
+builder.Logging.AddSimpleConsole(o => { o.SingleLine = true; o.TimestampFormat = "HH:mm:ss "; });
+builder.Logging.SetMinimumLevel(LogLevel.Warning);
+
+System.Security.Cryptography.X509Certificates.X509Certificate2? ca = null;
+if (config.Https)
+{
+    try
+    {
+        ca = Certificates.LoadOrCreateCa(Path.Combine(appDir, "simdash-datos", "simdash-ca.pfx"));
+        var serverCert = Certificates.CreateServer(ca, lan);
+        builder.WebHost.ConfigureKestrel(k => k.ListenAnyIP(config.HttpsPort, l => l.UseHttps(serverCert)));
+    }
+    catch (Exception e)
+    {
+        Log.Warn($"HTTPS desactivado: {e.Message}");
+        ca = null;
+    }
+}
+builder.WebHost.ConfigureKestrel(k => k.ListenAnyIP(config.Port));
+
+var hub = new ClientHub();
+var files = new StaticFiles(cli.WebFolder);
+builder.Services.AddSingleton(hub);
+builder.Services.AddHostedService(_ => new TelemetryService(source, hub, config, actionService, demo ? "demo" : "ac"));
+
+var app = builder.Build();
+app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(5) });
+
+app.Map("/ws", async (HttpContext ctx) =>
+{
+    if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }
+    using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
+    await hub.RunAsync(socket, ctx.Connection.RemoteIpAddress?.ToString() ?? "?", actionService, ctx.RequestAborted);
+});
+
+app.MapGet("/certificado", (HttpContext ctx) =>
+{
+    if (ca is null) return Results.NotFound("HTTPS desactivado en simdash.json");
+    ctx.Response.Headers.ContentDisposition = "attachment; filename=simdash-ca.crt";
+    return Results.Bytes(ca.Export(System.Security.Cryptography.X509Certificates.X509ContentType.Cert), "application/x-x509-ca-cert");
+});
+
+app.MapGet("/api/estado", () => Results.Json(new
+{
+    version = Program.Version,
+    httpPort = config.Port,
+    httpsPort = ca is not null ? config.HttpsPort : (int?)null,
+}));
+
+app.MapGet("/qr", (HttpContext ctx) =>
+{
+    string url = Program.PhoneUrl(lan, config.Port);
+    string html = $$"""
+        <!doctype html><meta charset="utf-8"><title>simdash</title>
+        <body style="background:#0b0d12;color:#e8ecf3;font:18px system-ui;display:grid;place-items:center;height:100vh;margin:0">
+        <div style="text-align:center"><div style="background:#fff;padding:16px;border-radius:16px;display:inline-block">{{Network.SvgQr(url)}}</div>
+        <p>Escanéalo con el móvil o abre <b>{{url}}</b></p></div>
+        """;
+    return Results.Content(html, "text/html; charset=utf-8");
+});
+
+// Con patrón explícito: el MapFallback() sin patrón no recibe rutas con extensión (app.js, *.png…).
+app.MapFallback("{**path}", async (HttpContext ctx) =>
+{
+    if (!await files.TryServeAsync(ctx)) ctx.Response.StatusCode = 404;
+});
+
+try
+{
+    await app.StartAsync();
+}
+catch (IOException e)
+{
+    Log.Error($"No se pudo abrir el puerto {config.Port}: {e.Message}. ¿Hay otro simdash abierto? Cambia \"puerto\" en simdash.json.");
+    return Program.PauseIfDoubleClicked(1);
+}
+
+Program.PrintBanner(config, lan, demo, ca is not null, configPath, files.Count);
+await app.WaitForShutdownAsync();
+source.Dispose();
+return 0;
+
+public partial class Program
+{
+    public static string Version { get; } =
+        typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0";
+
+    public static string PhoneUrl(IReadOnlyList<IPAddress> lan, int port) =>
+        $"http://{(lan.Count > 0 ? lan[0] : IPAddress.Loopback)}:{port}/";
+
+    public static void PrintBanner(SimDashConfig cfg, IReadOnlyList<IPAddress> lan, bool demo, bool https, string configPath, int webFiles)
+    {
+        string url = PhoneUrl(lan, cfg.Port);
+        Console.WriteLine();
+        Console.ForegroundColor = ConsoleColor.Cyan;
+        Console.WriteLine($"  simdash {Version} · Assetto Corsa → móvil");
+        Console.ResetColor();
+        Console.WriteLine(demo ? "  Modo DEMO: telemetría inventada, los botones no pulsan teclas." : "  Leyendo la memoria compartida de Assetto Corsa.");
+        Console.WriteLine();
+        Console.Write("  Abre en el móvil: ");
+        Console.ForegroundColor = ConsoleColor.Green;
+        Console.WriteLine(url);
+        Console.ResetColor();
+        Console.WriteLine();
+        foreach (var line in Network.ConsoleQr(url))
+        {
+            Console.Write("  ");
+            Console.BackgroundColor = ConsoleColor.White;
+            Console.ForegroundColor = ConsoleColor.Black;
+            Console.Write(line);
+            Console.ResetColor();
+            Console.WriteLine();
+        }
+        Console.WriteLine();
+        if (lan.Count > 1) Console.WriteLine($"  Otras IPs de este PC: {string.Join(", ", lan.Skip(1))}");
+        if (https && lan.Count > 0)
+            Console.WriteLine($"  Para instalarla como app (HTTPS): https://{lan[0]}:{cfg.HttpsPort}/   certificado: {url}certificado");
+        Console.WriteLine($"  QR grande en el PC: http://localhost:{cfg.Port}/qr");
+        Console.WriteLine($"  Teclas y opciones: {configPath}");
+        if (OperatingSystem.IsWindows() && !demo)
+            Console.WriteLine("  ¿El móvil no conecta? Ejecuta «simdash --firewall» una vez y mira que la red del PC sea privada.");
+        if (webFiles == 0) Log.Warn("Este exe no lleva la web dentro (¿compilado sin la carpeta web?).");
+        Console.WriteLine("  Ctrl+C para salir.");
+        Console.WriteLine();
+    }
+
+    /// <summary>Si se abrió con doble clic, que no se cierre la ventana antes de leer el error.</summary>
+    public static int PauseIfDoubleClicked(int code)
+    {
+        if (OperatingSystem.IsWindows() && !Console.IsInputRedirected)
+        {
+            Console.WriteLine("Pulsa una tecla para salir…");
+            Console.ReadKey(true);
+        }
+        return code;
+    }
+}
+
+sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? ConfigPath, string? WebFolder, string? Error)
+{
+    public static Cli Parse(string[] args)
+    {
+        bool demo = false, help = false, firewall = false;
+        int? port = null;
+        string? config = null, web = null;
+        for (int i = 0; i < args.Length; i++)
+        {
+            string a = args[i];
+            string? Next() => i + 1 < args.Length ? args[++i] : null;
+            switch (a)
+            {
+                case "--demo": demo = true; break;
+                case "-h" or "--help" or "/?" or "--ayuda": help = true; break;
+                case "--firewall": firewall = true; break;
+                case "--puerto" or "--port":
+                    if (!int.TryParse(Next(), out var p) || p is < 1 or > 65535) return Fail("--puerto necesita un número (1-65535).");
+                    port = p;
+                    break;
+                case "--config": config = Next(); if (config is null) return Fail("--config necesita una ruta."); break;
+                case "--web": web = Next(); if (web is null) return Fail("--web necesita una carpeta."); break;
+                default: return Fail($"Opción desconocida: {a}");
+            }
+        }
+        return new Cli(demo, help, firewall, port, config, web, null);
+
+        static Cli Fail(string msg) => new(false, false, false, null, null, null, msg);
+    }
+
+    public static void PrintHelp() => Console.WriteLine("""
+        simdash: dashboard en el móvil para Assetto Corsa.
+
+          simdash                 Lee AC y sirve la web del móvil (puerto 8080).
+          simdash --demo          Telemetría inventada, sin AC (para probar la web).
+          simdash --firewall      Crea la regla del Firewall de Windows (solo redes privadas). Pide administrador.
+          simdash --puerto 9000   Otro puerto (también se puede poner en simdash.json).
+          simdash --config ruta   Usar otro simdash.json.
+          simdash --web carpeta   Servir la web desde una carpeta en vez de la incluida (desarrollo).
+        """);
+}
