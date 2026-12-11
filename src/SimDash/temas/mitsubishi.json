@@ -1,0 +1,97 @@
+{
+  "id": "mitsubishi",
+  "nombre": "Mitsubishi",
+  "tipo": "marca",
+  "marca": "mitsubishi",
+  "descripcion": "Negro, plata y rojo Mitsubishi, con tipografía gruesa de rally.",
+  "insignia": "MITSUBISHI",
+  "alias": [
+    "mitsubishi*",
+    "mitsu*",
+    "ralliart"
+  ],
+  "modelos": [
+    "lancer",
+    "gto",
+    "3000gt",
+    "eclipse",
+    "fto",
+    "galant",
+    "pajero",
+    "starion",
+    "cp9a",
+    "ct9a",
+    "cz4a",
+    "4g63",
+    "evo",
+    "evo4",
+    "evo5",
+    "evo6",
+    "evo7",
+    "evo8",
+    "evo9",
+    "evo10",
+    "evoiv",
+    "evov",
+    "evovi",
+    "evovii",
+    "evoviii",
+    "evoix",
+    "evox",
+    "evolution",
+    "tme"
+  ],
+  "luces": {
+    "zonas": [
+      {
+        "color": "#c8ccd2",
+        "n": 6
+      },
+      {
+        "color": "#ff6a3d",
+        "n": 5
+      },
+      {
+        "color": "#e60012",
+        "n": 4
+      }
+    ],
+    "cambio": "#ffffff",
+    "forma": "pastilla"
+  },
+  "variables": {
+    "--bg": "#0a0a0b",
+    "--app-bg": "radial-gradient(110% 80% at 50% 122%, rgba(230, 0, 18, .15), transparent 60%), linear-gradient(180deg, #151618, #08080a)",
+    "--panel": "rgba(22, 22, 25, .84)",
+    "--line": "#2d2e33",
+    "--text": "#f1f2f4",
+    "--dim": "#8f939a",
+    "--accent": "#e60012",
+    "--accent2": "#c8ccd2",
+    "--hot": "#e60012",
+    "--rpm1": "#c8ccd2",
+    "--rpm2": "#ff6a3d",
+    "--rpm3": "#e60012",
+    "--arc-bg": "#1d1e21",
+    "--arc-width": "14",
+    "--redline": "rgba(230, 0, 18, .5)",
+    "--tick": "#4e5157",
+    "--tick-major": "#c8ccd2",
+    "--tick-text": "#c8ccd2",
+    "--num": "\"Russo One\", Rajdhani, sans-serif",
+    "--num-weight": "400",
+    "--gear": "#ffffff",
+    "--gear-glow": "rgba(230, 0, 18, .45)",
+    "--gear-weight": "400",
+    "--led-off": "#18191b",
+    "--led-off-border": "#25262a",
+    "--tile": "#121214",
+    "--pedal": "#151517",
+    "--btn-bg": "linear-gradient(180deg, #1c1d20, #0f0f11)",
+    "--btn-border": "#2e2f34",
+    "--badge-fg": "#e60012",
+    "--badge-border": "#e60012",
+    "--badge-font": "\"Russo One\", sans-serif",
+    "--sheet-bg": "#121214"
+  }
+}

@@ -13,6 +13,7 @@ using SimDash.Mirror;
 using SimDash.Music;
 using SimDash.Setup;
 using SimDash.Telemetry;
+using SimDash.Themes;
 using SimDash.Web;
 
 Console.OutputEncoding = Encoding.UTF8;
@@ -66,15 +67,16 @@ if (!demo && !OperatingSystem.IsWindows())
 var (actions, actionErrors) = ActionDef.FromConfig(config.Actions);
 foreach (var err in actionErrors) Log.Warn($"simdash.json: {err}");
 
+DemoSource? demoSource = demo ? new DemoSource(cli.DemoRotateSeconds) : null;
 ITelemetrySource source;
 IKeySender keys;
 IVirtualPad? pad = null;
 IMusicSource music;
 IMirrorSource mirror;
 #if WINDOWS
-if (demo)
+if (demoSource is not null)
 {
-    source = new DemoSource();
+    source = demoSource;
     keys = new ConsoleKeySender();
     music = new DemoMusicSource();
     mirror = new DemoMirrorSource();
@@ -89,7 +91,7 @@ else
     if (config.InstallCspApp) CspAppInstaller.Run(config, appDir);
 }
 #else
-source = new DemoSource();
+source = demoSource!;
 keys = new ConsoleKeySender();
 music = new DemoMusicSource();
 mirror = new DemoMirrorSource();
@@ -121,10 +123,15 @@ if (config.Https)
 }
 builder.WebHost.ConfigureKestrel(k => k.ListenAnyIP(config.Port));
 
-var hub = new ClientHub { Music = music.CommandAsync };
+var hub = new ClientHub { Music = music.CommandAsync, DemoCar = demoSource is null ? null : demoSource.NextCar };
+var themeWarnings = new List<string>();
+var catalog = ThemeCatalog.Load(Path.Combine(appDir, "simdash-temas"), themeWarnings);
+foreach (var w in themeWarnings) Log.Warn(w);
+var themes = new ThemeService(catalog, demoSource ?? (ICarInfoSource)new AcCarInfoSource(config.AcFolder), config, configPath, hub, demo);
+hub.Theme = themes.HandleCommand;
 var files = new StaticFiles(cli.WebFolder);
 builder.Services.AddSingleton(hub);
-builder.Services.AddHostedService(_ => new TelemetryService(source, hub, config, actionService, demo ? "demo" : "ac"));
+builder.Services.AddHostedService(_ => new TelemetryService(source, hub, config, actionService, themes, demo ? "demo" : "ac"));
 builder.Services.AddHostedService(_ => new MusicService(music, hub));
 var mirrorService = new MirrorService(mirror, config, configPath);
 
@@ -259,12 +266,13 @@ public partial class Program
     }
 }
 
-sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? ConfigPath, string? WebFolder, string? Error)
+sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? ConfigPath, string? WebFolder, string? Error, double DemoRotateSeconds = 0)
 {
     public static Cli Parse(string[] args)
     {
         bool demo = false, help = false, firewall = false;
         int? port = null;
+        double rotate = 0;
         string? config = null, web = null;
         for (int i = 0; i < args.Length; i++)
         {
@@ -281,10 +289,15 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
                     break;
                 case "--config": config = Next(); if (config is null) return Fail("--config necesita una ruta."); break;
                 case "--web": web = Next(); if (web is null) return Fail("--web necesita una carpeta."); break;
+                case "--demo-rotar":
+                    if (!double.TryParse(Next(), System.Globalization.CultureInfo.InvariantCulture, out var s) || s < 5) return Fail("--demo-rotar necesita los segundos (5 o más).");
+                    rotate = s;
+                    demo = true;
+                    break;
                 default: return Fail($"Opción desconocida: {a}");
             }
         }
-        return new Cli(demo, help, firewall, port, config, web, null);
+        return new Cli(demo, help, firewall, port, config, web, null, rotate);
 
         static Cli Fail(string msg) => new(false, false, false, null, null, null, msg);
     }
@@ -293,7 +306,8 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
         simdash: dashboard en el móvil para Assetto Corsa.
 
           simdash                 Lee AC y sirve la web del móvil (puerto 8080).
-          simdash --demo          Telemetría inventada, sin AC (para probar la web).
+          simdash --demo          Telemetría inventada, sin AC (para probar la web). Cambia de coche desde el móvil (🎨).
+          simdash --demo-rotar 30 Demo que cambia de coche cada 30 s (Supra, Civic Type R, M3, RS 3, Evo) para ver los temas.
           simdash --firewall      Crea la regla del Firewall de Windows (solo redes privadas). Pide administrador.
           simdash --puerto 9000   Otro puerto (también se puede poner en simdash.json).
           simdash --config ruta   Usar otro simdash.json.

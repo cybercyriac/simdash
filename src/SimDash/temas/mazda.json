@@ -1,0 +1,85 @@
+{
+  "id": "mazda",
+  "nombre": "Mazda",
+  "tipo": "marca",
+  "marca": "mazda",
+  "descripcion": "Rojo Soul Red metalizado y gris máquina, limpio y elegante.",
+  "insignia": "MAZDA",
+  "alias": [
+    "mazda*",
+    "efini",
+    "eunos"
+  ],
+  "modelos": [
+    "rx7",
+    "rx 7",
+    "rx8",
+    "rx 8",
+    "rx3",
+    "fd3s",
+    "fc3s",
+    "miata",
+    "mx5",
+    "mx 5",
+    "787b",
+    "13b",
+    "20b",
+    "savanna",
+    "cosmo",
+    "rx7fd"
+  ],
+  "luces": {
+    "zonas": [
+      {
+        "color": "#d8dadd",
+        "n": 6
+      },
+      {
+        "color": "#ff6b4a",
+        "n": 3
+      },
+      {
+        "color": "#d0213b",
+        "n": 3
+      }
+    ],
+    "cambio": "#ffffff",
+    "forma": "pastilla"
+  },
+  "variables": {
+    "--bg": "#09070a",
+    "--app-bg": "radial-gradient(120% 90% at 22% 125%, rgba(178, 18, 38, .34), transparent 58%), radial-gradient(70% 60% at 90% -20%, rgba(185, 188, 193, .08), transparent 70%), linear-gradient(160deg, #161114, #070608)",
+    "--panel": "rgba(24, 19, 22, .82)",
+    "--line": "#34282d",
+    "--text": "#f4f2f2",
+    "--dim": "#9a9095",
+    "--accent": "#d0213b",
+    "--accent2": "#b9bcc1",
+    "--hot": "#d0213b",
+    "--rpm1": "#b9bcc1",
+    "--rpm2": "#e2443f",
+    "--rpm3": "#9b0e1f",
+    "--arc-bg": "#20191c",
+    "--arc-width": "10",
+    "--arc-cap": "round",
+    "--redline": "rgba(208, 33, 59, .5)",
+    "--tick": "#4d4247",
+    "--tick-major": "#d8dadd",
+    "--tick-text": "#c9c4c6",
+    "--num": "\"Titillium Web\", Rajdhani, sans-serif",
+    "--num-weight": "700",
+    "--gear": "#f4f4f4",
+    "--gear-glow": "rgba(208, 33, 59, .5)",
+    "--gear-weight": "700",
+    "--led-off": "#1a1518",
+    "--led-off-border": "#2a2125",
+    "--tile": "#141013",
+    "--pedal": "#171215",
+    "--btn-bg": "linear-gradient(180deg, #1d171a, #100c0e)",
+    "--btn-border": "#33282c",
+    "--badge-fg": "#d8dadd",
+    "--badge-border": "#d0213b",
+    "--badge-font": "\"Titillium Web\", sans-serif",
+    "--sheet-bg": "#141013"
+  }
+}

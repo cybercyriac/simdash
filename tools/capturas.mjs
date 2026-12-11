@@ -43,7 +43,7 @@ async function show(i) {
 // Esperar a que la demo complete una vuelta para que haya delta y consumo.
 await page.waitForFunction(() => document.getElementById('delta').textContent !== '—', { timeout: 120000 }).catch(() => console.warn('sin delta todavía'));
 
-const shots = (process.env.SHOTS || 'conduccion,botonera,2:4-musica,retrovisor').split(',');
+const shots = (process.env.SHOTS || 'conduccion,botonera,2:4-musica,retrovisor,temas').split(',');
 if (shots.includes('conduccion')) {
   await show(0);
   // Una captura con el reloj alto de vueltas (luces de cambio encendidas) queda más vistosa.
@@ -98,6 +98,53 @@ if (shots.includes('retrovisor')) {
   console.log('6-ajustar-zona.png');
   await page.click('#btnCalibCancel');
   await new Promise((r) => setTimeout(r, 500));
+}
+
+if (shots.includes('temas')) {
+  // Los coches de la demo uno a uno: cada uno coge su tema solo (coche > marca > defecto).
+  const dir = `${out}/temas`;
+  await mkdir(`${dir}/marcas`, { recursive: true });
+  await show(0);
+  const waitTheme = async (id) => {
+    await page.waitForFunction((i) => document.body.dataset.tema === i, { timeout: 10000 }, id);
+    await page.evaluate(() => document.fonts.ready);
+    await new Promise((r) => setTimeout(r, 2800)); // que se vaya el aviso «Tema …»
+    await page.waitForFunction(() => document.querySelectorAll('#leds i.on').length >= 5, { timeout: 30000 }).catch(() => {});
+  };
+  const cars = [
+    ['civic', 'honda_civic_type_r', '1-civic-type-r'],
+    ['m3_e46', 'bmw_m', '2-bmw-m'],
+    ['rs3', 'audi_rs', '3-audi-rs'],
+    ['evo9', 'mitsubishi_lancer_evo', '4-lancer-evo'],
+    ['supra', 'toyota_supra_mkiv', '5-supra-mkiv'],
+  ];
+  for (const [car, theme, name] of cars) {
+    await page.evaluate((c) => send({ t: 'demo', cmd: 'coche', id: c }), car);
+    await waitTheme(theme);
+    await page.screenshot({ path: `${dir}/${name}.png` });
+    console.log(`temas/${name}.png`);
+  }
+  // El selector de temas (con el Supra: «Por coche»).
+  await page.click('#btnTheme');
+  await new Promise((r) => setTimeout(r, 600));
+  await page.screenshot({ path: `${dir}/7-selector.png` });
+  console.log('temas/7-selector.png');
+  await page.click('#btnCloseThemes');
+  // El de defecto y el resto de marcas, elegidos a mano.
+  const pick = async (id, path) => {
+    await page.evaluate((i) => send({ t: 'tema', cmd: 'elegir', id: i }), id);
+    await waitTheme(id);
+    await page.screenshot({ path });
+    console.log(path);
+  };
+  await pick('defecto', `${dir}/6-defecto.png`);
+  if (!process.env.SIN_MARCAS) {
+    await page.setViewport({ ...viewport, deviceScaleFactor: 1 });
+    const brands = await page.evaluate(() => [...state.themes.values()].filter((t) => t.tipo === 'marca').map((t) => t.id));
+    for (const id of brands) await pick(id, `${dir}/marcas/${id}.png`);
+    await page.setViewport(viewport);
+  }
+  await page.evaluate(() => send({ t: 'tema', cmd: 'auto' }));
 }
 
 await browser.close();

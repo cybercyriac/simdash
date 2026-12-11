@@ -1,0 +1,94 @@
+{
+  "id": "porsche",
+  "nombre": "Porsche",
+  "tipo": "marca",
+  "marca": "porsche",
+  "descripcion": "Cuentavueltas analógico al centro, blanco sobre negro y rojo Guards; sobrio y preciso.",
+  "insignia": "PORSCHE",
+  "alias": [
+    "porsche*"
+  ],
+  "modelos": [
+    "911",
+    "918",
+    "959",
+    "964",
+    "993",
+    "996",
+    "997",
+    "991",
+    "992",
+    "930",
+    "356",
+    "917",
+    "919",
+    "956",
+    "962",
+    "718",
+    "cayman",
+    "boxster",
+    "carrera",
+    "panamera",
+    "taycan",
+    "macan",
+    "cayenne",
+    "gt2rs",
+    "gt3rs",
+    "gt4"
+  ],
+  "luces": {
+    "zonas": [
+      {
+        "color": "#e6e6e6",
+        "n": 9
+      },
+      {
+        "color": "#ffb000",
+        "n": 3
+      },
+      {
+        "color": "#d5001c",
+        "n": 3
+      }
+    ],
+    "cambio": "#ff2a1a",
+    "forma": "barra"
+  },
+  "variables": {
+    "--bg": "#050505",
+    "--app-bg": "radial-gradient(70% 70% at 50% 55%, rgba(255, 255, 255, .035), transparent 70%), linear-gradient(180deg, #0f0f10, #040404)",
+    "--panel": "rgba(17, 17, 18, .88)",
+    "--panel-radius": "10px",
+    "--line": "#29292b",
+    "--text": "#f2f2f2",
+    "--dim": "#8c8c8c",
+    "--accent": "#d5001c",
+    "--accent2": "#e6e6e6",
+    "--hot": "#d5001c",
+    "--rpm1": "#9a9a9a",
+    "--rpm2": "#ffffff",
+    "--rpm3": "#d5001c",
+    "--arc-bg": "#121212",
+    "--arc-width": "6",
+    "--redline": "rgba(213, 0, 28, .85)",
+    "--tick": "#7a7a7a",
+    "--tick-major": "#ffffff",
+    "--tick-text": "#ffffff",
+    "--gauge-face": "radial-gradient(circle, #0c0c0c 0 64%, #1c1c1c 65% 66%, #070707 67% 100%)",
+    "--num": "\"Barlow Condensed\", Rajdhani, sans-serif",
+    "--num-weight": "700",
+    "--gear": "#ffffff",
+    "--gear-glow": "rgba(255, 255, 255, .08)",
+    "--gear-weight": "700",
+    "--led-off": "#151515",
+    "--led-off-border": "#222222",
+    "--tile": "#0e0e0e",
+    "--pedal": "#121212",
+    "--btn-bg": "linear-gradient(180deg, #161616, #0b0b0b)",
+    "--btn-border": "#2a2a2a",
+    "--badge-fg": "#e6e6e6",
+    "--badge-border": "transparent",
+    "--badge-font": "\"Barlow Condensed\", sans-serif",
+    "--sheet-bg": "#0e0e0e"
+  }
+}

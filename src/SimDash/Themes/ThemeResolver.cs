@@ -1,0 +1,133 @@
+namespace SimDash.Themes;
+
+/// <summary>Lo que dice el <c>ui/ui_car.json</c> del coche (si se puede leer).</summary>
+public sealed record CarUiInfo(string? Brand, string? Name);
+
+/// <summary>Marca reconocida. <paramref name="BrandId"/> es null si no hay tema para ella (o no se sabe cuál es).</summary>
+public sealed record BrandMatch(string? BrandId, string? Label, string Source)
+{
+    public const string FromUi = "ui_car.json", FromId = "id";
+    public static readonly BrandMatch None = new(null, null, "");
+}
+
+/// <summary>
+/// Saca la marca de un coche de AC. Primero el "brand" de ui_car.json; si no lo hay o no se reconoce, del id
+/// (y del nombre de ui_car.json): cada alias de marca que aparece suma 3 y cada modelo que la delata suma 2,
+/// gana la que más suma. Así «ks_mercedes_190_evo2» es Mercedes aunque «evo» apunte a Mitsubishi.
+/// </summary>
+public sealed class BrandDetector(ThemeCatalog catalog)
+{
+    public BrandMatch Detect(string carId, CarUiInfo? ui)
+    {
+        if (!string.IsNullOrWhiteSpace(ui?.Brand))
+        {
+            var brandTokens = Tokens(ui.Brand);
+            var fromUi = catalog.Brands.FirstOrDefault(b => b.Aliases.Any(a => Matches(a, brandTokens)));
+            if (fromUi is not null) return new BrandMatch(fromUi.Brand, fromUi.Name, BrandMatch.FromUi);
+        }
+
+        var tokens = Tokens(carId + " " + ui?.Name);
+        ThemeDef? best = null;
+        int bestScore = 0;
+        foreach (var b in catalog.Brands)
+        {
+            int score = (b.Aliases.Any(a => Matches(a, tokens)) ? 3 : 0) + 2 * b.Models.Count(m => Matches(m, tokens));
+            if (score > bestScore) { best = b; bestScore = score; }
+        }
+        if (best is not null) return new BrandMatch(best.Brand, best.Name, BrandMatch.FromId);
+
+        // Marca que dice ui_car.json pero sin tema propio («Lexus»): se cuenta para explicar por qué va el de defecto.
+        return string.IsNullOrWhiteSpace(ui?.Brand) ? BrandMatch.None : new BrandMatch(null, ui.Brand.Trim(), BrandMatch.FromUi);
+    }
+
+    /// <summary>"ks_Toyota_Supra-MKIV (A80)" → ["ks", "toyota", "supra", "mkiv", "a80"].</summary>
+    public static string[] Tokens(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return [];
+        var parts = new List<string>();
+        int start = -1;
+        for (int i = 0; i <= text.Length; i++)
+        {
+            bool word = i < text.Length && char.IsLetterOrDigit(text[i]);
+            if (word && start < 0) start = i;
+            else if (!word && start >= 0)
+            {
+                parts.Add(text[start..i].ToLowerInvariant());
+                start = -1;
+            }
+        }
+        return [.. parts];
+    }
+
+    /// <summary>"Type_R" → "type r"; "Evo*" → "evo*" (el * final es «empieza por»).</summary>
+    public static string NormalizePattern(string pattern)
+    {
+        var t = Tokens(pattern);
+        if (t.Length == 0) return "";
+        return string.Join(' ', t) + (pattern.TrimEnd().EndsWith('*') ? "*" : "");
+    }
+
+    /// <summary>
+    /// Un patrón ya normalizado contra las palabras: "supra" = una palabra igual; "type r" = esas palabras seguidas;
+    /// "evo*" = una palabra que empieza por «evo» (evo, evo9, evolution…).
+    /// </summary>
+    public static bool Matches(string pattern, string[] tokens)
+    {
+        if (pattern.EndsWith('*'))
+        {
+            var prefix = pattern[..^1];
+            return tokens.Any(t => t.StartsWith(prefix, StringComparison.Ordinal));
+        }
+        int space = pattern.IndexOf(' ');
+        if (space < 0) return Array.IndexOf(tokens, pattern) >= 0;
+        var words = pattern.Split(' ');
+        for (int i = 0; i + words.Length <= tokens.Length; i++)
+        {
+            int k = 0;
+            while (k < words.Length && tokens[i + k] == words[k]) k++;
+            if (k == words.Length) return true;
+        }
+        return false;
+    }
+}
+
+/// <summary>Tema elegido y por qué. <paramref name="Reason"/>: "manual", "fijado", "coche", "marca" o "defecto".</summary>
+public sealed record ThemeChoice(ThemeDef Theme, string Reason, string Detail, ThemeDef Auto, string AutoReason, string AutoDetail, BrandMatch Brand);
+
+/// <summary>Prioridad: elegido a mano ahora &gt; fijado para el coche en simdash.json &gt; tema del coche &gt; de la marca &gt; defecto.</summary>
+public sealed class ThemeResolver(ThemeCatalog catalog)
+{
+    public const string Manual = "manual", Pinned = "fijado", Car = "coche", Brand = "marca", Default = "defecto";
+
+    private readonly BrandDetector _brands = new(catalog);
+
+    public ThemeCatalog Catalog => catalog;
+
+    public ThemeChoice Resolve(string carId, CarUiInfo? ui, string? pinnedId = null, string? manualId = null)
+    {
+        var brand = string.IsNullOrWhiteSpace(carId) ? BrandMatch.None : _brands.Detect(carId, ui);
+        var (auto, reason, detail) = Automatic(carId, ui, brand);
+
+        if (catalog.Find(manualId) is { } manual)
+            return new ThemeChoice(manual, Manual, "Dura hasta que cambies de coche.", auto, reason, detail, brand);
+        if (catalog.Find(pinnedId) is { } pinned)
+            return new ThemeChoice(pinned, Pinned, "Guardado en simdash.json para este coche.", auto, reason, detail, brand);
+        return new ThemeChoice(auto, reason, detail, auto, reason, detail, brand);
+    }
+
+    private (ThemeDef, string, string) Automatic(string carId, CarUiInfo? ui, BrandMatch brand)
+    {
+        if (string.IsNullOrWhiteSpace(carId)) return (catalog.Default, Default, "Todavía no hay coche en pista.");
+
+        string from = brand.Source == BrandMatch.FromUi ? "según ui_car.json" : $"deducida del id «{carId}»";
+        if (brand.BrandId is not null)
+        {
+            var tokens = BrandDetector.Tokens(carId + " " + ui?.Name);
+            var car = catalog.Cars.FirstOrDefault(c => c.Brand == brand.BrandId && c.Match.All(g => g.Any(p => BrandDetector.Matches(p, tokens))));
+            if (car is not null) return (car, Car, $"Coche reconocido: {car.Name} (marca {brand.Label}, {from}).");
+            if (catalog.BrandTheme(brand.BrandId) is { } b) return (b, Brand, $"Marca {brand.Label} ({from}).");
+        }
+        if (brand.Label is not null) return (catalog.Default, Default, $"La marca «{brand.Label}» no tiene tema propio.");
+        return (catalog.Default, Default, $"No reconozco la marca de «{carId}».");
+    }
+}

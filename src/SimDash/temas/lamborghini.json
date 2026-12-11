@@ -1,0 +1,88 @@
+{
+  "id": "lamborghini",
+  "nombre": "Lamborghini",
+  "tipo": "marca",
+  "marca": "lamborghini",
+  "descripcion": "Giallo sobre negro, cortes en ángulo y luces hexagonales que avisan en verde.",
+  "insignia": "LAMBORGHINI",
+  "alias": [
+    "lamborghini*",
+    "lambo*"
+  ],
+  "modelos": [
+    "huracan",
+    "aventador",
+    "murcielago",
+    "gallardo",
+    "countach",
+    "miura",
+    "diablo",
+    "urus",
+    "revuelto",
+    "sesto",
+    "sian",
+    "reventon",
+    "veneno",
+    "lp570",
+    "lp610",
+    "lp640",
+    "lp700",
+    "lp770"
+  ],
+  "luces": {
+    "zonas": [
+      {
+        "color": "#ffc000",
+        "n": 7
+      },
+      {
+        "color": "#ff7a00",
+        "n": 3
+      },
+      {
+        "color": "#ff2a1a",
+        "n": 3
+      }
+    ],
+    "cambio": "#8dff3a",
+    "forma": "hexagono"
+  },
+  "variables": {
+    "--bg": "#08080a",
+    "--app-bg": "linear-gradient(118deg, transparent 0 63%, rgba(255, 192, 0, .12) 63% 65.5%, transparent 65.5% 69%, rgba(255, 192, 0, .07) 69% 70.2%, transparent 70.2%), radial-gradient(110% 80% at 50% 122%, rgba(255, 192, 0, .14), transparent 60%), linear-gradient(180deg, #121214, #060607)",
+    "--panel": "rgba(18, 18, 20, .86)",
+    "--panel-radius": "4px",
+    "--line": "#3a3320",
+    "--text": "#fff8e6",
+    "--dim": "#a59a7c",
+    "--accent": "#ffc000",
+    "--accent2": "#8dff3a",
+    "--hot": "#ffc000",
+    "--rpm1": "#ffe27a",
+    "--rpm2": "#ffc000",
+    "--rpm3": "#ff3b1a",
+    "--arc-bg": "#1d1b14",
+    "--arc-width": "14",
+    "--redline": "rgba(255, 59, 26, .55)",
+    "--tick": "#5c5130",
+    "--tick-major": "#ffd75a",
+    "--tick-text": "#ffd75a",
+    "--num": "Oxanium, Rajdhani, sans-serif",
+    "--num-weight": "800",
+    "--gear": "#ffc000",
+    "--gear-glow": "rgba(255, 192, 0, .45)",
+    "--gear-weight": "800",
+    "--best": "#8dff3a",
+    "--led-off": "#1c1a14",
+    "--led-off-border": "#2c281c",
+    "--tile": "#121210",
+    "--pedal": "#151512",
+    "--btn-bg": "linear-gradient(180deg, #1c1b16, #0f0f0c)",
+    "--btn-border": "#3a3320",
+    "--badge-bg": "#ffc000",
+    "--badge-fg": "#111111",
+    "--badge-border": "#ffc000",
+    "--badge-font": "Oxanium, sans-serif",
+    "--sheet-bg": "#121210"
+  }
+}

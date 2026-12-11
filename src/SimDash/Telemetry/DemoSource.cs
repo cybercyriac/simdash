@@ -1,21 +1,44 @@
 using System.Diagnostics;
 using SimDash.Input;
+using SimDash.Themes;
 
 namespace SimDash.Telemetry;
 
+/// <summary>Un coche de la demo: su id de AC, motor, cambio y, si lo tiene, lo que diría su ui_car.json.</summary>
+public sealed record DemoCar(string Id, int MaxRpm, int ShiftRpm, int IdleRpm, double[] Ratios, double FinalDrive, float MaxFuel, CarUiInfo? Ui);
+
 /// <summary>
-/// Telemetría sintética para desarrollar sin Windows ni AC (<c>simdash --demo</c>): un Supra dando
+/// Telemetría sintética para desarrollar sin Windows ni AC (<c>simdash --demo</c>): un coche dando
 /// vueltas a un circuito de 3 km con curvas, cambios de marcha reales, frenadas con ABS, TC al salir
 /// de las lentas, cambios de carril con intermitente, y que reacciona a los botones del móvil.
 /// Rellena las mismas estructuras que la memoria compartida, así que todo lo demás es el código real.
+/// Se puede cambiar de coche (desde el móvil o cada N segundos con --demo-rotar) para ver los temas.
 /// </summary>
-public sealed class DemoSource : ITelemetrySource
+public sealed class DemoSource(double rotateSeconds = 0) : ITelemetrySource, ICarInfoSource
 {
     private const double TrackLength = 3000; // m
     private const double WheelRadius = 0.33;
-    private const double FinalDrive = 3.70;
-    private const int MaxRpm = 7400, ShiftRpm = 7050, IdleRpm = 850;
-    private static readonly double[] Ratios = [3.36, 2.10, 1.49, 1.15, 0.92, 0.75];
+
+    /// <summary>
+    /// Supra y Civic con ui_car.json (como los coches de Kunos o un mod bien hecho); M3, RS 3 y Evo solo con el id,
+    /// para que se vea la detección por el id. Ids al estilo de los mods de No Hesi/Shuto.
+    /// </summary>
+    public static readonly DemoCar[] Cars =
+    [
+        new("ks_toyota_supra_mkiv", 7400, 7050, 850, [3.36, 2.10, 1.49, 1.15, 0.92, 0.75], 3.70, 70, new("Toyota", "Toyota Supra MKIV")),
+        new("honda_civic_fk8_type_r", 7000, 6800, 800, [3.63, 2.12, 1.53, 1.13, 0.91, 0.73], 4.11, 46, new("Honda", "Honda Civic Type R (FK8)")),
+        new("bmw_m3_e46", 8000, 7750, 900, [4.23, 2.53, 1.67, 1.23, 1.00, 0.83], 3.62, 63, null),
+        new("audi_rs3_sportback_8v", 7000, 6850, 850, [3.56, 2.53, 1.68, 1.24, 1.00, 0.81, 0.67], 3.50, 55, null),
+        new("wdts_lancer_evo9_mr", 7500, 7200, 900, [2.91, 1.94, 1.43, 1.10, 0.87, 0.69], 4.53, 55, null),
+    ];
+
+    private DemoCar _car = Cars[0];
+    private double _carSince;
+    private int MaxRpm => _car.MaxRpm;
+    private int ShiftRpm => _car.ShiftRpm;
+    private int IdleRpm => _car.IdleRpm;
+    private double[] Ratios => _car.Ratios;
+    private double FinalDrive => _car.FinalDrive;
 
     // (inicio, fin, velocidad km/h, sentido) de cada curva, en fracción de vuelta.
     private static readonly (double From, double To, double Kmh, int Dir)[] Corners =
@@ -30,7 +53,7 @@ public sealed class DemoSource : ITelemetrySource
 
     private double _dist = TrackLength * 0.992; // salimos justo antes de meta: la primera vuelta ya cuenta
     private double _v = 38; // m/s
-    private int _gear = 3; // 1..6
+    private int _gear = 3; // 1..marchas del coche
     private double _shiftTimer;
     private double _rpm = 3000;
     private double _throttle, _brake, _clutch;
@@ -61,12 +84,35 @@ public sealed class DemoSource : ITelemetrySource
             double t = _clock.Elapsed.TotalSeconds;
             double dt = Math.Clamp(t - _lastT, 0, 0.1);
             _lastT = t;
+            if (rotateSeconds > 0 && t - _carSince >= rotateSeconds) SwitchCar(null);
             // Pasos pequeños para que la física de juguete sea estable aunque el bucle vaya a 30 Hz.
             for (double left = dt; left > 1e-6; left -= 0.005) Step(Math.Min(0.005, left));
             Fill(ref f);
             return true;
         }
     }
+
+    /// <summary>Cambia al coche <paramref name="id"/> (o a una parte de su id: "civic", "m3"…) o, si es null, al siguiente.</summary>
+    public void NextCar(string? id)
+    {
+        lock (_gate) SwitchCar(id);
+    }
+
+    private void SwitchCar(string? id)
+    {
+        int now = Array.IndexOf(Cars, _car);
+        var next = id is null
+            ? Cars[(now + 1) % Cars.Length]
+            : Cars.FirstOrDefault(c => c.Id.Contains(id, StringComparison.OrdinalIgnoreCase));
+        if (next is null) return;
+        _car = next;
+        _carSince = _lastT;
+        _gear = Math.Min(_gear, Ratios.Length);
+        _fuel = Math.Min(_fuel, _car.MaxFuel);
+    }
+
+    /// <summary>El «ui_car.json» de los coches de la demo.</summary>
+    public CarUiInfo? Get(string carId) => Cars.FirstOrDefault(c => c.Id == carId)?.Ui;
 
     private void Step(double dt)
     {
@@ -172,7 +218,7 @@ public sealed class DemoSource : ITelemetrySource
 
     private static bool Crossed(double before, double after, double mark) => before < mark && after >= mark;
 
-    private static double RpmFor(double v, int gear) => v / WheelRadius * Ratios[gear - 1] * FinalDrive * 60 / (2 * Math.PI);
+    private double RpmFor(double v, int gear) => v / WheelRadius * Ratios[gear - 1] * FinalDrive * 60 / (2 * Math.PI);
 
     private static double Approach(double value, double target, double maxStep) =>
         value < target ? Math.Min(target, value + maxStep) : Math.Max(target, value - maxStep);
@@ -225,11 +271,11 @@ public sealed class DemoSource : ITelemetrySource
 
         AcText.Write(s.SmVersion, "1.7");
         AcText.Write(s.AcVersion, "1.16");
-        AcText.Write(s.CarModel, "ks_toyota_supra_mkiv");
+        AcText.Write(s.CarModel, _car.Id);
         AcText.Write(s.Track, "shuto_revival_project_beta");
         AcText.Write(s.PlayerNick, "Cyriac");
         s.MaxRpm = MaxRpm;
-        s.MaxFuel = 70;
+        s.MaxFuel = _car.MaxFuel;
 
         ref var c = ref f.Csp;
         c.Version = CspCarState.CurrentVersion;

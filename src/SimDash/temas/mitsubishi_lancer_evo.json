@@ -1,0 +1,92 @@
+{
+  "id": "mitsubishi_lancer_evo",
+  "nombre": "Lancer Evolution",
+  "tipo": "coche",
+  "marca": "mitsubishi",
+  "descripcion": "Rally de los 90-2000: tajo rojo, amarillo de faros de rally y franja de pegatinas.",
+  "insignia": "EVO",
+  "coincide": [
+    [
+      "lancer",
+      "evo",
+      "evo4",
+      "evo5",
+      "evo6",
+      "evo7",
+      "evo8",
+      "evo9",
+      "evo10",
+      "evoiv",
+      "evov",
+      "evovi",
+      "evovii",
+      "evoviii",
+      "evoix",
+      "evox",
+      "evolution",
+      "tme",
+      "cp9a",
+      "ct9a",
+      "cz4a"
+    ]
+  ],
+  "luces": {
+    "zonas": [
+      {
+        "color": "#ffd400",
+        "n": 6
+      },
+      {
+        "color": "#ff8a00",
+        "n": 3
+      },
+      {
+        "color": "#e60012",
+        "n": 3
+      }
+    ],
+    "cambio": "#ffffff",
+    "forma": "punto"
+  },
+  "variables": {
+    "--bg": "#0b0b0c",
+    "--app-bg": "linear-gradient(-62deg, transparent 0 72%, rgba(230, 0, 18, .26) 72% 80%, rgba(255, 255, 255, .09) 80% 81.2%, rgba(255, 212, 0, .10) 81.2% 83%, transparent 83%), radial-gradient(90% 70% at 40% 125%, rgba(255, 212, 0, .10), transparent 60%), linear-gradient(180deg, #141416, #070708)",
+    "--panel": "rgba(20, 20, 22, .85)",
+    "--line": "#2f2f33",
+    "--text": "#ffffff",
+    "--dim": "#9a9892",
+    "--accent": "#ffd400",
+    "--accent2": "#e60012",
+    "--hot": "#e60012",
+    "--rpm1": "#ffd400",
+    "--rpm2": "#ff8a00",
+    "--rpm3": "#e60012",
+    "--arc-bg": "#1e1e21",
+    "--arc-width": "16",
+    "--redline": "rgba(230, 0, 18, .55)",
+    "--tick": "#57544a",
+    "--tick-major": "#ffe680",
+    "--tick-text": "#ffe680",
+    "--num": "\"Russo One\", Rajdhani, sans-serif",
+    "--num-weight": "400",
+    "--gear": "#ffd400",
+    "--gear-glow": "rgba(255, 212, 0, .45)",
+    "--gear-weight": "400",
+    "--gear-skew": "-6deg",
+    "--best": "#ffd400",
+    "--led-off": "#19191b",
+    "--led-off-border": "#27272b",
+    "--tile": "#121214",
+    "--pedal": "#151517",
+    "--btn-bg": "linear-gradient(180deg, #1d1d20, #0f0f11)",
+    "--btn-border": "#303034",
+    "--stripe": "repeating-linear-gradient(120deg, #e60012 0 14px, #ffffff 14px 18px, #111111 18px 30px)",
+    "--stripe-h": "5px",
+    "--badge-bg": "#e60012",
+    "--badge-fg": "#ffffff",
+    "--badge-border": "#e60012",
+    "--badge-font": "\"Russo One\", sans-serif",
+    "--badge-skew": "-10deg",
+    "--sheet-bg": "#121214"
+  }
+}

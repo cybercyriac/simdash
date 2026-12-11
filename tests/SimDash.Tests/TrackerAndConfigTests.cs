@@ -148,9 +148,10 @@ public class ConfigTests
     }
 
     [Theory]
-    [InlineData("ks_toyota_supra_mkiv", "Toyota Supra Mkiv")]
+    [InlineData("ks_toyota_supra_mkiv", "Toyota Supra MKIV")]
     [InlineData("shuto_revival_project_beta", "Shuto Revival Project Beta")]
-    [InlineData("ks_bmw_m3_e30", "Bmw M3 E30")]
+    [InlineData("ks_bmw_m3_e30", "BMW M3 E30")]
+    [InlineData("ks_mercedes_amg_gt3", "Mercedes AMG GT3")]
     [InlineData("", "")]
     public void Pretty_names(string id, string expected) =>
         Assert.Equal(expected, TelemetryService.PrettyName(id));

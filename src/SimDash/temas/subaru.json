@@ -1,0 +1,87 @@
+{
+  "id": "subaru",
+  "nombre": "Subaru",
+  "tipo": "marca",
+  "marca": "subaru",
+  "descripcion": "Azul WR y dorado de llantas de rally, con luces de segmentos.",
+  "insignia": "SUBARU",
+  "alias": [
+    "subaru*",
+    "sti",
+    "prodrive"
+  ],
+  "modelos": [
+    "impreza",
+    "wrx",
+    "brz",
+    "legacy",
+    "forester",
+    "svx",
+    "gc8",
+    "gdb",
+    "gda",
+    "grb",
+    "gvb",
+    "22b",
+    "ej20",
+    "ej25"
+  ],
+  "luces": {
+    "zonas": [
+      {
+        "color": "#2f8bff",
+        "n": 8
+      },
+      {
+        "color": "#e0b24a",
+        "n": 5
+      },
+      {
+        "color": "#ff3b3b",
+        "n": 3
+      }
+    ],
+    "cambio": "#ffffff",
+    "forma": "segmento"
+  },
+  "variables": {
+    "--bg": "#060a14",
+    "--app-bg": "linear-gradient(135deg, rgba(29, 79, 145, .55) 0%, rgba(12, 24, 48, .85) 42%, #050810 100%)",
+    "--panel": "rgba(10, 22, 46, .78)",
+    "--line": "#1e3460",
+    "--text": "#eef3ff",
+    "--dim": "#8597bd",
+    "--accent": "#e0b24a",
+    "--accent2": "#2f6fd6",
+    "--hot": "#e0b24a",
+    "--rpm1": "#2f6fd6",
+    "--rpm2": "#e0b24a",
+    "--rpm3": "#ff4a3a",
+    "--arc-bg": "#0f1d3a",
+    "--arc-width": "16",
+    "--redline": "rgba(255, 74, 58, .5)",
+    "--tick": "#2e4a80",
+    "--tick-major": "#e7c879",
+    "--tick-text": "#e7c879",
+    "--num": "\"Saira Condensed\", Rajdhani, sans-serif",
+    "--num-weight": "800",
+    "--gear": "#ffffff",
+    "--gear-glow": "rgba(224, 178, 74, .5)",
+    "--gear-weight": "800",
+    "--gear-skew": "-6deg",
+    "--best": "#e0b24a",
+    "--led-off": "#0d1a33",
+    "--led-off-border": "#183058",
+    "--tile": "#0a1530",
+    "--pedal": "#0c1834",
+    "--btn-bg": "linear-gradient(180deg, #11234a, #0a1530)",
+    "--btn-border": "#1f3a6c",
+    "--stripe": "linear-gradient(90deg, #e0b24a, #e0b24a)",
+    "--stripe-h": "3px",
+    "--badge-fg": "#e0b24a",
+    "--badge-border": "#e0b24a",
+    "--badge-font": "\"Saira Condensed\", sans-serif",
+    "--badge-skew": "-8deg",
+    "--sheet-bg": "#0a1530"
+  }
+}

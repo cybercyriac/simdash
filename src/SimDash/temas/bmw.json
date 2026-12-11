@@ -1,0 +1,101 @@
+{
+  "id": "bmw",
+  "nombre": "BMW",
+  "tipo": "marca",
+  "marca": "bmw",
+  "descripcion": "La luz naranja de los cuadros clásicos de BMW, de noche, con agujas blancas.",
+  "insignia": "BMW",
+  "alias": [
+    "bmw*",
+    "alpina"
+  ],
+  "modelos": [
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "m5",
+    "m6",
+    "m8",
+    "1m",
+    "z3",
+    "z4",
+    "z8",
+    "i8",
+    "e30",
+    "e36",
+    "e39",
+    "e46",
+    "e60",
+    "e82",
+    "e87",
+    "e90",
+    "e92",
+    "f80",
+    "f82",
+    "f87",
+    "f90",
+    "g80",
+    "g82",
+    "g87",
+    "m235i",
+    "m240i",
+    "135i",
+    "335i"
+  ],
+  "luces": {
+    "zonas": [
+      {
+        "color": "#ff9a3c",
+        "n": 6
+      },
+      {
+        "color": "#ff5a1a",
+        "n": 2
+      },
+      {
+        "color": "#ff1a1a",
+        "n": 2
+      }
+    ],
+    "cambio": "#ffffff",
+    "forma": "punto"
+  },
+  "variables": {
+    "--bg": "#08090b",
+    "--app-bg": "radial-gradient(100% 80% at 50% 122%, rgba(255, 106, 0, .14), transparent 60%), linear-gradient(180deg, #0f1013, #060709)",
+    "--panel": "rgba(16, 17, 20, .84)",
+    "--line": "#25272c",
+    "--text": "#ffd9b8",
+    "--dim": "#9a7f68",
+    "--accent": "#ff7a1a",
+    "--accent2": "#1c69d4",
+    "--hot": "#ff3b1f",
+    "--rpm1": "#ffb066",
+    "--rpm2": "#ff7a1a",
+    "--rpm3": "#ff2a12",
+    "--arc-bg": "#1a1b1f",
+    "--arc-width": "12",
+    "--redline": "rgba(255, 42, 18, .5)",
+    "--tick": "#7a4a26",
+    "--tick-major": "#ff9a52",
+    "--tick-text": "#ff9a52",
+    "--num": "\"Exo 2\", Rajdhani, sans-serif",
+    "--num-weight": "700",
+    "--gear": "#ff8a33",
+    "--gear-glow": "rgba(255, 122, 26, .5)",
+    "--gear-weight": "800",
+    "--speed": "#ffe3c9",
+    "--led-off": "#17181b",
+    "--led-off-border": "#22242a",
+    "--tile": "#101114",
+    "--pedal": "#121316",
+    "--btn-bg": "linear-gradient(180deg, #18191d, #0d0e10)",
+    "--btn-border": "#2a2c31",
+    "--badge-bg": "#1c69d4",
+    "--badge-fg": "#ffffff",
+    "--badge-border": "#1c69d4",
+    "--badge-font": "\"Exo 2\", sans-serif",
+    "--sheet-bg": "#111215"
+  }
+}

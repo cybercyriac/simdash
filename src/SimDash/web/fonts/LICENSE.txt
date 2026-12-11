@@ -1,2 +1,5 @@
 Rajdhani (Indian Type Foundry) y Orbitron (Matt McInerney): SIL Open Font License 1.1, https://openfontlicense.org
+Tipografías de los temas, también SIL Open Font License 1.1: Saira Condensed (Omnibus-Type), Michroma (Vernon Adams),
+Chakra Petch (Cadson Demak), Titillium Web (Accademia di Belle Arti di Urbino), Exo 2 (Natanael Gama),
+Barlow Condensed (Jeremy Tribby), Oswald (Vernon Adams y otros), Oxanium (Severin Meyer), Russo One (Jovanny Lemonad).
 Descargadas de Google Fonts (subconjunto latino).

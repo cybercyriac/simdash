@@ -1,0 +1,102 @@
+{
+  "id": "nissan",
+  "nombre": "Nissan",
+  "tipo": "marca",
+  "marca": "nissan",
+  "descripcion": "Azul Bayside y pantalla multifunción de GT-R, con rojo Nismo; las luces se cierran hacia el centro.",
+  "insignia": "NISSAN",
+  "alias": [
+    "nissan*",
+    "datsun*",
+    "nismo"
+  ],
+  "modelos": [
+    "gtr",
+    "gt r",
+    "skyline",
+    "r32",
+    "r33",
+    "r34",
+    "r35",
+    "bnr32",
+    "bcnr33",
+    "bnr34",
+    "silvia",
+    "s13",
+    "s14",
+    "s15",
+    "ps13",
+    "rps13",
+    "180sx",
+    "240sx",
+    "200sx",
+    "sileighty",
+    "onevia",
+    "300zx",
+    "350z",
+    "370z",
+    "400z",
+    "fairlady",
+    "z32",
+    "z33",
+    "z34",
+    "laurel",
+    "cefiro",
+    "stagea",
+    "240z"
+  ],
+  "luces": {
+    "zonas": [
+      {
+        "color": "#7fb2ff",
+        "n": 3
+      },
+      {
+        "color": "#2f7bff",
+        "n": 3
+      },
+      {
+        "color": "#c3002f",
+        "n": 2
+      }
+    ],
+    "cambio": "#ffffff",
+    "forma": "pastilla",
+    "orden": "centro"
+  },
+  "variables": {
+    "--bg": "#05070c",
+    "--app-bg": "radial-gradient(110% 80% at 50% 122%, rgba(30, 95, 255, .22), transparent 60%), radial-gradient(60% 50% at 50% -15%, rgba(127, 178, 255, .08), transparent 70%), linear-gradient(180deg, #0a0e18, #04060a)",
+    "--panel": "rgba(12, 18, 32, .82)",
+    "--line": "#1d2a46",
+    "--text": "#e9f1ff",
+    "--dim": "#7d8fb0",
+    "--accent": "#4d8dff",
+    "--accent2": "#c3002f",
+    "--hot": "#c3002f",
+    "--rpm1": "#7fb2ff",
+    "--rpm2": "#2f7bff",
+    "--rpm3": "#c3002f",
+    "--arc-bg": "#111a2c",
+    "--arc-width": "15",
+    "--redline": "rgba(195, 0, 47, .55)",
+    "--tick": "#2b3c62",
+    "--tick-major": "#9fc2ff",
+    "--tick-text": "#9fc2ff",
+    "--num": "\"Exo 2\", Rajdhani, sans-serif",
+    "--num-weight": "800",
+    "--gear": "#e9f1ff",
+    "--gear-glow": "rgba(47, 123, 255, .55)",
+    "--gear-weight": "900",
+    "--led-off": "#0f1626",
+    "--led-off-border": "#1a2440",
+    "--tile": "#0b111e",
+    "--pedal": "#0d1322",
+    "--btn-bg": "linear-gradient(180deg, #121b2e, #090e19)",
+    "--btn-border": "#1f2c4a",
+    "--badge-fg": "#e9f1ff",
+    "--badge-border": "#c3002f",
+    "--badge-font": "\"Exo 2\", sans-serif",
+    "--sheet-bg": "#0b111e"
+  }
+}

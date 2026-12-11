@@ -102,7 +102,108 @@ Cosas a saber:
 
 ### Ajustes (⚙)
 
-Presión en bar o psi, vibración, pantalla siempre encendida, estado de la app de CSP y cómo instalar la web como app.
+Presión en bar o psi, vibración, pantalla siempre encendida, el tema (y botón para cambiarlo), estado de la app de CSP y cómo instalar la web como app.
+
+## Temas por coche y por marca
+
+El dash se viste según el coche que llevas: colores, fondo, tipografía de los números, color y forma de las luces de cambio, el reloj… Se cambia **solo y en vivo** al cambiar de coche, sin recargar nada.
+
+| Civic Type R | BMW M | Audi RS |
+|---|---|---|
+| ![Civic Type R](docs/capturas/temas/1-civic-type-r.png) | ![BMW M](docs/capturas/temas/2-bmw-m.png) | ![Audi RS](docs/capturas/temas/3-audi-rs.png) |
+| **Lancer Evolution** | **Supra MKIV** | **Por defecto** |
+| ![Lancer Evo](docs/capturas/temas/4-lancer-evo.png) | ![Supra MKIV](docs/capturas/temas/5-supra-mkiv.png) | ![Defecto](docs/capturas/temas/6-defecto.png) |
+
+El resto de marcas están en [docs/capturas/temas/marcas](docs/capturas/temas/marcas).
+
+### Cómo se elige
+
+De más a menos importante:
+
+1. **Elegido a mano** en el móvil: dura hasta que cambias de coche.
+2. **Fijado para este coche** desde el móvil (se guarda en el PC, ver abajo).
+3. **Tema del coche**: Civic Type R, BMW M, Audi RS, Lancer Evolution, Supra MKIV.
+4. **Tema de la marca**.
+5. **Por defecto** (el de siempre, cian y azul).
+
+La **marca** sale de:
+
+- El `"brand"` (y el `"name"`) de `content\cars\<coche>\ui\ui_car.json`, que simdash lee en el PC del juego. La carpeta de AC la busca en `"carpetaAC"` de `simdash.json`, en Steam o, si AC está abierto, donde esté su `acs.exe`. Muchos `ui_car.json` de mods no son JSON válido (saltos de línea en la descripción, comas de más): da igual, se sacan la marca y el nombre igualmente. Si el `ui_car.json` dice un preparador (Pandem, Rocket Bunny…) que no es una marca con tema, se mira el id.
+- Si no, del **id del coche**, también si es un mod sin la marca en el nombre: cada alias de marca que aparece en el id suma 3 y cada modelo que la delata suma 2 (`supra`, `ae86`, `chaser`, `e46`, `m3`, `evo9`, `lancer`, `r34`, `s15`, `rx7`, `22b`, `911`, `huracan`…). Así `srp_supra_jza80_rz` es un Supra MKIV, `wdts_lancer_evo9_mr` un Evo y `ks_mercedes_190_evo2` un Mercedes aunque lleve «evo». Los modelos de cada marca están en su tema (`"modelos"`).
+
+El nombre que sale arriba en el móvil es el de `ui_car.json` si lo hay.
+
+### Desde el móvil
+
+Toca el **🎨** de la barra de arriba (o *Ajustes → Tema → Cambiar*):
+
+![Selector de temas](docs/capturas/temas/7-selector.png)
+
+- Arriba: qué tema hay y **por qué** («Por coche: Supra MKIV, marca Toyota según ui_car.json», «Por marca…», «Por defecto: no reconozco la marca de…»), y de dónde salen las RPM de las luces de cambio.
+- Toca cualquier tema para **ponerlo a mano** (hasta que cambies de coche). **Volver al automático** lo deshace.
+- **Fijar … para este coche**: se guarda en `simdash.json` y se usa siempre con ese coche:
+
+  ```json
+  "temas": { "porCoche": { "ks_toyota_supra_mkiv": "ferrari" } }
+  ```
+
+  **Quitar el fijado** lo borra. También se puede editar a mano (con simdash cerrado).
+
+### Luces de cambio por coche
+
+Las RPM máximas son las del coche: el **limitador real** que lee la app de CSP; si no está, el **maxRpm** que da AC en su memoria compartida; y solo si AC no da nada, lo máximo visto. simdash no se inventa ninguna cifra; en el selector de temas pone cuál se está usando. El tema decide colores, forma (pastilla, punto, hexágono, segmento, barra) y si se encienden de izquierda a derecha o desde los lados hacia el centro. Dónde empiezan y dónde avisan de cambiar sigue en `"lucesCambio"` de `simdash.json` (en fracción de esas RPM máximas).
+
+### Temas incluidos
+
+| Tema | Tipo | Estilo |
+|---|---|---|
+| simdash | por defecto | Cian y azul neón sobre negro, luces verde-ámbar-rojo. |
+| Honda | marca | Barra de revoluciones de segmentos ámbar como un S2000 de noche, blanco y rojo. |
+| **Civic Type R** | coche (Honda) | Championship White y rojo Type R, fibra de carbono, números en cursiva. Civic con «type r», «ctr», EK9, EP3, FD2, FN2, FK2, FK8, FL5. |
+| BMW | marca | Luz naranja de los cuadros clásicos, agujas blancas. |
+| **BMW M** | coche (BMW) | Las tres franjas M, cursiva, luces en barra azul-azul-rojo. M1–M8, 1M, CS, CSL. |
+| Audi | marca | Virtual cockpit: grafito, blanco, tipografía ancha. |
+| **Audi RS** | coche (Audi) | Gris Nardo, panal, barra de cambio verde-amarillo-rojo del modo RS. RS2–RS7, RS Q8, TT RS, R8. |
+| Mitsubishi | marca | Negro, plata y rojo, tipografía de rally. |
+| **Lancer Evolution** | coche (Mitsubishi) | Rally: tajo rojo, amarillo de faros, franja de pegatinas. Lancer, Evo IV–X, TME. |
+| Toyota | marca | Estilo GR: negro, blanco y rojo. |
+| **Supra MKIV** | coche (Toyota) | JDM de los 90 de noche: esfera analógica, naranja, líneas de pantalla antigua. Supra con MKIV/MK4/A80/JZA80/RZ/2JZ. |
+| Nissan | marca | Azul Bayside y rojo Nismo, luces que se cierran hacia el centro. |
+| Mazda | marca | Rojo Soul Red y gris máquina. |
+| Subaru | marca | Azul WR y dorado, luces de segmentos. |
+| Porsche | marca | Cuentavueltas analógico blanco sobre negro, rojo Guards. |
+| Ferrari | marca | Esfera amarilla sobre rojo Corsa, luces verde-rojo-azul de volante de F1. |
+| Mercedes-AMG | marca | Plata, negro y verde petróleo. |
+| Ford | marca | Azul con dos franjas blancas por el centro, tipografía condensada americana. |
+| Lamborghini | marca | Giallo sobre negro, cortes en ángulo, luces hexagonales que avisan en verde. |
+
+Ningún tema usa logos: como mucho el nombre en texto (el distintivo de arriba: «TYPE R», «M», «RS», «EVO», «SUPRA»…). Las tipografías son libres (SIL OFL) y van dentro del exe.
+
+### Añadir o cambiar un tema
+
+Cada tema es un fichero JSON. Para uno tuyo **no hace falta recompilar**: crea la carpeta `simdash-temas` junto a `simdash.exe` y deja ahí el `.json`; con el mismo `"id"` que uno incluido, lo sustituye. Lo más fácil es copiar uno de [src/SimDash/temas](src/SimDash/temas) y cambiarlo. Al arrancar, la consola avisa si alguno está mal y por qué.
+
+```json
+{
+  "id": "nissan_gtr_r34",
+  "nombre": "Skyline GT-R R34",
+  "tipo": "coche",
+  "marca": "nissan",
+  "descripcion": "Lo que se ve en el selector.",
+  "insignia": "GT-R",
+  "coincide": [["skyline", "bnr34"], ["r34", "bnr34"]],
+  "luces": { "zonas": [{ "color": "#7fb2ff", "n": 8 }, { "color": "#c3002f", "n": 4 }], "cambio": "#ffffff", "forma": "punto", "orden": "izquierda" },
+  "variables": { "--accent": "#2f7bff", "--gear": "#e9f1ff", "--num": "\"Exo 2\", sans-serif" }
+}
+```
+
+- `"tipo"`: `"marca"`, `"coche"` o `"defecto"` (solo el incluido).
+- **Marca**: `"marca"` (un id corto: `"nissan"`), `"alias"` (cómo aparece la marca en ids, en el `brand` de ui_car.json o en el nombre) y `"modelos"` (palabras que delatan la marca aunque no aparezca). Un `*` al final = «empieza por» (`"honda*"` vale para `hondafk8`); varias palabras = seguidas (`"type r"` vale para `type_r` y `Type R`).
+- **Coche**: `"marca"` (la suya) y `"coincide"`: grupos de palabras que se buscan en el id y en el nombre de ui_car.json; se tienen que cumplir **todos los grupos**, y en cada grupo vale **cualquiera**. El ejemplo: «skyline o bnr34» **y** «r34 o bnr34».
+- `"luces"`: `"zonas"` de color de fuera a dentro (como mucho 30 luces), `"cambio"` (el color al parpadear «¡cambia!»), `"forma"` (`pastilla`, `punto`, `hexagono`, `segmento`, `barra`) y `"orden"` (`izquierda` o `centro`; con `centro` las zonas son media tira y se reflejan).
+- `"variables"`: variables CSS de la web; lo que no pongas se queda como en el tema por defecto. Las que hay (con su valor por defecto) están al principio de [src/SimDash/web/app.css](src/SimDash/web/app.css): fondo (`--app-bg`, `--bg`, `--stripe`), paneles (`--panel`, `--panel-pattern`, `--panel-radius`, `--line`), textos (`--text`, `--dim`), acentos (`--accent`, `--accent2`, `--hot`), reloj (`--rpm1..3`, `--arc-width`, `--arc-cap`, `--redline`, `--tick…`, `--gauge-face`), marcha (`--gear`, `--gear-glow`, `--gear-font`, `--gear-style`, `--gear-skew`), números (`--num`, `--num-weight`, `--num-scale`), luces apagadas (`--led-off`), botones (`--btn-…`) y distintivo (`--badge-…`). Tipografías incluidas: Orbitron, Rajdhani, Saira Condensed, Michroma, Chakra Petch, Titillium Web, Exo 2 (normal y cursiva), Barlow Condensed, Oswald, Oxanium y Russo One.
+
+Los colores de aviso (testigos, temperatura de neumáticos, delta) no cambian con el tema: verde es bien, ámbar atención y rojo peligro en todos.
 
 ## Las teclas: `simdash.json`
 
@@ -191,7 +292,7 @@ Para que la IP del PC no cambie, fíjala en el router (reserva DHCP). Si cambia,
 
 simdash hace lo mismo que herramientas que se usan a diario en servidores públicos:
 
-- **Lee la memoria compartida oficial** de AC (`acpmf_physics`, `acpmf_graphics`, `acpmf_static`) en solo lectura, como SimHub o CrewChief. No se inyecta en AC, no escribe en su memoria y no toca ficheros del juego (salvo copiar la app de CSP a `apps\lua`).
+- **Lee la memoria compartida oficial** de AC (`acpmf_physics`, `acpmf_graphics`, `acpmf_static`) en solo lectura, como SimHub o CrewChief. No se inyecta en AC, no escribe en su memoria y no toca ficheros del juego (salvo copiar la app de CSP a `apps\lua`; para los temas solo **lee** el `ui_car.json` del coche, como Content Manager).
 - **Pulsa teclas** con `SendInput`, como un teclado, un Stream Deck o un programa de macros.
 - **El retrovisor captura la pantalla** con Windows Graphics Capture, como OBS o la herramienta Recortes: solo ve la imagen que ya está en el monitor.
 - **La app SimDash de CSP** solo lee el estado de tu propio coche (`ac.getCar(0)`) y lo escribe en una memoria compartida con el prefijo `AcTools.CSP.Limited.`, el que CSP permite a cualquier script. No cambia controles, física ni nada del juego.
@@ -216,6 +317,7 @@ No conozco ningún ajuste de servidor que bloquee apps Lua de CSP; si algún ser
 - **Testigos de luces apagados**: falta la app de CSP o no está cargando (mira su ventana en el juego).
 - **La pantalla del móvil se apaga**: toca la pantalla una vez al abrirla (Chrome necesita un toque para activar el modo «siempre encendida»); con HTTPS va mejor.
 - **El retrovisor sale negro o no se mueve**: AC en «ventana sin bordes»; comprueba que el retrovisor virtual está encendido (F11) y que la zona guardada lo cubre (Ajustar zona).
+- **El tema no es el de mi coche**: en el móvil, 🎨 dice por qué ha elegido ese. Si pone «deducida del id» y la consola avisó «No encuentro la carpeta de Assetto Corsa», pon `"carpetaAC"` en `simdash.json` para que lea el `ui_car.json`. Para un coche concreto, elige el tema y **Fijar para este coche**.
 
 ## Primera prueba (lista)
 
@@ -228,21 +330,27 @@ Lo que no se ha podido probar sin Windows, en el orden en que conviene hacerlo:
 5. Asignar en Content Manager **F13** (ráfagas), **F14** (limitador de CSP) y **F15** (mirar atrás) con el truco del móvil, y probarlos.
 6. Música con Spotify o YouTube sonando: título, carátula, play/pausa, siguiente, volumen.
 7. Retrovisor: Ajustar zona sobre el retrovisor virtual, guardar, y mirar si el retraso es aceptable conduciendo.
-8. Opcional: certificado HTTPS e instalar como app; mando virtual con ViGEmBus.
+8. Temas: con el Civic Type R, un BMW M, un Audi RS, el Evo y el Supra, la consola dice «Tema: … (coche). … según ui_car.json» al entrar en pista y el móvil cambia solo. Probar también un mod con nombre raro, fijar un tema desde 🎨 y ver que se recuerda al volver con ese coche.
+9. Opcional: certificado HTTPS e instalar como app; mando virtual con ViGEmBus.
 
 ## Para desarrollar (sin Windows)
 
 Requiere el SDK de .NET 10.
 
 ```sh
-# Modo demo: telemetría inventada (un Supra dando vueltas, con cambios, frenadas, intermitentes…)
+# Modo demo: telemetría inventada (un coche dando vueltas, con cambios, frenadas, intermitentes…)
 # Los botones del móvil cambian el estado de la demo y se ven en consola en vez de pulsar teclas.
-dotnet run --project src/SimDash -f net10.0 -- --demo --puerto 18080 --web src/SimDash/web
+# Coches de la demo: Supra MKIV, Civic Type R, M3 E46, RS 3 y Lancer Evo IX. Se cambian desde 🎨 →
+# «Siguiente coche (demo)», o solos cada N segundos con --demo-rotar N.
+# --web con ruta absoluta: «dotnet run» arranca el programa dentro de src/SimDash.
+dotnet run --project src/SimDash -f net10.0 -- --demo --puerto 18080 --web "$PWD/src/SimDash/web"
+dotnet run --project src/SimDash -f net10.0 -- --demo-rotar 20 --puerto 18080
 
-# Tests: estructuras de memoria compartida contra volcados hechos a mano, teclas y scancodes, acciones, delta, consumo, config
+# Tests: estructuras de memoria compartida contra volcados hechos a mano, teclas y scancodes, acciones, delta, consumo, config,
+# detección de marca/coche con ids de Kunos y de mods, prioridad de temas y temas fijados
 dotnet test
 
-# Capturas en Chromium (sin GPU) en tamaño de móvil horizontal, contra la demo
+# Capturas en Chromium (sin GPU) en tamaño de móvil horizontal, contra la demo (también de cada tema)
 cd tools && npm install && node capturas.mjs http://localhost:18080
 
 # El exe para Windows (desde Linux)
@@ -252,7 +360,9 @@ dotnet publish src/SimDash -f net10.0-windows10.0.22621.0 -r win-x64 -c Release 
 Estructura:
 
 - `src/SimDash/Telemetry/AcStructs.cs` — estructuras oficiales de la memoria compartida de AC (pack 4, `wchar_t` de 2 bytes) y la de la app de CSP.
-- `src/SimDash/Telemetry/` — lectura de AC, demo, delta y consumo, y el bucle que manda la telemetría.
+- `src/SimDash/Telemetry/` — lectura de AC, demo (con sus cinco coches), delta y consumo, y el bucle que manda la telemetría.
+- `src/SimDash/Themes/` — temas: catálogo, detección de marca/coche, lectura de `ui_car.json` y el servicio que elige y guarda los fijados.
+- `src/SimDash/temas/` — los temas incluidos, un JSON por tema (van embebidos en el exe).
 - `src/SimDash/Input/` — combinaciones de teclas, tabla de scancodes, `SendInput`, mando virtual y cola de acciones.
 - `src/SimDash/Web/` — WebSocket, ficheros de la web, certificados, IPs y QR.
 - `src/SimDash/Music/` — «lo que suena» de Windows (y una lista de mentira para la demo).

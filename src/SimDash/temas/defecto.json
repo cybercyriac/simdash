@@ -1,0 +1,25 @@
+{
+  "id": "defecto",
+  "nombre": "simdash",
+  "tipo": "defecto",
+  "descripcion": "El de siempre: cian y azul neón sobre negro, verde-ámbar-rojo en las luces.",
+  "luces": {
+    "zonas": [
+      {
+        "color": "#2bff88",
+        "n": 5
+      },
+      {
+        "color": "#ffb020",
+        "n": 5
+      },
+      {
+        "color": "#ff3b3b",
+        "n": 5
+      }
+    ],
+    "cambio": "#3d7bff",
+    "forma": "pastilla"
+  },
+  "variables": {}
+}

@@ -1,0 +1,82 @@
+{
+  "id": "toyota_supra_mkiv",
+  "nombre": "Supra MKIV",
+  "tipo": "coche",
+  "marca": "toyota",
+  "descripcion": "JDM de los 90 de noche: esfera analógica, brillo naranja, líneas de pantalla antigua. Para la A80/JZA80.",
+  "insignia": "SUPRA",
+  "coincide": [
+    [
+      "supra",
+      "grsupra"
+    ],
+    [
+      "mkiv",
+      "mk4",
+      "mk iv",
+      "mk 4",
+      "a80",
+      "jza80",
+      "rz",
+      "2jz"
+    ]
+  ],
+  "luces": {
+    "zonas": [
+      {
+        "color": "#ffd27a",
+        "n": 4
+      },
+      {
+        "color": "#ff9a1f",
+        "n": 3
+      },
+      {
+        "color": "#ff3b00",
+        "n": 3
+      }
+    ],
+    "cambio": "#ffffff",
+    "forma": "punto"
+  },
+  "variables": {
+    "--bg": "#0a0806",
+    "--app-bg": "repeating-linear-gradient(0deg, rgba(255, 255, 255, .018) 0 1px, transparent 1px 3px), radial-gradient(100% 80% at 50% 122%, rgba(255, 123, 0, .18), transparent 60%), linear-gradient(180deg, #120d09, #060403)",
+    "--panel": "rgba(26, 18, 12, .80)",
+    "--line": "#3a2a1c",
+    "--text": "#ffe9d2",
+    "--dim": "#a38b73",
+    "--accent": "#ff7b00",
+    "--accent2": "#ffd27a",
+    "--hot": "#ff3b00",
+    "--rpm1": "#ffd27a",
+    "--rpm2": "#ff7b00",
+    "--rpm3": "#ff2a00",
+    "--arc-bg": "#24180f",
+    "--arc-width": "9",
+    "--redline": "rgba(255, 42, 0, .6)",
+    "--tick": "#8a5a30",
+    "--tick-major": "#ffe7c7",
+    "--tick-text": "#ffd8a8",
+    "--gauge-face": "radial-gradient(circle, #140e09 0 56%, #2a1a0d 57% 58%, #100b07 59% 96%, #3a2412 97% 100%)",
+    "--num": "\"Chakra Petch\", Rajdhani, sans-serif",
+    "--num-weight": "700",
+    "--gear": "#ffb347",
+    "--gear-glow": "rgba(255, 123, 0, .6)",
+    "--gear-weight": "700",
+    "--best": "#ffd27a",
+    "--led-off": "#1d140d",
+    "--led-off-border": "#2e2016",
+    "--tile": "#140e09",
+    "--pedal": "#181009",
+    "--btn-bg": "linear-gradient(180deg, #1f160e, #110b07)",
+    "--btn-border": "#3a2a1c",
+    "--stripe": "linear-gradient(90deg, transparent, #ff7b00, transparent)",
+    "--stripe-h": "2px",
+    "--badge-fg": "#ff7b00",
+    "--badge-border": "#ff7b00",
+    "--badge-font": "\"Chakra Petch\", sans-serif",
+    "--badge-skew": "-8deg",
+    "--sheet-bg": "#150f0a"
+  }
+}

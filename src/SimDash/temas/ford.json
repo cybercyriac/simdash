@@ -1,0 +1,85 @@
+{
+  "id": "ford",
+  "nombre": "Ford",
+  "tipo": "marca",
+  "marca": "ford",
+  "descripcion": "Muscle americano: azul Grabber con dos franjas blancas por el centro y tipografía condensada.",
+  "insignia": "FORD",
+  "alias": [
+    "ford*",
+    "shelby",
+    "roush"
+  ],
+  "modelos": [
+    "mustang",
+    "gt40",
+    "gt350",
+    "gt500",
+    "escort",
+    "sierra",
+    "cosworth",
+    "focus",
+    "fiesta",
+    "rs200",
+    "f150",
+    "raptor",
+    "capri",
+    "puma"
+  ],
+  "luces": {
+    "zonas": [
+      {
+        "color": "#2f8cff",
+        "n": 5
+      },
+      {
+        "color": "#ffffff",
+        "n": 5
+      },
+      {
+        "color": "#ff3040",
+        "n": 5
+      }
+    ],
+    "cambio": "#ff3040",
+    "forma": "pastilla"
+  },
+  "variables": {
+    "--bg": "#05080f",
+    "--app-bg": "linear-gradient(90deg, transparent 0 43.5%, rgba(255, 255, 255, .06) 43.5% 46.5%, transparent 46.5% 53.5%, rgba(255, 255, 255, .06) 53.5% 56.5%, transparent 56.5%), radial-gradient(110% 80% at 50% 122%, rgba(20, 110, 230, .26), transparent 60%), linear-gradient(180deg, #0b1424, #04070d)",
+    "--panel": "rgba(11, 20, 38, .84)",
+    "--line": "#1d3052",
+    "--text": "#f2f6ff",
+    "--dim": "#8597b8",
+    "--accent": "#2f8cff",
+    "--accent2": "#ffffff",
+    "--hot": "#ff3040",
+    "--rpm1": "#2f8cff",
+    "--rpm2": "#ffffff",
+    "--rpm3": "#ff3040",
+    "--arc-bg": "#0f1a2e",
+    "--arc-width": "18",
+    "--redline": "rgba(255, 48, 64, .55)",
+    "--tick": "#2b4570",
+    "--tick-major": "#e6eeff",
+    "--tick-text": "#e6eeff",
+    "--num": "Oswald, Rajdhani, sans-serif",
+    "--num-weight": "700",
+    "--gear": "#ffffff",
+    "--gear-glow": "rgba(47, 140, 255, .55)",
+    "--gear-weight": "700",
+    "--led-off": "#0e182c",
+    "--led-off-border": "#1a2a4a",
+    "--tile": "#0a1222",
+    "--pedal": "#0c1528",
+    "--btn-bg": "linear-gradient(180deg, #12203a, #0a1222)",
+    "--btn-border": "#21365c",
+    "--stripe": "linear-gradient(90deg, #1b6fd8 0 43.5%, #ffffff 43.5% 46.5%, #1b6fd8 46.5% 53.5%, #ffffff 53.5% 56.5%, #1b6fd8 56.5%)",
+    "--stripe-h": "4px",
+    "--badge-bg": "#1b4fa8",
+    "--badge-fg": "#ffffff",
+    "--badge-border": "#1b4fa8",
+    "--badge-font": "Oswald, sans-serif",
+    "--sheet-bg": "#0a1222"
+  }
+}

@@ -4,12 +4,13 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.Hosting;
 using SimDash.Input;
+using SimDash.Themes;
 using SimDash.Web;
 
 namespace SimDash.Telemetry;
 
 /// <summary>Bucle principal: lee el juego, calcula delta/consumo y manda un JSON compacto a los móviles.</summary>
-public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, SimDashConfig config, ActionService actions, string sourceName) : BackgroundService
+public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, SimDashConfig config, ActionService actions, ThemeService themes, string sourceName) : BackgroundService
 {
     private readonly DeltaTracker _delta = new();
     private readonly FuelTracker _fuel = new();
@@ -69,8 +70,9 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
                 _delta.Reset();
                 _fuel.Reset();
                 _observedMaxRpm = 0;
+                themes.OnCarChanged(car);
                 hub.SetInfo(BuildInfo(car, track));
-                if (car.Length > 0) Log.Ok($"Coche: {PrettyName(car)} · Pista: {PrettyName(track)}");
+                if (car.Length > 0) Log.Ok($"Coche: {CarName(car)} · Pista: {PrettyName(track)}");
             }
 
             _observedMaxRpm = Math.Max(_observedMaxRpm, p.Rpms);
@@ -135,9 +137,10 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
         ref readonly var c = ref _raw.Csp;
         bool csp = _raw.CspAlive;
 
-        int maxRpm = csp && c.RpmLimiter > 500 ? (int)c.RpmLimiter
-            : s.MaxRpm > 500 ? s.MaxRpm
-            : Math.Max(_observedMaxRpm, 1000);
+        // RPM máximas del coche: el limitador real (app de CSP), si no el maxRpm de AC y, como último recurso, lo máximo visto.
+        var (maxRpm, maxRpmSource) = csp && c.RpmLimiter > 500 ? ((int)c.RpmLimiter, 0)
+            : s.MaxRpm > 500 ? (s.MaxRpm, 1)
+            : (Math.Max(_observedMaxRpm, 1000), 2);
 
         _buffer.ResetWrittenCount();
         using (var w = new Utf8JsonWriter(_buffer))
@@ -150,6 +153,7 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             w.WriteNumber("g", p.Gear - 1);
             w.WriteNumber("rpm", p.Rpms);
             w.WriteNumber("mrpm", maxRpm);
+            w.WriteNumber("mrs", maxRpmSource);
             w.WriteNumber("thr", R2(p.Gas));
             w.WriteNumber("brk", R2(p.Brake));
             w.WriteNumber("clu", R2(p.Clutch));
@@ -219,7 +223,8 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             w.WriteString("t", "info");
             w.WriteString("version", Program.Version);
             w.WriteString("source", sourceName);
-            w.WriteString("car", PrettyName(car));
+            w.WriteString("car", CarName(car));
+            w.WriteString("carId", car);
             w.WriteString("track", PrettyName(track));
             w.WriteStartObject("shift");
             w.WriteNumber("start", config.ShiftLights.Start);
@@ -242,15 +247,27 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
         return _buffer.WrittenSpan.ToArray();
     }
 
-    /// <summary>"ks_toyota_supra_mkiv" → "Toyota Supra Mkiv".</summary>
+    /// <summary>El nombre de ui_car.json si se pudo leer; si no, el id arreglado.</summary>
+    private string CarName(string id) => themes.CarName ?? PrettyName(id);
+
+    private static readonly HashSet<string> Acronyms = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "bmw", "amg", "gt", "gtr", "gts", "gti", "rs", "sti", "wrx", "nsx", "brz", "crx", "ctr", "mr", "tt", "sls", "lms", "rsr", "srp", "jdm",
+    };
+
+    /// <summary>"ks_toyota_supra_mkiv" → "Toyota Supra MKIV"; "ks_bmw_m3_e30" → "BMW M3 E30".</summary>
     public static string PrettyName(string id)
     {
         if (string.IsNullOrWhiteSpace(id)) return "";
         var s = id.StartsWith("ks_", StringComparison.OrdinalIgnoreCase) ? id[3..] : id;
         var words = s.Replace('_', ' ').Replace('-', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return string.Join(' ', words.Select(word => word.Length <= 3 && word.Any(char.IsDigit)
-            ? word.ToUpperInvariant()
-            : char.ToUpper(word[0], CultureInfo.InvariantCulture) + word[1..]));
+        return string.Join(' ', words.Select(word =>
+            (word.Length <= 3 && word.Any(char.IsDigit)) || Acronyms.Contains(word) || IsMark(word)
+                ? word.ToUpperInvariant()
+                : char.ToUpper(word[0], CultureInfo.InvariantCulture) + word[1..]));
+
+        // mk2, mkiv, Mk IV…
+        static bool IsMark(string w) => w.Length >= 3 && w.StartsWith("mk", StringComparison.OrdinalIgnoreCase) && w[2..].All(ch => char.IsDigit(ch) || "ivxIVX".Contains(ch));
     }
 
     private static double R1(float v) => float.IsFinite(v) ? Math.Round(v, 1) : 0;

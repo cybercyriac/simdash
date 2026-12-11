@@ -23,6 +23,9 @@ const state = {
   prefs: loadPrefs(),
   pressed: new Set(),
   cspHintShown: false,
+  themes: new Map(), // id → tema (temas/*.json del PC)
+  theme: null, // {t:"tema"}: cuál se aplica y por qué
+  appliedTheme: '',
 };
 
 function loadPrefs() {
@@ -46,6 +49,8 @@ function connect() {
     else if (m.t === 'info') onInfo(m);
     else if (m.t === 'aviso') toast(m.msg);
     else if (m.t === 'music') onMusic(m);
+    else if (m.t === 'temas') onThemes(m);
+    else if (m.t === 'tema') onTheme(m);
   };
   ws.onclose = () => {
     setLink(false);
@@ -174,16 +179,33 @@ function setClass(el, cls, on) {
 const ARC_R = 128;
 const ARC_LEN = 2 * Math.PI * ARC_R;
 const ARC_SWEEP = ARC_LEN * 0.75;
-const LEDS = 15;
 let lastMaxRpm = 0;
 
-function buildLeds() {
-  const leds = $('leds');
-  for (let i = 0; i < LEDS; i++) {
+// Luces de cambio: las pone el tema (colores por zonas, forma, y si se encienden de izquierda a derecha o
+// desde los lados hacia el centro). rank[i] = a partir de cuántas «luces de RPM» se enciende la i.
+const DEFAULT_LEDS = { zonas: [{ color: '#2bff88', n: 5 }, { color: '#ffb020', n: 5 }, { color: '#ff3b3b', n: 5 }] };
+const leds = { levels: 15, rank: [], els: [] };
+
+function ledColors(style) {
+  const zones = style && style.zonas && style.zonas.length ? style.zonas : DEFAULT_LEDS.zonas;
+  const half = zones.flatMap((z) => Array(z.n).fill(z.color));
+  return { half, full: style && style.orden === 'centro' ? [...half, ...half.slice().reverse()] : half };
+}
+
+function buildLeds(style) {
+  const box = $('leds');
+  const { half, full } = ledColors(style);
+  box.textContent = '';
+  box.style.setProperty('--leds', full.length);
+  box.dataset.forma = (style && style.forma) || 'pastilla';
+  leds.levels = half.length;
+  leds.rank = full.map((_, i) => (full.length === half.length ? i : Math.min(i, full.length - 1 - i)));
+  leds.els = full.map((c) => {
     const el = document.createElement('i');
-    el.className = i < 5 ? 'g' : i < 10 ? 'y' : 'r';
-    leds.append(el);
-  }
+    el.style.setProperty('--c', c);
+    box.append(el);
+    return el;
+  });
 }
 
 function buildTicks(maxRpm, shiftFrac) {
@@ -264,13 +286,12 @@ function render() {
   $('arcVal').style.strokeDasharray = `${ARC_SWEEP * Math.min(1, frac)} ${ARC_LEN}`;
 
   // Luces de cambio
-  const lit = Math.max(0, Math.min(LEDS, Math.ceil((frac - shift.start) / (shift.shift - shift.start) * LEDS)));
+  const lit = Math.max(0, Math.min(leds.levels, Math.ceil((frac - shift.start) / (shift.shift - shift.start) * leds.levels)));
   const shiftNow = frac >= shift.shift;
-  const leds = $('leds');
-  setClass(leds, 'shift', shiftNow);
-  setClass(leds, 'blink', shiftNow && Math.floor(performance.now() / 70) % 2 === 0);
-  const ledEls = leds.children;
-  for (let i = 0; i < LEDS; i++) setClass(ledEls[i], 'on', i < lit);
+  const ledBox = $('leds');
+  setClass(ledBox, 'shift', shiftNow);
+  setClass(ledBox, 'blink', shiftNow && Math.floor(performance.now() / 70) % 2 === 0);
+  for (let i = 0; i < leds.els.length; i++) setClass(leds.els[i], 'on', leds.rank[i] < lit);
   setClass($('gear'), 'shift', shiftNow && !t.lim);
   setClass($('gear'), 'limit', !!t.lim);
   if (shiftNow) schedule(); // para que parpadee aunque no lleguen datos nuevos
@@ -383,6 +404,134 @@ function renderButtons(t) {
     setText(b.badge, badge);
   }
 }
+
+// ---------------------------------------------------------------- temas
+// El PC elige el tema (coche > marca > defecto, o el que fijes) y lo manda; aquí solo se aplica.
+const REASONS = { coche: 'Por coche', marca: 'Por marca', defecto: 'Por defecto', fijado: 'Fijado para este coche', manual: 'Elegido a mano' };
+const KINDS = { defecto: 'Por defecto', marca: 'Marca', coche: 'Coche' };
+const RPM_SOURCES = ['limitador real del coche (app de CSP)', 'maxRpm de AC', 'lo máximo visto hasta ahora (AC no lo da)'];
+let themeVars = [];
+
+function onThemes(m) {
+  state.themes = new Map((m.lista || []).map((t) => [t.id, t]));
+  state.appliedTheme = '';
+  if (state.theme) onTheme(state.theme, true);
+  if (!$('themes').hidden) renderThemeSheet();
+}
+
+function onTheme(m, quiet = false) {
+  const before = state.appliedTheme;
+  state.theme = m;
+  const def = state.themes.get(m.id) || state.themes.get('defecto');
+  if (def && def.id !== state.appliedTheme) {
+    applyTheme(def);
+    if (before && !quiet) toast(`Tema ${def.nombre} · ${(REASONS[m.motivo] || '').toLowerCase()}`);
+  }
+  setText($('settingsTheme'), def ? def.nombre : '—');
+  if (!$('themes').hidden) renderThemeSheet();
+}
+
+// Valores del tema por defecto (los de :root en app.css), para que una muestra no herede el tema aplicado.
+let cssDefaults = null;
+function defaultVar(name) {
+  if (!cssDefaults) {
+    cssDefaults = new Map();
+    for (const sheet of document.styleSheets) {
+      for (const rule of sheet.cssRules) {
+        if (rule.selectorText !== ':root') continue;
+        for (const prop of rule.style) if (prop.startsWith('--')) cssDefaults.set(prop, rule.style.getPropertyValue(prop).trim());
+      }
+    }
+  }
+  return cssDefaults.get(name);
+}
+
+function themeVarsOf(def, complete = false) {
+  const vars = Object.assign({}, def.variables || {});
+  if (def.luces && def.luces.cambio && !vars['--led-shift']) vars['--led-shift'] = def.luces.cambio;
+  if (complete) {
+    // Lo que este tema no pone, con el valor por defecto: si no, la muestra heredaría el tema aplicado.
+    for (const t of state.themes.values()) {
+      for (const k of Object.keys(t.variables || {})) if (!(k in vars) && defaultVar(k) !== undefined) vars[k] = defaultVar(k);
+    }
+  }
+  return vars;
+}
+
+function applyTheme(def) {
+  const root = document.documentElement.style;
+  for (const k of themeVars) root.removeProperty(k);
+  themeVars = [];
+  for (const [k, v] of Object.entries(themeVarsOf(def))) { root.setProperty(k, v); themeVars.push(k); }
+  state.appliedTheme = def.id;
+  document.body.dataset.tema = def.id;
+  buildLeds(def.luces);
+  const badge = $('badge');
+  badge.textContent = def.insignia || '';
+  badge.hidden = !def.insignia;
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  if (bg) document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
+  lastMaxRpm = 0; // repintar marcas del reloj con los colores nuevos
+  schedule();
+}
+
+function openThemes() {
+  $('settings').hidden = true;
+  renderThemeSheet();
+  $('themes').hidden = false;
+}
+
+function renderThemeSheet() {
+  const m = state.theme || {};
+  const def = state.themes.get(m.id);
+  setText($('themeNow'), def ? def.nombre : '—');
+  const auto = state.themes.get(m.auto);
+  let why = `${REASONS[m.motivo] || ''}. ${m.detalle || ''}`;
+  if ((m.motivo === 'manual' || m.motivo === 'fijado') && auto) why += ` Automático sería ${auto.nombre}: ${m.autoDetalle || ''}`;
+  $('themeWhy').textContent = why.trim();
+  const t = state.tel;
+  const shift = (state.info && state.info.shift) || { start: 0.7, shift: 0.94 };
+  $('themeRpm').textContent = t && t.on
+    ? `Luces de cambio hasta ${t.mrpm} rpm: ${RPM_SOURCES[t.mrs] || ''}. Se encienden desde el ${Math.round(shift.start * 100)} % y avisan de cambiar al ${Math.round(shift.shift * 100)} % (simdash.json → lucesCambio).`
+    : '';
+  $('btnThemeAuto').hidden = m.motivo !== 'manual';
+  $('btnThemePin').hidden = !m.coche || m.motivo === 'fijado';
+  $('btnThemePin').textContent = def ? `Fijar ${def.nombre} para este coche` : 'Fijar para este coche';
+  $('btnThemeUnpin').hidden = !m.fijado;
+  $('btnDemoCar').hidden = !m.demo;
+
+  const grid = $('themeGrid');
+  grid.textContent = '';
+  for (const th of state.themes.values()) {
+    const b = document.createElement('button');
+    b.className = 'swatch' + (th.id === m.id ? ' on' : '');
+    for (const [k, v] of Object.entries(themeVarsOf(th, true))) b.style.setProperty(k, v);
+    const { full } = ledColors(th.luces);
+    const stops = full.map((c, i) => `${c} ${(i / full.length) * 100}% ${((i + 1) / full.length) * 100}%`).join(', ');
+    b.innerHTML = '<span class="sw-name"></span><span class="sw-gear">3</span><span class="sw-kind"></span><span class="sw-leds"></span><span class="sw-tags"></span>';
+    b.querySelector('.sw-name').textContent = th.nombre;
+    b.querySelector('.sw-kind').textContent = KINDS[th.tipo] || '';
+    b.querySelector('.sw-leds').style.background = `linear-gradient(90deg, ${stops})`;
+    const tags = [];
+    if (th.id === m.auto) tags.push('auto');
+    if (th.id === m.fijado) tags.push('fijado');
+    for (const tag of tags) { const s = document.createElement('span'); s.textContent = tag; b.querySelector('.sw-tags').append(s); }
+    b.addEventListener('click', () => { vibrate(12); send({ t: 'tema', cmd: 'elegir', id: th.id }); });
+    grid.append(b);
+  }
+}
+
+$('btnTheme').addEventListener('click', openThemes);
+$('btnOpenThemes').addEventListener('click', openThemes);
+$('btnCloseThemes').addEventListener('click', () => { $('themes').hidden = true; });
+$('themes').addEventListener('click', (e) => { if (e.target === $('themes')) $('themes').hidden = true; });
+$('btnThemeAuto').addEventListener('click', () => { vibrate(12); send({ t: 'tema', cmd: 'auto' }); });
+$('btnThemePin').addEventListener('click', () => {
+  vibrate(20);
+  if (send({ t: 'tema', cmd: 'fijar' })) toast('Tema fijado para este coche (se guarda en el PC)');
+});
+$('btnThemeUnpin').addEventListener('click', () => { vibrate(12); send({ t: 'tema', cmd: 'soltar' }); });
+$('btnDemoCar').addEventListener('click', () => { vibrate(12); send({ t: 'demo', cmd: 'coche' }); });
 
 // ---------------------------------------------------------------- música
 const music = { m: null, at: 0, art: '' };
@@ -800,7 +949,7 @@ function toast(msg, ms = 2500) {
 }
 
 // ---------------------------------------------------------------- arranque
-buildLeds();
+buildLeds(DEFAULT_LEDS);
 buildDots();
 const savedPage = Math.min(pages.length - 1, Number(location.hash.replace('#', '')) || Number(localStorage.getItem('simdash.page')) || 0);
 state.page = -1;

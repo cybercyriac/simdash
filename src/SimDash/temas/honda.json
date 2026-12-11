@@ -1,0 +1,93 @@
+{
+  "id": "honda",
+  "nombre": "Honda",
+  "tipo": "marca",
+  "marca": "honda",
+  "descripcion": "Barra de revoluciones digital de segmentos en ámbar, como un S2000 de noche; blanco y rojo Honda.",
+  "insignia": "HONDA",
+  "alias": [
+    "honda*",
+    "acura*",
+    "mugen",
+    "spoon"
+  ],
+  "modelos": [
+    "civic",
+    "nsx",
+    "s2000",
+    "integra*",
+    "crx",
+    "prelude",
+    "accord",
+    "beat",
+    "ek9",
+    "ek4",
+    "eg6",
+    "ef9",
+    "fk2",
+    "fk8",
+    "fl5",
+    "fd2",
+    "fn2",
+    "ep3",
+    "dc2",
+    "dc5",
+    "ap1",
+    "ap2",
+    "na1",
+    "na2",
+    "nc1"
+  ],
+  "luces": {
+    "zonas": [
+      {
+        "color": "#ffa31a",
+        "n": 10
+      },
+      {
+        "color": "#ff6a13",
+        "n": 6
+      },
+      {
+        "color": "#e40521",
+        "n": 4
+      }
+    ],
+    "cambio": "#ffffff",
+    "forma": "segmento"
+  },
+  "variables": {
+    "--bg": "#0b0b0d",
+    "--app-bg": "radial-gradient(110% 80% at 50% 118%, rgba(255, 128, 0, .12), transparent 60%), linear-gradient(180deg, #131315, #08080a)",
+    "--panel": "rgba(22, 22, 26, .82)",
+    "--line": "#2a2a30",
+    "--text": "#f4f2ee",
+    "--dim": "#8e8a84",
+    "--accent": "#ff8a1f",
+    "--accent2": "#ffffff",
+    "--hot": "#e40521",
+    "--rpm1": "#ffc266",
+    "--rpm2": "#ff8a1f",
+    "--rpm3": "#e40521",
+    "--arc-bg": "#1c1c20",
+    "--arc-width": "22",
+    "--redline": "rgba(228, 5, 33, .45)",
+    "--tick": "#4d4740",
+    "--tick-major": "#a39a8e",
+    "--tick-text": "#a39a8e",
+    "--num": "\"Chakra Petch\", Rajdhani, sans-serif",
+    "--num-weight": "700",
+    "--gear": "#ffffff",
+    "--gear-glow": "rgba(255, 138, 31, .45)",
+    "--gear-weight": "700",
+    "--led-off": "#19181b",
+    "--led-off-border": "#24232a",
+    "--tile": "#121214",
+    "--pedal": "#141417",
+    "--btn-bg": "linear-gradient(180deg, #1b1b1f, #0f0f12)",
+    "--btn-border": "#2c2b31",
+    "--badge-fg": "#e40521",
+    "--badge-border": "#e40521",
+    "--sheet-bg": "#121214"
+  }
+}

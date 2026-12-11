@@ -1,0 +1,87 @@
+{
+  "id": "audi_rs",
+  "nombre": "Audi RS",
+  "tipo": "coche",
+  "marca": "audi",
+  "descripcion": "Modo RS del virtual cockpit: gris Nardo, panal, y la barra de cambio verde-amarillo-rojo.",
+  "insignia": "RS",
+  "coincide": [
+    [
+      "rs",
+      "rs2",
+      "rs3",
+      "rs4",
+      "rs5",
+      "rs6",
+      "rs7",
+      "rsq3",
+      "rsq8",
+      "ttrs",
+      "tt rs",
+      "r8"
+    ]
+  ],
+  "luces": {
+    "zonas": [
+      {
+        "color": "#39d353",
+        "n": 5
+      },
+      {
+        "color": "#ffd21a",
+        "n": 5
+      },
+      {
+        "color": "#e1001a",
+        "n": 5
+      }
+    ],
+    "cambio": "#ff2238",
+    "forma": "barra"
+  },
+  "variables": {
+    "--bg": "#0b0b0c",
+    "--app-bg": "radial-gradient(110% 80% at 50% 122%, rgba(225, 0, 26, .16), transparent 60%), linear-gradient(160deg, #2b2d2f 0%, #141516 42%, #0a0a0b 100%)",
+    "--panel": "rgba(28, 29, 31, .82)",
+    "--panel-radius": "10px",
+    "--panel-pattern": "radial-gradient(circle, rgba(255, 255, 255, .05) 1px, transparent 1.7px) 0 0 / 7px 7px",
+    "--line": "#3a3c3f",
+    "--text": "#f4f4f4",
+    "--dim": "#9a9c9e",
+    "--accent": "#e1001a",
+    "--accent2": "#9a9c9e",
+    "--hot": "#e1001a",
+    "--rpm1": "#39d353",
+    "--rpm2": "#ffd21a",
+    "--rpm3": "#e1001a",
+    "--arc-bg": "#232426",
+    "--arc-width": "11",
+    "--redline": "rgba(225, 0, 26, .6)",
+    "--tick": "#5a5c5f",
+    "--tick-major": "#f0f0f0",
+    "--tick-text": "#d0d2d4",
+    "--num": "Michroma, Rajdhani, sans-serif",
+    "--num-weight": "400",
+    "--num-scale": "0.7",
+    "--gear": "#ffffff",
+    "--gear-glow": "rgba(225, 0, 26, .45)",
+    "--gear-weight": "400",
+    "--gear-scale": "0.84",
+    "--best": "#39d353",
+    "--led-off": "#1d1e20",
+    "--led-off-border": "#2a2b2e",
+    "--tile": "#151617",
+    "--pedal": "#18191b",
+    "--btn-bg": "linear-gradient(180deg, #222325, #131415)",
+    "--btn-border": "#36383b",
+    "--stripe": "linear-gradient(90deg, transparent, #e1001a 30%, #e1001a 70%, transparent)",
+    "--stripe-h": "2px",
+    "--badge-bg": "#e1001a",
+    "--badge-fg": "#ffffff",
+    "--badge-border": "#e1001a",
+    "--badge-font": "Michroma, sans-serif",
+    "--badge-style": "italic",
+    "--badge-skew": "-10deg",
+    "--sheet-bg": "#151617"
+  }
+}

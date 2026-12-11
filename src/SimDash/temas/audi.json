@@ -1,0 +1,93 @@
+{
+  "id": "audi",
+  "nombre": "Audi",
+  "tipo": "marca",
+  "marca": "audi",
+  "descripcion": "Virtual cockpit: grafito, blanco, tipografía ancha y un toque de rojo.",
+  "insignia": "AUDI",
+  "alias": [
+    "audi*",
+    "abt"
+  ],
+  "modelos": [
+    "r8",
+    "tt",
+    "ttrs",
+    "quattro",
+    "rs2",
+    "rs3",
+    "rs4",
+    "rs5",
+    "rs6",
+    "rs7",
+    "rsq3",
+    "rsq8",
+    "s1",
+    "s3",
+    "s4",
+    "s5",
+    "s6",
+    "s7",
+    "s8",
+    "a1s1",
+    "r18",
+    "r15",
+    "r10"
+  ],
+  "luces": {
+    "zonas": [
+      {
+        "color": "#e8e8e8",
+        "n": 12
+      },
+      {
+        "color": "#ff9f1a",
+        "n": 3
+      },
+      {
+        "color": "#e30b2f",
+        "n": 3
+      }
+    ],
+    "cambio": "#e30b2f",
+    "forma": "barra"
+  },
+  "variables": {
+    "--bg": "#0b0b0c",
+    "--app-bg": "radial-gradient(80% 60% at 50% -10%, rgba(255, 255, 255, .07), transparent 70%), linear-gradient(180deg, #17181b, #09090a 70%)",
+    "--panel": "rgba(30, 31, 35, .78)",
+    "--panel-radius": "10px",
+    "--line": "#33353b",
+    "--text": "#f2f2f2",
+    "--dim": "#8e9198",
+    "--accent": "#e9e9e9",
+    "--accent2": "#9fa3aa",
+    "--hot": "#e30b2f",
+    "--rpm1": "#8e9198",
+    "--rpm2": "#f2f2f2",
+    "--rpm3": "#e30b2f",
+    "--arc-bg": "#202125",
+    "--arc-width": "7",
+    "--redline": "rgba(227, 11, 47, .6)",
+    "--tick": "#55575d",
+    "--tick-major": "#e9e9e9",
+    "--tick-text": "#c9cbd0",
+    "--num": "Michroma, Rajdhani, sans-serif",
+    "--num-weight": "400",
+    "--num-scale": "0.7",
+    "--gear": "#ffffff",
+    "--gear-glow": "rgba(255, 255, 255, .12)",
+    "--gear-weight": "400",
+    "--gear-scale": "0.84",
+    "--led-off": "#1b1c1f",
+    "--led-off-border": "#26272b",
+    "--tile": "#141517",
+    "--pedal": "#17181b",
+    "--btn-bg": "linear-gradient(180deg, #1e1f23, #121315)",
+    "--btn-border": "#303238",
+    "--badge-fg": "#f2f2f2",
+    "--badge-border": "#6b6e75",
+    "--badge-font": "Michroma, sans-serif",
+    "--sheet-bg": "#141517"
+  }
+}

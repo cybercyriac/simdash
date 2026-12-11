@@ -20,6 +20,12 @@ public sealed class ClientHub
     /// <summary>Quién atiende play/pausa/siguiente/volumen (fase de música).</summary>
     public Func<MusicCommand, Task<bool>>? Music { get; set; }
 
+    /// <summary>Quién atiende los temas: (cmd, id) → aviso para el móvil o null.</summary>
+    public Func<string?, string?, byte[]?>? Theme { get; set; }
+
+    /// <summary>Solo en modo demo: cambiar de coche (id, o null = el siguiente).</summary>
+    public Action<string?>? DemoCar { get; set; }
+
     public void SetInfo(byte[] info) => SetSticky("info", info);
 
     public void SetSticky(string kind, byte[] message)
@@ -85,16 +91,18 @@ public sealed class ClientHub
                 break;
             }
             if (!result.EndOfMessage || result.MessageType != WebSocketMessageType.Text) continue; // mensajes nuestros: siempre pequeños
-            var reply = HandleMessage(buffer.AsSpan(0, result.Count), id, actions, Music);
+            var reply = HandleMessage(buffer.AsSpan(0, result.Count), id, actions, Music, Theme, DemoCar);
             if (reply is not null && _clients.TryGetValue(id, out var ch)) ch.Writer.TryWrite(reply);
         }
     }
 
     /// <summary>
-    /// {"t":"a","id":"luces","p":"tap"|"down"|"up"} → acción; {"t":"m","cmd":"toggle"|"next"|…} → música.
+    /// {"t":"a","id":"luces","p":"tap"|"down"|"up"} → acción; {"t":"m","cmd":"toggle"|"next"|…} → música;
+    /// {"t":"tema","cmd":"elegir"|"auto"|"fijar"|"soltar","id":…} → temas; {"t":"demo","cmd":"coche","id":…} → coche de la demo.
     /// Devuelve un aviso para el móvil, si hace falta.
     /// </summary>
-    internal static byte[]? HandleMessage(ReadOnlySpan<byte> json, int client, ActionService actions, Func<MusicCommand, Task<bool>>? music = null)
+    internal static byte[]? HandleMessage(ReadOnlySpan<byte> json, int client, ActionService actions, Func<MusicCommand, Task<bool>>? music = null,
+        Func<string?, string?, byte[]?>? theme = null, Action<string?>? demoCar = null)
     {
         string? type = null, actionId = null, phase = null, command = null;
         try
@@ -123,6 +131,12 @@ public sealed class ClientHub
             if (MusicCommands.Parse(command) is not { } cmd) return null;
             if (music is null) return Notice("La música no está disponible en este PC");
             _ = music(cmd).ContinueWith(t => { if (t.IsFaulted) Log.Warn($"Música: {t.Exception!.GetBaseException().Message}"); }, TaskScheduler.Default);
+            return null;
+        }
+        if (type == "tema") return theme is null ? Notice("Los temas no están disponibles") : theme(command, actionId);
+        if (type == "demo")
+        {
+            if (command == "coche" && demoCar is not null) demoCar(actionId);
             return null;
         }
         if (type != "a" || actionId is null) return null;

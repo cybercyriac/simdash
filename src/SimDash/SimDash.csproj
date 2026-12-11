@@ -17,7 +17,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>simdash</Product>
     <Description>Dashboard en el móvil para Assetto Corsa</Description>
     <!-- La web va embebida como recursos; nada de static web assets. -->
@@ -40,6 +40,7 @@
   <ItemGroup>
     <EmbeddedResource Include="web/**" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../csp/SimDash/**" LogicalName="csp/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="temas/**" LogicalName="temas/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

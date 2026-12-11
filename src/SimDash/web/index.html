@@ -41,6 +41,7 @@
     <symbol id="i-vol-up" viewBox="0 0 24 24"><path d="M3 9.5v5h3.5L12 19V5L6.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-vol-down" viewBox="0 0 24 24"><path d="M3 9.5v5h3.5L12 19V5L6.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9.5v5h3.5L12 19V5L6.5 9.5z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 2.5a9.5 9.5 0 0 0 0 19c1.3 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8h2.2a4.5 4.5 0 0 0 4.5-4.5C21.5 6.3 17.2 2.5 12 2.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7" cy="11" r="1.6" fill="currentColor"/><circle cx="10" cy="6.8" r="1.6" fill="currentColor"/><circle cx="15" cy="6.8" r="1.6" fill="currentColor"/><circle cx="18" cy="11" r="1.6" fill="currentColor"/></symbol>
     <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.83V5l12-2v12.5a3 3 0 1 1-2-2.83V6.4L9 7.9z"/></symbol>
   </defs>
 </svg>
@@ -49,10 +50,12 @@
   <header id="bar">
     <span id="link" class="dot" title="Conexión con el PC"></span>
     <span id="car">simdash</span>
+    <span id="badge" hidden></span>
     <span id="mini" class="mini"><b id="miniGear">N</b><span id="miniSpeed">0</span><small>km/h</small></span>
     <span class="spacer"></span>
     <span id="clock">--:--</span>
     <button id="btnFull" class="icon-btn" aria-label="Pantalla completa"><svg><use href="#i-fullscreen"/></svg></button>
+    <button id="btnTheme" class="icon-btn" aria-label="Tema"><svg><use href="#i-palette"/></svg></button>
     <button id="btnSettings" class="icon-btn" aria-label="Ajustes"><svg><use href="#i-gear"/></svg></button>
   </header>
 
@@ -80,9 +83,9 @@
             <svg viewBox="0 0 300 300" id="gaugeSvg">
               <defs>
                 <linearGradient id="rpmGrad" x1="0" y1="1" x2="1" y2="0">
-                  <stop offset="0" stop-color="#00e0ff"/>
-                  <stop offset="0.65" stop-color="#3d7bff"/>
-                  <stop offset="1" stop-color="#ff2d6f"/>
+                  <stop offset="0" class="rpm1"/>
+                  <stop offset="0.65" class="rpm2"/>
+                  <stop offset="1" class="rpm3"/>
                 </linearGradient>
                 <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
               </defs>
@@ -199,9 +202,26 @@
       <label class="row"><span>Presión en bar (en vez de psi)</span><input type="checkbox" id="optBar"></label>
       <label class="row"><span>Vibrar al pulsar</span><input type="checkbox" id="optVibrate" checked></label>
       <label class="row"><span>Mantener la pantalla encendida</span><input type="checkbox" id="optWake" checked></label>
+      <div class="row"><span>Tema: <b id="settingsTheme">—</b></span><button class="hud-btn" id="btnOpenThemes">Cambiar</button></div>
       <div class="install" id="installInfo"></div>
       <p class="small" id="aboutInfo"></p>
       <button class="close" id="btnCloseSettings">Cerrar</button>
+    </div>
+  </div>
+
+  <div id="themes" class="sheet" hidden>
+    <div class="sheet-card wide">
+      <div class="theme-head"><h2>Tema</h2><span class="theme-now" id="themeNow">—</span></div>
+      <div class="theme-why" id="themeWhy"></div>
+      <div class="theme-rpm" id="themeRpm"></div>
+      <div class="theme-actions">
+        <button id="btnThemeAuto" hidden>Volver al automático</button>
+        <button id="btnThemePin" class="primary" hidden>Fijar para este coche</button>
+        <button id="btnThemeUnpin" hidden>Quitar el fijado</button>
+        <button id="btnDemoCar" hidden>Siguiente coche (demo)</button>
+      </div>
+      <div class="theme-grid" id="themeGrid"></div>
+      <button class="close" id="btnCloseThemes">Cerrar</button>
     </div>
   </div>
 

@@ -34,6 +34,8 @@ public sealed class SimDashConfig
 
     [JsonPropertyName("retrovisor")] public MirrorConfig Mirror { get; set; } = new();
 
+    [JsonPropertyName("temas")] public ThemesConfig Themes { get; set; } = new();
+
     [JsonPropertyName("acciones")] public List<ActionConfig> Actions { get; set; } = DefaultActions();
 
     public static readonly JsonSerializerOptions JsonOptions = new()
@@ -66,12 +68,17 @@ public sealed class SimDashConfig
         }
     }
 
-    /// <summary>Guarda los cambios hechos desde el móvil (p. ej. la zona del retrovisor). Se pierden los comentarios del fichero.</summary>
+    private static readonly Lock SaveGate = new();
+
+    /// <summary>Guarda los cambios hechos desde el móvil (zona del retrovisor, temas fijados). Se pierden los comentarios del fichero.</summary>
     public void Save(string path)
     {
-        var tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(this, JsonOptions));
-        File.Move(tmp, path, overwrite: true);
+        lock (SaveGate)
+        {
+            var tmp = path + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(this, JsonOptions));
+            File.Move(tmp, path, overwrite: true);
+        }
     }
 
     /// <summary>
@@ -124,6 +131,13 @@ public sealed class MirrorConfig
     [JsonPropertyName("calidad")] public int Quality { get; set; } = 70;
     /// <summary>Si la zona es más ancha, se reduce a este ancho antes de mandarla (menos Wi-Fi, menos retraso).</summary>
     [JsonPropertyName("anchoMax")] public int MaxWidth { get; set; } = 960;
+}
+
+/// <summary>Temas del móvil: el automático se elige por coche/marca; aquí se guardan los fijados desde el móvil.</summary>
+public sealed class ThemesConfig
+{
+    /// <summary>Id del coche de AC → id del tema, p. ej. "ks_toyota_supra_mkiv": "toyota_supra_mkiv".</summary>
+    [JsonPropertyName("porCoche")] public Dictionary<string, string> PerCar { get; set; } = [];
 }
 
 public sealed class MirrorRegion

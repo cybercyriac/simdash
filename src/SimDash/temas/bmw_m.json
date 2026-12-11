@@ -1,0 +1,87 @@
+{
+  "id": "bmw_m",
+  "nombre": "BMW M",
+  "tipo": "coche",
+  "marca": "bmw",
+  "descripcion": "Las tres franjas M (azul claro, azul oscuro, rojo), cursiva y luces de cambio en barra.",
+  "insignia": "M",
+  "coincide": [
+    [
+      "m1",
+      "m2",
+      "m3",
+      "m4",
+      "m5",
+      "m6",
+      "m8",
+      "1m",
+      "m2cs",
+      "m3cs",
+      "m4cs",
+      "m5cs",
+      "m3csl",
+      "m4csl",
+      "csl"
+    ]
+  ],
+  "luces": {
+    "zonas": [
+      {
+        "color": "#3da5ec",
+        "n": 5
+      },
+      {
+        "color": "#3b55c9",
+        "n": 5
+      },
+      {
+        "color": "#e7222e",
+        "n": 5
+      }
+    ],
+    "cambio": "#ffffff",
+    "forma": "barra"
+  },
+  "variables": {
+    "--bg": "#06080f",
+    "--app-bg": "linear-gradient(104deg, rgba(61, 165, 236, .20) 0 9%, rgba(44, 62, 140, .26) 9% 15%, rgba(231, 34, 46, .22) 15% 20%, transparent 20%), radial-gradient(90% 70% at 60% 125%, rgba(44, 62, 140, .30), transparent 62%), linear-gradient(180deg, #0c0f1a, #05060b)",
+    "--panel": "rgba(13, 17, 30, .84)",
+    "--line": "#1f2742",
+    "--text": "#eef2ff",
+    "--dim": "#7f89a8",
+    "--accent": "#3da5ec",
+    "--accent2": "#2c3e8c",
+    "--hot": "#e7222e",
+    "--rpm1": "#3da5ec",
+    "--rpm2": "#3b55c9",
+    "--rpm3": "#e7222e",
+    "--arc-bg": "#151a2b",
+    "--arc-width": "16",
+    "--redline": "rgba(231, 34, 46, .5)",
+    "--tick": "#36406a",
+    "--tick-major": "#aab5dd",
+    "--tick-text": "#aab5dd",
+    "--num": "\"Exo 2\", Rajdhani, sans-serif",
+    "--num-weight": "800",
+    "--gear": "#ffffff",
+    "--gear-glow": "rgba(61, 165, 236, .5)",
+    "--gear-font": "\"Exo 2\", sans-serif",
+    "--gear-weight": "900",
+    "--gear-style": "italic",
+    "--led-off": "#12162a",
+    "--led-off-border": "#1c2240",
+    "--tile": "#0d1120",
+    "--pedal": "#0f1324",
+    "--btn-bg": "linear-gradient(180deg, #141a2e, #0a0d18)",
+    "--btn-border": "#232c4c",
+    "--stripe": "linear-gradient(90deg, #3da5ec 0 33.3%, #2c3e8c 33.3% 66.6%, #e7222e 66.6%)",
+    "--stripe-h": "4px",
+    "--badge-bg": "linear-gradient(90deg, #3da5ec 0 33.3%, #2c3e8c 33.3% 66.6%, #e7222e 66.6%)",
+    "--badge-fg": "#ffffff",
+    "--badge-border": "transparent",
+    "--badge-font": "\"Exo 2\", sans-serif",
+    "--badge-style": "italic",
+    "--badge-skew": "-8deg",
+    "--sheet-bg": "#0d1120"
+  }
+}
