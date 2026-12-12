@@ -28,6 +28,8 @@ Hecho para **AC clásico + Content Manager + Custom Shaders Patch (CSP)**, pensa
 
 ## Puesta en marcha
 
+¿Nunca has hecho nada de esto? La [guía de instalación en Windows](docs/windows-setup.es.md) va paso a paso (descarga y hash, SmartScreen, firewall, red, certificado en Android e iPhone, app de CSP, teclas en Content Manager con volante, OBS, arrancar con Windows) y explica los problemas típicos.
+
 1. **Descarga** `simdash.exe` de la [última release](https://github.com/cybercyriac/simdash/releases/latest) y déjalo en una carpeta tuya, por ejemplo `C:\simdash\`. A su lado creará `simdash.json` (teclas y opciones) y `simdash-datos\` (su certificado HTTPS).
    *Opcional, comprueba que es el bueno*: cada release pone el SHA-256 del exe. En PowerShell, `Get-FileHash .\simdash.exe` tiene que dar lo mismo. O no te fíes del exe y compílalo tú desde el tag de la release (mira [Para desarrollar](#para-desarrollar-sin-windows)).
 2. **Ábrelo** con doble clic. Como el exe no está firmado, Windows SmartScreen puede decir «Windows protegió su PC»: *Más información → Ejecutar de todas formas*.
@@ -448,3 +450,9 @@ Estructura:
 - `src/SimDash/web/` — la web del móvil (HTML/CSS/JS sin compilar, va embebida en el exe); `i18n.js` y `lang/` son los idiomas.
 - `csp/SimDash/` — la app Lua de CSP (también va embebida en el exe).
 - `tests/SimDash.Tests/` — tests.
+
+## Licencia
+
+simdash se publica con la [licencia MIT](LICENSE). Copyright (c) 2026 cybercyriac.
+
+Las tipografías incluidas van con la SIL Open Font License 1.1 y las librerías con sus propias licencias MIT: mira [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Para avisar de un fallo de seguridad, mira [SECURITY.md](SECURITY.md).

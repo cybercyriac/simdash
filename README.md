@@ -28,6 +28,8 @@ Built for **classic AC + Content Manager + Custom Shaders Patch (CSP)**, with **
 
 ## Getting started
 
+New to all this? The [Windows setup guide](docs/windows-setup.md) goes through every step (download and hash, SmartScreen, firewall, network, certificate on Android and iPhone, CSP app, Content Manager keys with a wheel, OBS, start with Windows) and the common problems.
+
 1. **Download** `simdash.exe` from the [latest release](https://github.com/cybercyriac/simdash/releases/latest) and put it in a folder of your own, for example `C:\simdash\`. Next to it, it creates `simdash.json` (keys and options) and `simdash-datos\` (its HTTPS certificate).
    *Optional, check it is the real one*: each release lists the exe's SHA-256. In PowerShell, `Get-FileHash .\simdash.exe` must print the same. Or don't trust the exe at all and build it yourself from the release tag (see [Development](#development-without-windows)).
 2. **Open it** with a double click. The exe is not signed, so Windows SmartScreen may say "Windows protected your PC": *More info → Run anyway*.
@@ -448,3 +450,9 @@ Layout:
 - `src/SimDash/web/` — the phone web app (plain HTML/CSS/JS, embedded in the exe); `i18n.js` and `lang/` are the languages.
 - `csp/SimDash/` — the CSP Lua app (also embedded in the exe).
 - `tests/SimDash.Tests/` — tests.
+
+## License
+
+simdash is released under the [MIT License](LICENSE). Copyright (c) 2026 cybercyriac.
+
+The bundled fonts are under the SIL Open Font License 1.1 and the libraries under their own MIT licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). To report a security problem, see [SECURITY.md](SECURITY.md).
