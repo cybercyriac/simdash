@@ -91,8 +91,40 @@ public sealed class BrandDetector(ThemeCatalog catalog)
     }
 }
 
+/// <summary>
+/// Por qué se eligió un tema, sin idioma: el móvil lo traduce con <c>why.&lt;Code&gt;</c> y <c>from.&lt;From&gt;</c>
+/// (lang/*.json). <see cref="Spanish"/> es el texto de siempre, para la consola del PC y los móviles con una web antigua.
+/// </summary>
+public sealed record ThemeWhy(string Code, string? Car = null, string? Brand = null, string? From = null, string? CarId = null)
+{
+    public const string ManualCode = "manual", PinnedCode = "pinned", NoCarCode = "noCar", CarCode = "car", BrandCode = "brand",
+        UnknownBrandCode = "unknownBrand", NoBrandCode = "noBrand";
+    /// <summary>De dónde salió la marca: "ui" (ui_car.json) o "id" (deducida del id del coche).</summary>
+    public const string FromUi = "ui", FromId = "id";
+
+    public string Spanish()
+    {
+        string from = From == FromUi ? "según ui_car.json" : $"deducida del id «{CarId}»";
+        return Code switch
+        {
+            ManualCode => "Dura hasta que cambies de coche.",
+            PinnedCode => "Guardado en simdash.json para este coche.",
+            NoCarCode => "Todavía no hay coche en pista.",
+            CarCode => $"Coche reconocido: {Car} (marca {Brand}, {from}).",
+            BrandCode => $"Marca {Brand} ({from}).",
+            UnknownBrandCode => $"La marca «{Brand}» no tiene tema propio.",
+            _ => $"No reconozco la marca de «{CarId}».",
+        };
+    }
+}
+
 /// <summary>Tema elegido y por qué. <paramref name="Reason"/>: "manual", "fijado", "coche", "marca" o "defecto".</summary>
-public sealed record ThemeChoice(ThemeDef Theme, string Reason, string Detail, ThemeDef Auto, string AutoReason, string AutoDetail, BrandMatch Brand);
+public sealed record ThemeChoice(ThemeDef Theme, string Reason, ThemeWhy Why, ThemeDef Auto, string AutoReason, ThemeWhy AutoWhy, BrandMatch Brand)
+{
+    /// <summary>El porqué en español (consola del PC).</summary>
+    public string Detail => Why.Spanish();
+    public string AutoDetail => AutoWhy.Spanish();
+}
 
 /// <summary>Prioridad: elegido a mano ahora &gt; fijado para el coche en simdash.json &gt; tema del coche &gt; de la marca &gt; defecto.</summary>
 public sealed class ThemeResolver(ThemeCatalog catalog)
@@ -106,28 +138,28 @@ public sealed class ThemeResolver(ThemeCatalog catalog)
     public ThemeChoice Resolve(string carId, CarUiInfo? ui, string? pinnedId = null, string? manualId = null)
     {
         var brand = string.IsNullOrWhiteSpace(carId) ? BrandMatch.None : _brands.Detect(carId, ui);
-        var (auto, reason, detail) = Automatic(carId, ui, brand);
+        var (auto, reason, why) = Automatic(carId, ui, brand);
 
         if (catalog.Find(manualId) is { } manual)
-            return new ThemeChoice(manual, Manual, "Dura hasta que cambies de coche.", auto, reason, detail, brand);
+            return new ThemeChoice(manual, Manual, new ThemeWhy(ThemeWhy.ManualCode), auto, reason, why, brand);
         if (catalog.Find(pinnedId) is { } pinned)
-            return new ThemeChoice(pinned, Pinned, "Guardado en simdash.json para este coche.", auto, reason, detail, brand);
-        return new ThemeChoice(auto, reason, detail, auto, reason, detail, brand);
+            return new ThemeChoice(pinned, Pinned, new ThemeWhy(ThemeWhy.PinnedCode), auto, reason, why, brand);
+        return new ThemeChoice(auto, reason, why, auto, reason, why, brand);
     }
 
-    private (ThemeDef, string, string) Automatic(string carId, CarUiInfo? ui, BrandMatch brand)
+    private (ThemeDef, string, ThemeWhy) Automatic(string carId, CarUiInfo? ui, BrandMatch brand)
     {
-        if (string.IsNullOrWhiteSpace(carId)) return (catalog.Default, Default, "Todavía no hay coche en pista.");
+        if (string.IsNullOrWhiteSpace(carId)) return (catalog.Default, Default, new ThemeWhy(ThemeWhy.NoCarCode));
 
-        string from = brand.Source == BrandMatch.FromUi ? "según ui_car.json" : $"deducida del id «{carId}»";
+        string from = brand.Source == BrandMatch.FromUi ? ThemeWhy.FromUi : ThemeWhy.FromId;
         if (brand.BrandId is not null)
         {
             var tokens = BrandDetector.Tokens(carId + " " + ui?.Name);
             var car = catalog.Cars.FirstOrDefault(c => c.Brand == brand.BrandId && c.Match.All(g => g.Any(p => BrandDetector.Matches(p, tokens))));
-            if (car is not null) return (car, Car, $"Coche reconocido: {car.Name} (marca {brand.Label}, {from}).");
-            if (catalog.BrandTheme(brand.BrandId) is { } b) return (b, Brand, $"Marca {brand.Label} ({from}).");
+            if (car is not null) return (car, Car, new ThemeWhy(ThemeWhy.CarCode, car.Name, brand.Label, from, carId));
+            if (catalog.BrandTheme(brand.BrandId) is { } b) return (b, Brand, new ThemeWhy(ThemeWhy.BrandCode, null, brand.Label, from, carId));
         }
-        if (brand.Label is not null) return (catalog.Default, Default, $"La marca «{brand.Label}» no tiene tema propio.");
-        return (catalog.Default, Default, $"No reconozco la marca de «{carId}».");
+        if (brand.Label is not null) return (catalog.Default, Default, new ThemeWhy(ThemeWhy.UnknownBrandCode, null, brand.Label, null, carId));
+        return (catalog.Default, Default, new ThemeWhy(ThemeWhy.NoBrandCode, null, null, null, carId));
     }
 }

@@ -237,6 +237,8 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
                 w.WriteStartObject();
                 w.WriteString("id", a.Id);
                 w.WriteString("name", a.Name);
+                // El móvil traduce por id los nombres que siguen como vienen de fábrica; los cambiados, tal cual.
+                w.WriteBoolean("builtin", SimDashConfig.IsDefaultName(a.Id, a.Name));
                 w.WriteString("mode", a.Mode == ActionMode.Hold ? "hold" : "tap");
                 w.WriteString("keys", a.Combo?.ToString() ?? "");
                 w.WriteEndObject();

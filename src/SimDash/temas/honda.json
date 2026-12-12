@@ -3,7 +3,7 @@
   "nombre": "Honda",
   "tipo": "marca",
   "marca": "honda",
-  "descripcion": "Barra de revoluciones digital de segmentos en ámbar, como un S2000 de noche; blanco y rojo Honda.",
+  "descripcion": "Cuadro digital del S2000: barra de revoluciones de segmentos ámbar, números de pantalla LCD, rojo Honda.",
   "insignia": "HONDA",
   "alias": [
     "honda*",
@@ -38,6 +38,7 @@
     "na2",
     "nc1"
   ],
+  "reloj": "barra",
   "luces": {
     "zonas": [
       {
@@ -46,48 +47,56 @@
       },
       {
         "color": "#ff6a13",
-        "n": 6
+        "n": 4
       },
       {
         "color": "#e40521",
-        "n": 4
+        "n": 2
       }
     ],
     "cambio": "#ffffff",
-    "forma": "segmento"
+    "forma": "segmento",
+    "parpadeoMs": 90
   },
   "variables": {
-    "--bg": "#0b0b0d",
-    "--app-bg": "radial-gradient(110% 80% at 50% 118%, rgba(255, 128, 0, .12), transparent 60%), linear-gradient(180deg, #131315, #08080a)",
-    "--panel": "rgba(22, 22, 26, .82)",
-    "--line": "#2a2a30",
-    "--text": "#f4f2ee",
-    "--dim": "#8e8a84",
-    "--accent": "#ff8a1f",
-    "--accent2": "#ffffff",
+    "--bg": "#0b0805",
+    "--app-bg": "linear-gradient(180deg, #140e08 0, #0b0805 46%)",
+    "--panel": "#110c07",
+    "--line": "#2f2214",
+    "--off": "#2a2016",
+    "--text": "#ffe6c2",
+    "--dim": "#a98d6a",
+    "--accent": "#ffa31a",
+    "--accent2": "#e40521",
     "--hot": "#e40521",
-    "--rpm1": "#ffc266",
-    "--rpm2": "#ff8a1f",
+    "--cut-a": "#e40521",
+    "--rpm1": "#ffb43a",
+    "--rpm2": "#ff8a1a",
     "--rpm3": "#e40521",
-    "--arc-bg": "#1c1c20",
-    "--arc-width": "22",
-    "--redline": "rgba(228, 5, 33, .45)",
-    "--tick": "#4d4740",
-    "--tick-major": "#a39a8e",
-    "--tick-text": "#a39a8e",
-    "--num": "\"Chakra Petch\", Rajdhani, sans-serif",
+    "--arc-bg": "#21170c",
+    "--redline": "rgba(228, 5, 33, .35)",
+    "--tick": "#5a4024",
+    "--tick-major": "#ffb43a",
+    "--tick-text": "#ffb43a",
+    "--num": "Oxanium, \"Sofia Sans Extra Condensed\", sans-serif",
     "--num-weight": "700",
-    "--gear": "#ffffff",
-    "--gear-glow": "rgba(255, 138, 31, .45)",
-    "--gear-weight": "700",
-    "--led-off": "#19181b",
-    "--led-off-border": "#24232a",
-    "--tile": "#121214",
-    "--pedal": "#141417",
-    "--btn-bg": "linear-gradient(180deg, #1b1b1f, #0f0f12)",
-    "--btn-border": "#2c2b31",
-    "--badge-fg": "#e40521",
+    "--num-scale": ".86",
+    "--gear": "#ffb43a",
+    "--gear-weight": "800",
+    "--gear-scale": ".86",
+    "--speed": "#ffe6c2",
+    "--best": "#ffd27a",
+    "--led-off": "#1d150c",
+    "--led-off-border": "#2c2014",
+    "--tile": "#0d0905",
+    "--pedal": "#160f08",
+    "--btn-bg": "#120d08",
+    "--btn-border": "#33261a",
+    "--btn-text": "#ffe6c2",
+    "--badge-fg": "#ffffff",
+    "--badge-bg": "transparent",
     "--badge-border": "#e40521",
-    "--sheet-bg": "#121214"
+    "--badge-font": "Oxanium, sans-serif",
+    "--sheet-bg": "#110c07"
   }
 }

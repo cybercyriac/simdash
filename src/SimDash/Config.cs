@@ -81,6 +81,16 @@ public sealed class SimDashConfig
         }
     }
 
+    private static readonly Dictionary<string, string> DefaultNames =
+        DefaultActions().ToDictionary(a => a.Id, a => a.Name, StringComparer.Ordinal);
+
+    /// <summary>
+    /// ¿Es el nombre de fábrica de una acción incluida? (Los de simdash.json que nadie ha cambiado.) Entonces el
+    /// móvil lo enseña en su idioma; si el usuario lo ha cambiado, se respeta su texto.
+    /// </summary>
+    public static bool IsDefaultName(string id, string name) =>
+        DefaultNames.TryGetValue(id, out var def) && string.Equals(def.Trim(), name.Trim(), StringComparison.Ordinal);
+
     /// <summary>
     /// Teclas por defecto. Las de AC y CSP son las suyas de fábrica; las acciones que no traen tecla
     /// de fábrica usan F13–F24, que no existen en ningún teclado físico y por eso no chocan con nada:

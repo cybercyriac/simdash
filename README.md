@@ -1,5 +1,39 @@
 # simdash
 
+**English** · [Español](#español)
+
+**Assetto Corsa** dashboard and button box on your phone. A small program on the PC (`simdash.exe`) reads AC's telemetry and serves a web page on your home network. It presses keys when you tap the phone's buttons and lets you control the PC's music. It also mirrors a part of the PC screen (the rear-view mirror) to the phone.
+
+| Drive | Buttons |
+|---|---|
+| ![Drive](docs/capturas/1-conduccion.png) | ![Buttons](docs/capturas/2-botonera.png) |
+| **Telltales on** (hazards, wipers, ABS) | **Music** |
+| ![Telltales](docs/capturas/3-testigos.png) | ![Music](docs/capturas/4-musica.png) |
+| **Mirror** (demo) | **Adjusting the mirror area** |
+| ![Mirror](docs/capturas/5-retrovisor.png) | ![Adjust area](docs/capturas/6-ajustar-zona.png) |
+| **Settings** | **Waiting for the game** |
+| ![Settings](docs/capturas/7-ajustes.png) | ![Waiting](docs/capturas/8-espera.png) |
+
+**Getting started:** run `simdash.exe` on the PC (no .NET install needed). It prints a URL and a QR code; open `http://localhost:8080/qr` for a big QR. Scan it with a phone on the same Wi-Fi, turn the phone sideways and tap once to go full screen. Built for classic AC + Content Manager + Custom Shaders Patch. The small CSP app that drives the light and indicator telltales installs itself the first time.
+
+**Screens:** swipe sideways or tap the tabs at the top (01 Drive, 02 Buttons, 03 Music, 04 Mirror). The cog opens Settings and the bars icon opens the theme picker.
+
+**Languages:** the phone app speaks **English, Español, Deutsch and Français**. On first run it follows the phone's language if it is one of those four, otherwise English. Change it in *Settings → Language*; the choice is saved on that phone. The PC console is still in Spanish.
+
+| Español (settings) | Deutsch (drive) | Français (buttons) |
+|---|---|---|
+| ![ES](docs/capturas/idiomas/es-ajustes.png) | ![DE](docs/capturas/idiomas/de-conduccion.png) | ![FR](docs/capturas/idiomas/fr-botonera.png) |
+
+**Button names:** the names of the built-in actions in `simdash.json` (`"nombre"`) are translated on the phone by their id, as long as you have not changed them. A name you have edited is shown exactly as you wrote it, in every language. The keys and fields of `simdash.json` do not change.
+
+**Themes:** the dash dresses itself for your car (car theme > brand theme > default), with brand colours, a dial or bar tach, the brand's type feel and its shift-light behaviour. Badges are plain text; there are no logos. See [Temas por coche y por marca](#temas-por-coche-y-por-marca) below. The theme JSON format is unchanged; the new fields (`reloj`, `luces.parpadeoMs`, `luces.porZonas`) are optional.
+
+**Development:** `dotnet run --project src/SimDash -f net10.0 -- --demo --dev` runs with demo telemetry. With `--dev` the web files are served from the repository and the phone reloads by itself when you save one (CSS is swapped without reloading). See [Para desarrollar](#para-desarrollar-sin-windows).
+
+---
+
+## Español
+
 Dashboard y botonera de **Assetto Corsa** en el móvil. Un programa en el PC (`simdash.exe`) lee la telemetría de AC, sirve una web en tu red de casa, pulsa teclas cuando tocas los botones del móvil y te deja manejar la música del PC.
 
 | Conducción | Botonera |
@@ -47,7 +81,7 @@ La memoria compartida de AC (la que usan SimHub, CrewChief…) no dice nada de l
 
 ## Las pantallas
 
-Se cambia de pantalla **deslizando** a los lados (o tocando los puntitos de abajo).
+Se cambia de pantalla **deslizando** a los lados o tocando las **pestañas** de arriba (01 Conducción, 02 Botonera, 03 Música, 04 Retrovisor).
 
 ### Conducción
 
@@ -102,11 +136,19 @@ Cosas a saber:
 
 ### Ajustes (⚙)
 
-Presión en bar o psi, vibración, pantalla siempre encendida, el tema (y botón para cambiarlo), estado de la app de CSP y cómo instalar la web como app.
+**Idioma** (English, Español, Deutsch, Français), presión en bar o psi, vibración, pantalla siempre encendida, el tema (y botón para cambiarlo), estado de la app de CSP y cómo instalar la web como app.
+
+![Ajustes en español](docs/capturas/idiomas/es-ajustes.png)
+
+### Idiomas
+
+La web del móvil está en **inglés, español, alemán y francés**. La primera vez usa el idioma del móvil si es uno de esos cuatro y, si no, inglés. Se cambia en *Ajustes → Idioma* y se queda guardado en ese móvil. Los textos están en [src/SimDash/web/lang](src/SimDash/web/lang) (`en.json`, `es.json`, `de.json`, `fr.json`, todos con las mismas claves); si a un idioma le falta un texto sale el inglés. La consola del PC sigue en español.
+
+Los nombres de los botones salen de `simdash.json` (`"nombre"` de cada acción). Si es el de fábrica, el móvil lo traduce por el id de la acción (`luces`, `warning`…): simdash manda `"builtin": true` cuando el nombre no se ha tocado. Si lo has cambiado, se ve tal cual lo escribiste en todos los idiomas. Los avisos del PC (sin música, tecla sin asignar…) y el «por qué» del tema llevan un código que el móvil traduce; el texto en español sigue yendo al lado para quien lo lea a mano.
 
 ## Temas por coche y por marca
 
-El dash se viste según el coche que llevas: colores, fondo, tipografía de los números, color y forma de las luces de cambio, el reloj… Se cambia **solo y en vivo** al cambiar de coche, sin recargar nada.
+El dash se viste según el coche que llevas: colores de la marca, esfera o barra de revoluciones como en su cuadro, tipografía de los números, color, forma y parpadeo de las luces de cambio… Se cambia **solo y en vivo** al cambiar de coche, sin recargar nada.
 
 | Civic Type R | BMW M | Audi RS |
 |---|---|---|
@@ -135,7 +177,7 @@ El nombre que sale arriba en el móvil es el de `ui_car.json` si lo hay.
 
 ### Desde el móvil
 
-Toca el **🎨** de la barra de arriba (o *Ajustes → Tema → Cambiar*):
+Toca el botón de **tema** (las barritas) de la barra de arriba (o *Ajustes → Tema → Cambiar*):
 
 ![Selector de temas](docs/capturas/temas/7-selector.png)
 
@@ -155,27 +197,27 @@ Las RPM máximas son las del coche: el **limitador real** que lee la app de CSP;
 
 ### Temas incluidos
 
-| Tema | Tipo | Estilo |
-|---|---|---|
-| simdash | por defecto | Cian y azul neón sobre negro, luces verde-ámbar-rojo. |
-| Honda | marca | Barra de revoluciones de segmentos ámbar como un S2000 de noche, blanco y rojo. |
-| **Civic Type R** | coche (Honda) | Championship White y rojo Type R, fibra de carbono, números en cursiva. Civic con «type r», «ctr», EK9, EP3, FD2, FN2, FK2, FK8, FL5. |
-| BMW | marca | Luz naranja de los cuadros clásicos, agujas blancas. |
-| **BMW M** | coche (BMW) | Las tres franjas M, cursiva, luces en barra azul-azul-rojo. M1–M8, 1M, CS, CSL. |
-| Audi | marca | Virtual cockpit: grafito, blanco, tipografía ancha. |
-| **Audi RS** | coche (Audi) | Gris Nardo, panal, barra de cambio verde-amarillo-rojo del modo RS. RS2–RS7, RS Q8, TT RS, R8. |
-| Mitsubishi | marca | Negro, plata y rojo, tipografía de rally. |
-| **Lancer Evolution** | coche (Mitsubishi) | Rally: tajo rojo, amarillo de faros, franja de pegatinas. Lancer, Evo IV–X, TME. |
-| Toyota | marca | Estilo GR: negro, blanco y rojo. |
-| **Supra MKIV** | coche (Toyota) | JDM de los 90 de noche: esfera analógica, naranja, líneas de pantalla antigua. Supra con MKIV/MK4/A80/JZA80/RZ/2JZ. |
-| Nissan | marca | Azul Bayside y rojo Nismo, luces que se cierran hacia el centro. |
-| Mazda | marca | Rojo Soul Red y gris máquina. |
-| Subaru | marca | Azul WR y dorado, luces de segmentos. |
-| Porsche | marca | Cuentavueltas analógico blanco sobre negro, rojo Guards. |
-| Ferrari | marca | Esfera amarilla sobre rojo Corsa, luces verde-rojo-azul de volante de F1. |
-| Mercedes-AMG | marca | Plata, negro y verde petróleo. |
-| Ford | marca | Azul con dos franjas blancas por el centro, tipografía condensada americana. |
-| Lamborghini | marca | Giallo sobre negro, cortes en ángulo, luces hexagonales que avisan en verde. |
+| Tema | Tipo | Reloj | Estilo |
+|---|---|---|---|
+| simdash | por defecto | barra | Dash de carreras: grafito, líneas finas, cortes en ángulo y naranja de seguridad; barra de revoluciones en cuña y luces verde-amarillo-rojo con destello azul. |
+| Honda | marca | barra | Cuadro digital del S2000: barra de segmentos ámbar, números de pantalla LCD, rojo Honda. |
+| **Civic Type R** | coche (Honda) | barra | Modo +R: blanco Championship sobre negro, rojo Type R, LEDs verde-amarillo-rojo arriba y destello rojo. Civic con «type r», «ctr», EK9, EP3, FD2, FN2, FK2, FK8, FL5. |
+| BMW | marca | esfera | Cuadro clásico de noche: iluminación naranja, agujas blancas, esferas negras. |
+| **BMW M** | coche (BMW) | barra | Modo M: las tres franjas M (azul claro, azul oscuro, rojo), cursiva, luces M tricolor con destello rojo. M1–M8, 1M, CS, CSL. |
+| Audi | marca | esfera | Virtual cockpit: grafito, blanco, rojo Audi en los detalles, tipografía ancha. |
+| **Audi RS** | coche (Audi) | barra | Pantalla RS: gris Nardo, panal, barra de cambio verde-amarillo-rojo que parpadea. RS2–RS7, RS Q8, TT RS, R8. |
+| Mitsubishi | marca | esfera | Ralliart: negro, plata y rojo, tipografía de rally. |
+| **Lancer Evolution** | coche (Mitsubishi) | esfera | Rally: tajo rojo Ralliart, amarillo de faros auxiliares, franja de pegatinas. Lancer, Evo IV–X, TME. |
+| Toyota | marca | barra | Toyota GR: negro, blanco y rojo GR, barra de rally del GR Yaris (distintivo «GR»). |
+| **Supra MKIV** | coche (Toyota) | esfera | JDM de los 90 de noche: esfera analógica con luz naranja, líneas de pantalla antigua. Supra con MKIV/MK4/A80/JZA80/RZ/2JZ. |
+| Nissan | marca | esfera | Nismo: negro, blanco y rojo, pantalla de datos estilo GT-R, luces que se cierran hacia el centro. |
+| Mazda | marca | esfera | Cuentavueltas central limpio, gris máquina y rojo Soul Red Crystal. |
+| Subaru | marca | esfera | WRX STI: azul WR, dorado, rojo cereza STI, luces de segmentos. |
+| Porsche | marca | esfera | Cuentavueltas central blanco sobre negro, rojo Guards; luces a los dos lados que suben en amarillo y parpadean en azul (pantalla Track del GT3). |
+| Ferrari | marca | esfera | Amarillo Modena sobre rojo Corsa, luces verde-rojo-azul de volante de F1. |
+| Mercedes-AMG | marca | barra | Supersport: plata y negro, verde petróleo, luces que se cierran hacia el centro. |
+| Ford | marca | barra | Ford Performance: azul con dos franjas blancas, barra del modo Track del Mustang. |
+| Lamborghini | marca | barra | Modo Corsa: giallo sobre negro, cortes muy marcados, luces hexagonales que avisan en verde. |
 
 Ningún tema usa logos: como mucho el nombre en texto (el distintivo de arriba: «TYPE R», «M», «RS», «EVO», «SUPRA»…). Las tipografías son libres (SIL OFL) y van dentro del exe.
 
@@ -200,8 +242,9 @@ Cada tema es un fichero JSON. Para uno tuyo **no hace falta recompilar**: crea l
 - `"tipo"`: `"marca"`, `"coche"` o `"defecto"` (solo el incluido).
 - **Marca**: `"marca"` (un id corto: `"nissan"`), `"alias"` (cómo aparece la marca en ids, en el `brand` de ui_car.json o en el nombre) y `"modelos"` (palabras que delatan la marca aunque no aparezca). Un `*` al final = «empieza por» (`"honda*"` vale para `hondafk8`); varias palabras = seguidas (`"type r"` vale para `type_r` y `Type R`).
 - **Coche**: `"marca"` (la suya) y `"coincide"`: grupos de palabras que se buscan en el id y en el nombre de ui_car.json; se tienen que cumplir **todos los grupos**, y en cada grupo vale **cualquiera**. El ejemplo: «skyline o bnr34» **y** «r34 o bnr34».
-- `"luces"`: `"zonas"` de color de fuera a dentro (como mucho 30 luces), `"cambio"` (el color al parpadear «¡cambia!»), `"forma"` (`pastilla`, `punto`, `hexagono`, `segmento`, `barra`) y `"orden"` (`izquierda` o `centro`; con `centro` las zonas son media tira y se reflejan).
-- `"variables"`: variables CSS de la web; lo que no pongas se queda como en el tema por defecto. Las que hay (con su valor por defecto) están al principio de [src/SimDash/web/app.css](src/SimDash/web/app.css): fondo (`--app-bg`, `--bg`, `--stripe`), paneles (`--panel`, `--panel-pattern`, `--panel-radius`, `--line`), textos (`--text`, `--dim`), acentos (`--accent`, `--accent2`, `--hot`), reloj (`--rpm1..3`, `--arc-width`, `--arc-cap`, `--redline`, `--tick…`, `--gauge-face`), marcha (`--gear`, `--gear-glow`, `--gear-font`, `--gear-style`, `--gear-skew`), números (`--num`, `--num-weight`, `--num-scale`), luces apagadas (`--led-off`), botones (`--btn-…`) y distintivo (`--badge-…`). Tipografías incluidas: Orbitron, Rajdhani, Saira Condensed, Michroma, Chakra Petch, Titillium Web, Exo 2 (normal y cursiva), Barlow Condensed, Oswald, Oxanium y Russo One.
+- `"luces"`: `"zonas"` de color de fuera a dentro (como mucho 30 luces), `"cambio"` (el color al parpadear «¡cambia!»), `"forma"` (`pastilla`, `punto`, `hexagono`, `segmento`, `barra`) y `"orden"` (`izquierda` o `centro`; con `centro` las zonas son media tira y se reflejan). Opcionales: `"parpadeoMs"` (cada cuánto parpadean al cambiar, de 0 a 1000; 0 = fijas sin parpadear; por defecto 70) y `"porZonas"` (`true` = cada zona se enciende entera de golpe, como las luces de algunos volantes).
+- `"reloj"` (opcional): `"esfera"` (cuentavueltas redondo) o `"barra"` (barra de revoluciones en cuña con la marcha grande al lado). Sin él, esfera. Los temas antiguos sin estos campos se siguen leyendo igual.
+- `"variables"`: variables CSS de la web; lo que no pongas se queda como en el tema por defecto. Las que hay (con su valor por defecto) están al principio de [src/SimDash/web/app.css](src/SimDash/web/app.css): fondo (`--app-bg`, `--bg`, `--stripe`, `--stripe-h`), paneles (`--panel`, `--panel-pattern`, `--panel-radius`, `--line`), esquinas cortadas (`--cut` el tamaño, `--cut-a` y `--cut-b` el color de la línea del corte de arriba a la izquierda y de abajo a la derecha), tipografía de la interfaz (`--ui`), color de «¡cambia!» (`--led-shift`), textos (`--text`, `--dim`), acentos (`--accent`, `--accent2`, `--hot`), reloj (`--rpm1..3`, `--arc-width`, `--arc-cap`, `--redline`, `--tick…`, `--gauge-face`), marcha (`--gear`, `--gear-glow`, `--gear-font`, `--gear-style`, `--gear-skew`), números (`--num`, `--num-weight`, `--num-scale`), luces apagadas (`--led-off`), botones (`--btn-…`) y distintivo (`--badge-…`). Tipografías incluidas: Sofia Sans Extra Condensed (la de los números por defecto), Barlow Condensed (la de la interfaz), Teko, JetBrains Mono, Orbitron, Rajdhani, Saira Condensed, Michroma, Chakra Petch, Titillium Web, Exo 2 (normal y cursiva), Oswald, Oxanium y Russo One.
 
 Los colores de aviso (testigos, temperatura de neumáticos, delta) no cambian con el tema: verde es bien, ámbar atención y rojo peligro en todos.
 
@@ -335,22 +378,30 @@ Lo que no se ha podido probar sin Windows, en el orden en que conviene hacerlo:
 
 ## Para desarrollar (sin Windows)
 
-Requiere el SDK de .NET 10.
+Requiere el SDK de .NET 10 (en Windows también vale; si lo instalaste con `dotnet-install` en tu usuario, pon `DOTNET_ROOT` apuntando ahí).
+
+**Recarga en vivo (`--dev`)**: sirve la web desde la carpeta del repositorio (`src/SimDash/web`), la vigila y, al guardar un fichero, avisa a los móviles conectados por el mismo WebSocket: el CSS se cambia sin recargar y lo demás recarga la página. Solo existe con `--dev`; sin él (como en el exe normal) la web va embebida y no se vigila nada. Con `--puerto 8080` el móvil sigue usando la misma dirección de siempre (cierra antes el simdash.exe instalado).
 
 ```sh
+# Desarrollo de la web con el móvil al lado: demo + recarga en vivo
+dotnet run --project src/SimDash -f net10.0 -- --demo --dev
+
 # Modo demo: telemetría inventada (un coche dando vueltas, con cambios, frenadas, intermitentes…)
 # Los botones del móvil cambian el estado de la demo y se ven en consola en vez de pulsar teclas.
-# Coches de la demo: Supra MKIV, Civic Type R, M3 E46, RS 3 y Lancer Evo IX. Se cambian desde 🎨 →
+# Coches de la demo: Supra MKIV, Civic Type R, M3 E46, RS 3 y Lancer Evo IX. Se cambian desde el botón de tema →
 # «Siguiente coche (demo)», o solos cada N segundos con --demo-rotar N.
 # --web con ruta absoluta: «dotnet run» arranca el programa dentro de src/SimDash.
 dotnet run --project src/SimDash -f net10.0 -- --demo --puerto 18080 --web "$PWD/src/SimDash/web"
 dotnet run --project src/SimDash -f net10.0 -- --demo-rotar 20 --puerto 18080
 
 # Tests: estructuras de memoria compartida contra volcados hechos a mano, teclas y scancodes, acciones, delta, consumo, config,
-# detección de marca/coche con ids de Kunos y de mods, prioridad de temas y temas fijados
+# detección de marca/coche con ids de Kunos y de mods, prioridad de temas y temas fijados, idiomas y campos nuevos de los temas
 dotnet test
+# Tests de los idiomas de la web (elegir idioma, inglés de reserva) con Node
+cd tools && npm test
 
-# Capturas en Chromium (sin GPU) en tamaño de móvil horizontal, contra la demo (también de cada tema)
+# Capturas en Chromium (sin GPU; en Windows usa Edge, o CHROMIUM=ruta) en tamaño de móvil horizontal, contra la demo:
+# todas las pantallas en inglés, una en español/alemán/francés (docs/capturas/idiomas), la página del QR y cada tema
 cd tools && npm install && node capturas.mjs http://localhost:18080
 
 # El exe para Windows (desde Linux)
@@ -367,6 +418,6 @@ Estructura:
 - `src/SimDash/Web/` — WebSocket, ficheros de la web, certificados, IPs y QR.
 - `src/SimDash/Music/` — «lo que suena» de Windows (y una lista de mentira para la demo).
 - `src/SimDash/Mirror/` — retrovisor: captura de pantalla con Windows Graphics Capture, JPEG y su WebSocket (y uno de mentira en SVG para la demo).
-- `src/SimDash/web/` — la web del móvil (HTML/CSS/JS sin compilar, va embebida en el exe).
+- `src/SimDash/web/` — la web del móvil (HTML/CSS/JS sin compilar, va embebida en el exe); `i18n.js` y `lang/` son los idiomas.
 - `csp/SimDash/` — la app Lua de CSP (también va embebida en el exe).
 - `tests/SimDash.Tests/` — tests.

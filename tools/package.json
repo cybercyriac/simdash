@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "description": "Capturas de la web del móvil contra simdash --demo (Chromium sin GPU).",
-  "scripts": { "capturas": "node capturas.mjs" },
+  "scripts": { "capturas": "node capturas.mjs", "test": "node --test i18n.test.mjs" },
   "devDependencies": { "puppeteer-core": "^24.0.0" }
 }

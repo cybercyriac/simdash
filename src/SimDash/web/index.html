@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#07090d">
+  <meta name="theme-color" content="#08090b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body class="booting">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="i-left" viewBox="0 0 24 24"><path d="M10.5 4 2 12l8.5 8v-5H22V9H10.5z"/></symbol>
@@ -25,13 +25,13 @@
     <symbol id="i-fog" viewBox="0 0 24 24"><path d="M13 5c5 0 9 2.6 9 7s-4 7-9 7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 7.5H3M10 12H3M10 16.5H3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 3.5c-1.5 2 1.5 4 0 6s1.5 4 0 6 1.5 4 0 6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
     <symbol id="i-horn" viewBox="0 0 24 24"><path d="M2 9.5v5h3.5L13 19V5L5.5 9.5z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-wiper" viewBox="0 0 24 24"><path d="M2.5 19a11 11 0 0 1 19 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 19 6.5 8.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M15.5 7.5c0 1-.7 1.7-1.5 1.7s-1.5-.7-1.5-1.7S14 4.5 14 4.5s1.5 2 1.5 3zM19.5 11.5c0 1-.7 1.7-1.5 1.7s-1.5-.7-1.5-1.7S18 8.5 18 8.5s1.5 2 1.5 3z" fill="currentColor"/></symbol>
-    <symbol id="i-pit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="15.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Rajdhani, sans-serif" fill="currentColor">PIT</text></symbol>
+    <symbol id="i-pit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="15.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="'Sofia Sans Extra Condensed', sans-serif" fill="currentColor">PIT</text></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7.5h4l1.6-2.5h6.8L17 7.5h4V19H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
     <symbol id="i-mirror" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="9" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14v5M8.5 19h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6 9.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".6"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 6 4 11l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h10a6 6 0 0 1 0 12h-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
     <symbol id="i-clip" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="12" r="3" fill="currentColor"/><path d="M14 10h5M14 14h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-tc" viewBox="0 0 24 24"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11v5h-2v1.5h-2.5V16h-5v1.5H7V16H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 21c1.5-1.5 3-1.5 4.5 0M14.5 21c1.5-1.5 3-1.5 4.5 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
-    <symbol id="i-abs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 6.5a11 11 0 0 0 0 11M21 6.5a11 11 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="12" y="15" text-anchor="middle" font-size="7.5" font-weight="700" font-family="Rajdhani, sans-serif" fill="currentColor">ABS</text></symbol>
+    <symbol id="i-abs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 6.5a11 11 0 0 0 0 11M21 6.5a11 11 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="12" y="15" text-anchor="middle" font-size="7.5" font-weight="700" font-family="'Sofia Sans Extra Condensed', sans-serif" fill="currentColor">ABS</text></symbol>
     <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></symbol>
@@ -41,40 +41,41 @@
     <symbol id="i-vol-up" viewBox="0 0 24 24"><path d="M3 9.5v5h3.5L12 19V5L6.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-vol-down" viewBox="0 0 24 24"><path d="M3 9.5v5h3.5L12 19V5L6.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9.5v5h3.5L12 19V5L6.5 9.5z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 2.5a9.5 9.5 0 0 0 0 19c1.3 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8h2.2a4.5 4.5 0 0 0 4.5-4.5C21.5 6.3 17.2 2.5 12 2.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7" cy="11" r="1.6" fill="currentColor"/><circle cx="10" cy="6.8" r="1.6" fill="currentColor"/><circle cx="15" cy="6.8" r="1.6" fill="currentColor"/><circle cx="18" cy="11" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M3 4h7l-2 4H3zM3 10h11l-2 4H3zM3 16h15l-2 4H3z" fill="currentColor"/><path d="M14 4h7l-2 4h-7z" fill="currentColor" opacity=".45"/></symbol>
     <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.83V5l12-2v12.5a3 3 0 1 1-2-2.83V6.4L9 7.9z"/></symbol>
   </defs>
 </svg>
 
 <div id="app">
   <header id="bar">
-    <span id="link" class="dot" title="Conexión con el PC"></span>
+    <span id="link" class="dot" data-i18n-title="bar.link"></span>
     <span id="car">simdash</span>
     <span id="badge" hidden></span>
-    <span id="mini" class="mini"><b id="miniGear">N</b><span id="miniSpeed">0</span><small>km/h</small></span>
+    <span id="mini" class="mini"><b id="miniGear">N</b><span id="miniSpeed">0</span><small data-i18n="unit.kmh">km/h</small></span>
     <span class="spacer"></span>
+    <nav id="dots" class="tabs"></nav>
     <span id="clock">--:--</span>
-    <button id="btnFull" class="icon-btn" aria-label="Pantalla completa"><svg><use href="#i-fullscreen"/></svg></button>
-    <button id="btnTheme" class="icon-btn" aria-label="Tema"><svg><use href="#i-palette"/></svg></button>
-    <button id="btnSettings" class="icon-btn" aria-label="Ajustes"><svg><use href="#i-gear"/></svg></button>
+    <button id="btnFull" class="icon-btn" data-i18n-aria="bar.fullscreen"><svg><use href="#i-fullscreen"/></svg></button>
+    <button id="btnTheme" class="icon-btn" data-i18n-aria="bar.theme"><svg><use href="#i-palette"/></svg></button>
+    <button id="btnSettings" class="icon-btn" data-i18n-aria="bar.settings"><svg><use href="#i-gear"/></svg></button>
   </header>
 
   <main id="screens">
-    <!-- ======================= CONDUCCIÓN ======================= -->
-    <section class="screen" id="drive" data-title="Conducción">
+    <!-- ======================= DRIVE / CONDUCCIÓN ======================= -->
+    <section class="screen" id="drive" data-tab="tab.drive">
       <div id="leds"></div>
 
       <div class="dash">
         <div class="panel tyres" id="tyrePanel">
-          <div class="panel-title">Neumáticos <span id="tyreUnit">psi</span></div>
+          <div class="panel-title"><span data-i18n="drive.tyres">Tyres</span><b id="tyreUnit">psi</b></div>
           <div class="tyre-grid">
             <div class="tyre" data-w="0"><b>--°</b><span>--</span></div>
-            <div class="car-outline"><svg viewBox="0 0 40 80"><path d="M10 6c0-3 4-5 10-5s10 2 10 5v68c0 3-4 5-10 5s-10-2-10-5z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 22h16l-2 10H14zM13 56h14l1 8H12z" fill="currentColor" opacity=".35"/></svg></div>
+            <div class="car-outline"><svg viewBox="0 0 40 80"><path d="M11 4h18l4 8v56l-4 8H11l-4-8V12z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 22h16l-2 10H14zM13 56h14l1 8H12z" fill="currentColor" opacity=".35"/></svg></div>
             <div class="tyre" data-w="1"><b>--°</b><span>--</span></div>
             <div class="tyre" data-w="2"><b>--°</b><span>--</span></div>
             <div class="tyre" data-w="3"><b>--°</b><span>--</span></div>
           </div>
-          <div class="gmeter"><div class="g-ring"></div><div class="g-ring r2"></div><div id="gdot"></div><span id="gval">0.0 G</span></div>
+          <div class="gmeter"><div class="g-ring"></div><div class="g-ring r2"></div><div class="g-cross"></div><div id="gdot"></div><span id="gval">0.0 G</span></div>
         </div>
 
         <div class="center">
@@ -87,34 +88,37 @@
                   <stop offset="0.65" class="rpm2"/>
                   <stop offset="1" class="rpm3"/>
                 </linearGradient>
-                <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
               </defs>
               <circle class="arc-bg" cx="150" cy="150" r="128"/>
               <circle class="arc-red" id="arcRed" cx="150" cy="150" r="128"/>
-              <circle class="arc-val" id="arcVal" cx="150" cy="150" r="128" filter="url(#glow)"/>
+              <circle class="arc-val" id="arcVal" cx="150" cy="150" r="128"/>
               <g id="ticks"></g>
             </svg>
+            <div class="tach" id="tach">
+              <div class="tach-track"><i class="tach-red" id="tachRed"></i><i class="tach-fill" id="tachFill"></i></div>
+              <div class="tach-scale" id="tachScale"></div>
+            </div>
             <div class="gear" id="gear">N</div>
-            <div class="speed"><b id="speed">0</b><small>km/h</small></div>
-            <div class="rpm-num"><span id="rpm">0</span> rpm</div>
+            <div class="speed"><b id="speed">0</b><small data-i18n="unit.kmh">km/h</small></div>
+            <div class="rpm-num"><b id="rpm">0</b><small data-i18n="unit.rpm">rpm</small></div>
           </div>
           <div class="pedal throttle"><i id="pedThrottle"></i></div>
         </div>
 
         <div class="panel laps">
           <div class="delta-box">
-            <div class="panel-title">Delta</div>
+            <div class="panel-title"><span data-i18n="drive.delta">Delta</span></div>
             <div class="delta" id="delta">—</div>
             <div class="delta-bar"><i id="deltaBar"></i></div>
           </div>
           <div class="times">
-            <div><span>Vuelta</span><b id="tCur">--:--.---</b></div>
-            <div><span>Última</span><b id="tLast">--:--.---</b></div>
-            <div><span>Mejor</span><b id="tBest" class="best">--:--.---</b></div>
-            <div><span>Vueltas</span><b id="lapCount">0</b></div>
+            <div><span data-i18n="drive.lap">Lap</span><b id="tCur">--:--.---</b></div>
+            <div><span data-i18n="drive.last">Last</span><b id="tLast">--:--.---</b></div>
+            <div><span data-i18n="drive.best">Best</span><b id="tBest" class="best">--:--.---</b></div>
+            <div><span data-i18n="drive.laps">Laps</span><b id="lapCount">0</b></div>
           </div>
           <div class="fuel">
-            <div class="fuel-head"><span>Combustible</span><b id="fuel">-- L</b></div>
+            <div class="fuel-head"><span data-i18n="drive.fuel">Fuel</span><b id="fuel">-- L</b></div>
             <div class="fuel-bar"><i id="fuelBar"></i></div>
             <div class="fuel-info" id="fuelInfo">&nbsp;</div>
           </div>
@@ -136,99 +140,96 @@
 
       <div class="offline" id="offline">
         <div class="offline-card">
-          <div class="spinner"></div>
-          <b id="offlineTitle">Esperando a Assetto Corsa…</b>
-          <span id="offlineText">Arranca una sesión en Content Manager y esto se enciende solo.</span>
+          <div class="scan"><i></i></div>
+          <b id="offlineTitle"></b>
+          <span id="offlineText"></span>
         </div>
       </div>
     </section>
 
-    <!-- ======================= BOTONERA ======================= -->
-    <section class="screen" id="buttons" data-title="Botonera">
+    <!-- ======================= BUTTONS / BOTONERA ======================= -->
+    <section class="screen" id="buttons" data-tab="tab.buttons">
       <div class="button-grid" id="buttonGrid"></div>
     </section>
 
-    <!-- ======================= MÚSICA ======================= -->
-    <section class="screen" id="music" data-title="Música">
-      <div class="music-bg" id="musicBg"></div>
+    <!-- ======================= MUSIC / MÚSICA ======================= -->
+    <section class="screen" id="music" data-tab="tab.music">
       <div class="music">
         <div class="cover" id="coverBox">
           <img id="cover" alt="">
           <svg class="cover-empty"><use href="#i-note"/></svg>
         </div>
         <div class="music-info">
-          <div class="music-app" id="musicApp">Nada sonando</div>
-          <div class="music-title" id="musicTitle">Pon música en el PC</div>
-          <div class="music-artist" id="musicArtist">Spotify, YouTube, el reproductor de Windows…</div>
+          <div class="music-app" id="musicApp"></div>
+          <div class="music-title" id="musicTitle"></div>
+          <div class="music-artist" id="musicArtist"></div>
           <div class="music-progress"><i id="musicBar"></i></div>
           <div class="music-times"><span id="musicPos">0:00</span><span id="musicDur">0:00</span></div>
           <div class="music-ctrl">
-            <button class="mbtn" data-cmd="prev" aria-label="Anterior"><svg><use href="#i-prev"/></svg></button>
-            <button class="mbtn play" data-cmd="toggle" aria-label="Play/pausa"><svg><use id="playIcon" href="#i-play"/></svg></button>
-            <button class="mbtn" data-cmd="next" aria-label="Siguiente"><svg><use href="#i-next"/></svg></button>
-          </div>
-          <div class="music-vol">
-            <button class="vbtn" data-cmd="voldown" aria-label="Bajar volumen"><svg><use href="#i-vol-down"/></svg></button>
-            <button class="vbtn" data-cmd="mute" aria-label="Silenciar"><svg><use href="#i-mute"/></svg></button>
-            <button class="vbtn" data-cmd="volup" aria-label="Subir volumen"><svg><use href="#i-vol-up"/></svg></button>
+            <button class="mbtn" data-cmd="prev" data-i18n-aria="music.prev"><svg><use href="#i-prev"/></svg></button>
+            <button class="mbtn play" data-cmd="toggle" data-i18n-aria="music.play"><svg><use id="playIcon" href="#i-play"/></svg></button>
+            <button class="mbtn" data-cmd="next" data-i18n-aria="music.next"><svg><use href="#i-next"/></svg></button>
+            <span class="music-sep"></span>
+            <button class="vbtn" data-cmd="voldown" data-i18n-aria="music.volDown"><svg><use href="#i-vol-down"/></svg></button>
+            <button class="vbtn" data-cmd="mute" data-i18n-aria="music.mute"><svg><use href="#i-mute"/></svg></button>
+            <button class="vbtn" data-cmd="volup" data-i18n-aria="music.volUp"><svg><use href="#i-vol-up"/></svg></button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ======================= RETROVISOR ======================= -->
-    <section class="screen" id="mirror" data-title="Retrovisor">
+    <!-- ======================= MIRROR / RETROVISOR ======================= -->
+    <section class="screen" id="mirror" data-tab="tab.mirror">
       <div class="mirror-stage" id="mirrorStage">
         <canvas id="mirrorCanvas"></canvas>
         <div class="mirror-sel" id="mirrorSel" hidden></div>
-        <div class="mirror-msg" id="mirrorMsg">Conectando con el retrovisor…</div>
+        <div class="mirror-msg" id="mirrorMsg"></div>
       </div>
       <div class="mirror-hud">
         <span id="mirrorInfo"></span>
         <span class="spacer"></span>
-        <button class="hud-btn" id="btnCalib">Ajustar zona</button>
-        <button class="hud-btn" id="btnCalibCancel" hidden>Cancelar</button>
-        <button class="hud-btn primary" id="btnCalibSave" hidden>Guardar zona</button>
+        <button class="hud-btn" id="btnCalib" data-i18n="mirror.adjust">Adjust area</button>
+        <button class="hud-btn" id="btnCalibCancel" data-i18n="mirror.cancel" hidden>Cancel</button>
+        <button class="hud-btn primary" id="btnCalibSave" data-i18n="mirror.save" hidden>Save area</button>
       </div>
     </section>
   </main>
 
-  <nav id="dots"></nav>
   <div id="toast" role="status"></div>
 
   <div id="settings" class="sheet" hidden>
     <div class="sheet-card">
-      <h2>Ajustes</h2>
-      <label class="row"><span>Presión en bar (en vez de psi)</span><input type="checkbox" id="optBar"></label>
-      <label class="row"><span>Vibrar al pulsar</span><input type="checkbox" id="optVibrate" checked></label>
-      <label class="row"><span>Mantener la pantalla encendida</span><input type="checkbox" id="optWake" checked></label>
-      <div class="row"><span>Tema: <b id="settingsTheme">—</b></span><button class="hud-btn" id="btnOpenThemes">Cambiar</button></div>
+      <div class="sheet-head"><h2 data-i18n="settings.title">Settings</h2><button class="close" id="btnCloseSettings" data-i18n="settings.close">Close</button></div>
+      <div class="row"><span data-i18n="settings.language">Language</span><div class="seg" id="langPick"></div></div>
+      <label class="row"><span data-i18n="settings.bar">Pressure in bar (instead of psi)</span><input type="checkbox" class="toggle" id="optBar"></label>
+      <label class="row"><span data-i18n="settings.vibrate">Vibrate on tap</span><input type="checkbox" class="toggle" id="optVibrate" checked></label>
+      <label class="row"><span data-i18n="settings.wake">Keep the screen on</span><input type="checkbox" class="toggle" id="optWake" checked></label>
+      <div class="row"><span><span data-i18n="settings.theme">Theme</span> <b id="settingsTheme">—</b></span><button class="hud-btn" id="btnOpenThemes" data-i18n="settings.change">Change</button></div>
       <div class="install" id="installInfo"></div>
       <p class="small" id="aboutInfo"></p>
-      <button class="close" id="btnCloseSettings">Cerrar</button>
     </div>
   </div>
 
   <div id="themes" class="sheet" hidden>
     <div class="sheet-card wide">
-      <div class="theme-head"><h2>Tema</h2><span class="theme-now" id="themeNow">—</span></div>
+      <div class="sheet-head"><h2 data-i18n="theme.title">Theme</h2><span class="theme-now" id="themeNow">—</span><span class="spacer"></span><button class="close" id="btnCloseThemes" data-i18n="settings.close">Close</button></div>
       <div class="theme-why" id="themeWhy"></div>
       <div class="theme-rpm" id="themeRpm"></div>
       <div class="theme-actions">
-        <button id="btnThemeAuto" hidden>Volver al automático</button>
-        <button id="btnThemePin" class="primary" hidden>Fijar para este coche</button>
-        <button id="btnThemeUnpin" hidden>Quitar el fijado</button>
-        <button id="btnDemoCar" hidden>Siguiente coche (demo)</button>
+        <button id="btnThemeAuto" class="hud-btn" data-i18n="theme.auto" hidden>Back to automatic</button>
+        <button id="btnThemePin" class="hud-btn primary" hidden>Pin for this car</button>
+        <button id="btnThemeUnpin" class="hud-btn" data-i18n="theme.unpin" hidden>Remove pin</button>
+        <button id="btnDemoCar" class="hud-btn" data-i18n="theme.demoCar" hidden>Next car (demo)</button>
       </div>
       <div class="theme-grid" id="themeGrid"></div>
-      <button class="close" id="btnCloseThemes">Cerrar</button>
     </div>
   </div>
 
-  <div id="rotate"><div><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 8a8 8 0 0 1 0 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p>Gira el móvil</p></div></div>
+  <div id="rotate"><div><svg viewBox="0 0 24 24"><path d="M8 2h8l1 1v18l-1 1H8l-1-1V3z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M20 8a8 8 0 0 1 0 8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><p data-i18n="rotate">Rotate your phone</p></div></div>
   <video id="keepAwake" muted playsinline hidden></video>
 </div>
 
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

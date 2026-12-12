@@ -129,11 +129,11 @@ public sealed class ClientHub
         if (type == "m")
         {
             if (MusicCommands.Parse(command) is not { } cmd) return null;
-            if (music is null) return Notice("La música no está disponible en este PC");
+            if (music is null) return Notice("La música no está disponible en este PC", "musicUnavailable");
             _ = music(cmd).ContinueWith(t => { if (t.IsFaulted) Log.Warn($"Música: {t.Exception!.GetBaseException().Message}"); }, TaskScheduler.Default);
             return null;
         }
-        if (type == "tema") return theme is null ? Notice("Los temas no están disponibles") : theme(command, actionId);
+        if (type == "tema") return theme is null ? Notice("Los temas no están disponibles", "themesUnavailable") : theme(command, actionId);
         if (type == "demo")
         {
             if (command == "coche" && demoCar is not null) demoCar(actionId);
@@ -143,12 +143,21 @@ public sealed class ClientHub
         var ph = phase switch { "down" => ActionPhase.Down, "up" => ActionPhase.Up, _ => ActionPhase.Tap };
         return actions.Handle(client, actionId, ph) switch
         {
-            ActionService.Result.NoBinding => Notice($"«{actionId}» no tiene tecla en simdash.json"),
-            ActionService.Result.Unknown => Notice($"Acción desconocida: {actionId}"),
+            ActionService.Result.NoBinding => Notice($"«{actionId}» no tiene tecla en simdash.json", "noKey", actionId),
+            ActionService.Result.Unknown => Notice($"Acción desconocida: {actionId}", "unknownAction", actionId),
             _ => null,
         };
     }
 
-    private static byte[] Notice(string text) =>
-        JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, string> { ["t"] = "aviso", ["msg"] = text });
+    /// <summary>
+    /// Aviso para el móvil: {"t":"aviso","msg":"…","code":"noKey","args":{"id":"…"}}. "msg" (español) sigue ahí para
+    /// las webs antiguas; la nueva traduce "code" (notice.&lt;code&gt; en lang/*.json) con "args".
+    /// </summary>
+    internal static byte[] Notice(string text, string? code = null, string? id = null)
+    {
+        var msg = new Dictionary<string, object> { ["t"] = "aviso", ["msg"] = text };
+        if (code is not null) msg["code"] = code;
+        if (id is not null) msg["args"] = new Dictionary<string, string> { ["id"] = id };
+        return JsonSerializer.SerializeToUtf8Bytes(msg);
+    }
 }

@@ -4,12 +4,16 @@
 //   cd tools && npm install && node capturas.mjs [http://localhost:18080] [carpeta-salida]
 //
 // Usa el Chromium del sistema sin GPU (--disable-gpu): nada de aceleración gráfica.
+// CHROMIUM=ruta elige el navegador (en Windows, por defecto, el Edge instalado).
+// Las capturas salen en inglés; SHOTS=idiomas saca además una en español, alemán y francés.
 import puppeteer from 'puppeteer-core';
 import { mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 
 const base = process.argv[2] || 'http://localhost:18080';
 const out = process.argv[3] || '../docs/capturas';
-const chrome = process.env.CHROMIUM || '/usr/bin/chromium';
+const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const chrome = process.env.CHROMIUM || (process.platform === 'win32' && existsSync(edge) ? edge : '/usr/bin/chromium');
 await mkdir(out, { recursive: true });
 
 const browser = await puppeteer.launch({
@@ -23,6 +27,8 @@ const viewport = { width: 915, height: 412, deviceScaleFactor: 2, isMobile: true
 const page = await browser.newPage();
 await page.setViewport(viewport);
 page.on('console', (m) => console.log('[web]', m.text()));
+// Siempre en inglés salvo que la captura pida otro idioma (el móvil lo guarda en localStorage).
+await page.evaluateOnNewDocument(() => { if (!localStorage.getItem('simdash.lang')) localStorage.setItem('simdash.lang', 'en'); });
 page.on('pageerror', (e) => { console.error('[web] ERROR', e.message); process.exitCode = 1; });
 
 await page.goto(`${base}/#0`, { waitUntil: 'networkidle2' });
@@ -43,7 +49,9 @@ async function show(i) {
 // Esperar a que la demo complete una vuelta para que haya delta y consumo.
 await page.waitForFunction(() => document.getElementById('delta').textContent !== '—', { timeout: 120000 }).catch(() => console.warn('sin delta todavía'));
 
-const shots = (process.env.SHOTS || 'conduccion,botonera,2:4-musica,retrovisor,temas').split(',');
+const shots = (process.env.SHOTS || 'conduccion,botonera,2:4-musica,retrovisor,ajustes,espera,idiomas,qr,temas').split(',');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const lang = (code) => page.evaluate((c) => setLanguage(c, false), code);
 if (shots.includes('conduccion')) {
   await show(0);
   // Una captura con el reloj alto de vueltas (luces de cambio encendidas) queda más vistosa.
@@ -98,6 +106,57 @@ if (shots.includes('retrovisor')) {
   console.log('6-ajustar-zona.png');
   await page.click('#btnCalibCancel');
   await new Promise((r) => setTimeout(r, 500));
+}
+
+if (shots.includes('ajustes')) {
+  await show(0);
+  await page.click('#btnSettings');
+  await wait(500);
+  await page.screenshot({ path: `${out}/7-ajustes.png` });
+  console.log('7-ajustes.png');
+  await page.click('#btnCloseSettings');
+}
+if (shots.includes('espera')) {
+  // «Esperando a Assetto Corsa»: se ignoran los datos de la demo un momento y se pinta con el juego cerrado.
+  await show(0);
+  await page.evaluate(() => { ws.onmessage = () => {}; state.tel = { t: 'tel', on: false }; render(); });
+  await wait(400);
+  await page.screenshot({ path: `${out}/8-espera.png` });
+  console.log('8-espera.png');
+  await page.evaluate(() => ws.close()); // vuelve a conectar sola, con los datos de la demo
+  await page.waitForFunction(() => !document.body.classList.contains('ac-off'), { timeout: 10000 });
+}
+if (shots.includes('idiomas')) {
+  // Una pantalla en cada uno de los otros idiomas.
+  await mkdir(`${out}/idiomas`, { recursive: true });
+  await lang('es');
+  await page.click('#btnSettings');
+  await wait(500);
+  await page.screenshot({ path: `${out}/idiomas/es-ajustes.png` });
+  console.log('idiomas/es-ajustes.png');
+  await page.click('#btnCloseSettings');
+  await lang('de');
+  await show(0);
+  await page.waitForFunction(() => document.querySelectorAll('#leds i.on').length >= 6, { timeout: 30000 }).catch(() => {});
+  await page.screenshot({ path: `${out}/idiomas/de-conduccion.png` });
+  console.log('idiomas/de-conduccion.png');
+  await lang('fr');
+  await show(1);
+  await page.screenshot({ path: `${out}/idiomas/fr-botonera.png` });
+  console.log('idiomas/fr-botonera.png');
+  await lang('en');
+  await show(0);
+}
+if (shots.includes('qr')) {
+  // La página del QR en el PC (http://localhost:8080/qr), en el idioma del navegador.
+  const qr = await browser.newPage();
+  await qr.setExtraHTTPHeaders({ 'Accept-Language': 'en-GB,en;q=0.9' });
+  await qr.setViewport({ width: 1280, height: 800 });
+  await qr.goto(`${base}/qr`, { waitUntil: 'networkidle2' });
+  await qr.evaluate(() => document.fonts.ready);
+  await qr.screenshot({ path: `${out}/9-qr.png` });
+  console.log('9-qr.png');
+  await qr.close();
 }
 
 if (shots.includes('temas')) {

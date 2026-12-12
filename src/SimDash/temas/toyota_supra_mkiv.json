@@ -3,7 +3,7 @@
   "nombre": "Supra MKIV",
   "tipo": "coche",
   "marca": "toyota",
-  "descripcion": "JDM de los 90 de noche: esfera analógica, brillo naranja, líneas de pantalla antigua. Para la A80/JZA80.",
+  "descripcion": "JDM de los 90 de noche: esfera analógica con luz naranja, líneas de pantalla antigua. Para la A80/JZA80.",
   "insignia": "SUPRA",
   "coincide": [
     [
@@ -21,6 +21,7 @@
       "2jz"
     ]
   ],
+  "reloj": "esfera",
   "luces": {
     "zonas": [
       {
@@ -37,46 +38,52 @@
       }
     ],
     "cambio": "#ffffff",
-    "forma": "punto"
+    "forma": "punto",
+    "parpadeoMs": 100
   },
   "variables": {
-    "--bg": "#0a0806",
-    "--app-bg": "repeating-linear-gradient(0deg, rgba(255, 255, 255, .018) 0 1px, transparent 1px 3px), radial-gradient(100% 80% at 50% 122%, rgba(255, 123, 0, .18), transparent 60%), linear-gradient(180deg, #120d09, #060403)",
-    "--panel": "rgba(26, 18, 12, .80)",
+    "--bg": "#0a0705",
+    "--app-bg": "repeating-linear-gradient(0deg, rgba(255, 255, 255, .016) 0 1px, transparent 1px 3px), linear-gradient(180deg, #140e09, #0a0705 50%)",
+    "--panel": "#130d09",
     "--line": "#3a2a1c",
+    "--off": "#33251a",
     "--text": "#ffe9d2",
-    "--dim": "#a38b73",
+    "--dim": "#a88f76",
     "--accent": "#ff7b00",
     "--accent2": "#ffd27a",
     "--hot": "#ff3b00",
+    "--cut-a": "#ff7b00",
     "--rpm1": "#ffd27a",
     "--rpm2": "#ff7b00",
     "--rpm3": "#ff2a00",
     "--arc-bg": "#24180f",
-    "--arc-width": "9",
+    "--arc-width": "8",
     "--redline": "rgba(255, 42, 0, .6)",
     "--tick": "#8a5a30",
     "--tick-major": "#ffe7c7",
     "--tick-text": "#ffd8a8",
     "--gauge-face": "radial-gradient(circle, #140e09 0 56%, #2a1a0d 57% 58%, #100b07 59% 96%, #3a2412 97% 100%)",
-    "--num": "\"Chakra Petch\", Rajdhani, sans-serif",
+    "--num": "\"Chakra Petch\", \"Sofia Sans Extra Condensed\", sans-serif",
     "--num-weight": "700",
+    "--num-scale": ".86",
     "--gear": "#ffb347",
-    "--gear-glow": "rgba(255, 123, 0, .6)",
+    "--gear-glow": "rgba(255, 123, 0, .55)",
     "--gear-weight": "700",
+    "--gear-scale": ".86",
     "--best": "#ffd27a",
     "--led-off": "#1d140d",
     "--led-off-border": "#2e2016",
-    "--tile": "#140e09",
+    "--tile": "#100b07",
     "--pedal": "#181009",
-    "--btn-bg": "linear-gradient(180deg, #1f160e, #110b07)",
+    "--btn-bg": "#150f0a",
     "--btn-border": "#3a2a1c",
+    "--btn-text": "#ffe9d2",
     "--stripe": "linear-gradient(90deg, transparent, #ff7b00, transparent)",
     "--stripe-h": "2px",
     "--badge-fg": "#ff7b00",
     "--badge-border": "#ff7b00",
     "--badge-font": "\"Chakra Petch\", sans-serif",
-    "--badge-skew": "-8deg",
-    "--sheet-bg": "#150f0a"
+    "--badge-skew": "-10deg",
+    "--sheet-bg": "#130d09"
   }
 }
