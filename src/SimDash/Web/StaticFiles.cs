@@ -59,7 +59,10 @@ public sealed class StaticFiles
         string etag;
         if (_folder is not null)
         {
-            var file = Path.Combine(_folder, path.TrimStart('/'));
+            // Path.Combine con una ruta absoluta («/C:/…», «/\\servidor») devuelve esa ruta: hay que comprobar que sigue dentro.
+            var file = Path.GetFullPath(Path.Combine(_folder, path.TrimStart('/', '\\')));
+            string root = Path.EndsInDirectorySeparator(_folder) ? _folder : _folder + Path.DirectorySeparatorChar;
+            if (!file.StartsWith(root, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) return false;
             if (!File.Exists(file)) return false;
             data = await File.ReadAllBytesAsync(file);
             etag = "\"" + Convert.ToHexString(SHA1.HashData(data))[..16] + "\"";

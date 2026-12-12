@@ -163,11 +163,15 @@ public sealed class MirrorService
     private async Task ReceiveLoopAsync(Viewer v, CancellationToken ct)
     {
         var buffer = new byte[2048];
+        bool oversized = false;
         while (v.Socket.State == WebSocketState.Open)
         {
             var result = await v.Socket.ReceiveAsync(buffer, ct);
             if (result.MessageType == WebSocketMessageType.Close) break;
-            if (!result.EndOfMessage || result.MessageType != WebSocketMessageType.Text) continue;
+            // Un mensaje más grande que el búfer se tira entero, no solo su primer trozo.
+            bool skip = oversized || !result.EndOfMessage;
+            oversized = !result.EndOfMessage;
+            if (skip || result.MessageType != WebSocketMessageType.Text) continue;
             if (HandleCommand(buffer.AsSpan(0, result.Count))) await BroadcastStatusAsync(ct);
         }
     }

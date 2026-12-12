@@ -79,17 +79,20 @@ end
 
 open()
 
--- Distintas versiones de CSP tienen distintos campos: se comprueba una vez cuáles existen.
-local car0 = ac.getCar(0)
-if car0 then
-  for _, f in ipairs(FLAGS) do available[f[1]] = has(car0, f[1]) end
-  for _, n in ipairs(NUMBERS) do available[n[1]] = has(car0, n[1]) end
+-- Distintas versiones de CSP tienen distintos campos: se comprueba una vez cuáles existen, en cuanto hay coche
+-- (si al cargar la app aún no lo había, antes se quedaba sin campos para siempre y sin testigos).
+local checked = false
+local function checkFields(car)
+  for _, f in ipairs(FLAGS) do available[f[1]] = has(car, f[1]) end
+  for _, n in ipairs(NUMBERS) do available[n[1]] = has(car, n[1]) end
+  checked = true
 end
 
 function script.update(dt)
   if not mmf then return end
   local car = ac.getCar(0)
   if not car then return end
+  if not checked then checkFields(car) end
 
   local flags = 0
   for _, f in ipairs(FLAGS) do

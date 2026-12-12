@@ -91,6 +91,7 @@ public sealed class ClientHub
     private async Task ReceiveLoopAsync(WebSocket socket, int id, ActionService actions, CancellationToken ct)
     {
         var buffer = new byte[4096];
+        bool oversized = false;
         while (socket.State == WebSocketState.Open)
         {
             var result = await socket.ReceiveAsync(buffer, ct);
@@ -99,7 +100,10 @@ public sealed class ClientHub
                 await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, ct);
                 break;
             }
-            if (!result.EndOfMessage || result.MessageType != WebSocketMessageType.Text) continue; // mensajes nuestros: siempre pequeños
+            // Mensajes nuestros: siempre pequeños. Uno más grande se tira entero (no solo su primer trozo).
+            bool skip = oversized || !result.EndOfMessage;
+            oversized = !result.EndOfMessage;
+            if (skip || result.MessageType != WebSocketMessageType.Text) continue;
             var reply = HandleMessage(buffer.AsSpan(0, result.Count), id, actions, Music, Theme, DemoCar, Obs, SendTo);
             if (reply is not null && _clients.TryGetValue(id, out var ch)) ch.Writer.TryWrite(reply);
         }
