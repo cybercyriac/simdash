@@ -42,6 +42,10 @@
     <symbol id="i-vol-down" viewBox="0 0 24 24"><path d="M3 9.5v5h3.5L12 19V5L6.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9.5v5h3.5L12 19V5L6.5 9.5z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-palette" viewBox="0 0 24 24"><path d="M3 4h7l-2 4H3zM3 10h11l-2 4H3zM3 16h15l-2 4H3z" fill="currentColor"/><path d="M14 4h7l-2 4h-7z" fill="currentColor" opacity=".45"/></symbol>
+    <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="currentColor"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/><path d="M6.7 2.8v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/><path d="M12 8v4.3l3 1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="8.5" y="2.5" width="7" height="12" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-mic-off" viewBox="0 0 24 24"><rect x="8.5" y="2.5" width="7" height="12" fill="currentColor" opacity=".45"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2" opacity=".45"/><path d="M3.5 3.5l17 17" stroke="currentColor" stroke-width="2.4"/></symbol>
     <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.83V5l12-2v12.5a3 3 0 1 1-2-2.83V6.4L9 7.9z"/></symbol>
   </defs>
 </svg>
@@ -53,6 +57,8 @@
     <span id="badge" hidden></span>
     <span id="mini" class="mini"><b id="miniGear">N</b><span id="miniSpeed">0</span><small data-i18n="unit.kmh">km/h</small></span>
     <span class="spacer"></span>
+    <button id="pillRec" class="pill rec" data-i18n-aria="bar.rec" hidden><i></i><span id="pillRecTime">0:00</span></button>
+    <button id="pillReplay" class="pill replay" data-i18n-aria="bar.replay" hidden>RPL</button>
     <nav id="dots" class="tabs"></nav>
     <span id="clock">--:--</span>
     <button id="btnFull" class="icon-btn" data-i18n-aria="bar.fullscreen"><svg><use href="#i-fullscreen"/></svg></button>
@@ -193,6 +199,35 @@
         <button class="hud-btn primary" id="btnCalibSave" data-i18n="mirror.save" hidden>Save area</button>
       </div>
     </section>
+
+    <!-- ======================= OBS ======================= -->
+    <section class="screen" id="obs" data-tab="tab.obs">
+      <div class="obs">
+        <button class="obs-big clip" id="obsClip" data-obs="clip">
+          <svg><use href="#i-clip"/></svg>
+          <b data-i18n="obs.clip">OBS clip</b>
+          <small id="obsClipSub"></small>
+        </button>
+        <button class="obs-big rec" id="obsRec" data-obs="grabar">
+          <span class="rec-head"><svg><use href="#i-rec"/></svg><b id="obsRecLabel"></b></span>
+          <span class="rec-time" id="obsRecTime"></span>
+        </button>
+        <div class="obs-toggles">
+          <button class="obs-tog" id="obsReplay" data-obs="replay"><svg><use href="#i-replay"/></svg><span data-i18n="obs.replay">Replay buffer</span><small id="obsReplayState">—</small></button>
+          <button class="obs-tog" id="obsMic" data-obs="micro"><svg><use id="obsMicIcon" href="#i-mic"/></svg><span id="obsMicName"></span><small id="obsMicState">—</small></button>
+        </div>
+        <div class="panel obs-scenes">
+          <div class="panel-title"><span data-i18n="obs.scene">Scene</span><b id="obsVer"></b></div>
+          <div class="scene-list" id="obsScenes"></div>
+        </div>
+      </div>
+      <div class="obs-offline" id="obsOff">
+        <div class="offline-card">
+          <b id="obsOffTitle"></b>
+          <span id="obsOffText"></span>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div id="toast" role="status"></div>
@@ -222,6 +257,14 @@
         <button id="btnDemoCar" class="hud-btn" data-i18n="theme.demoCar" hidden>Next car (demo)</button>
       </div>
       <div class="theme-grid" id="themeGrid"></div>
+    </div>
+  </div>
+
+  <div id="obsOffer" class="sheet" hidden>
+    <div class="sheet-card">
+      <div class="sheet-head"><h2 data-i18n="obs.offerTitle">Replay buffer off</h2><button class="close" id="btnObsOfferClose" data-i18n="obs.offerLater">Not now</button></div>
+      <p class="install" id="obsOfferText"></p>
+      <button class="hud-btn primary offer-btn" id="btnObsOffer" data-i18n="obs.offerBtn">Turn on replay buffer</button>
     </div>
   </div>
 

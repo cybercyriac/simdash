@@ -41,6 +41,7 @@ function applyStaticTexts() {
   if (state.theme) onTheme(state.theme, true);
   for (const el of [$('offlineTitle'), $('offlineText')]) el._v = undefined;
   renderMusic();
+  renderObs();
   if (!$('settings').hidden) renderInstallInfo();
   updateMirrorInfo();
   if (!$('mirrorMsg').hidden && mirror.msgKey) showMirrorMsg(mirror.msgKey, mirror.msgVars);
@@ -74,11 +75,18 @@ const ICONS = {
   warning: 'i-hazard', claxon: 'i-horn', limpias_mas: 'i-wiper', limpias_menos: 'i-wiper', limpias_off: 'i-wiper',
   limitador: 'i-pit', extra_a: 'i-fog', camara: 'i-camera', retrovisor: 'i-mirror', mirar_atras: 'i-back',
   guardar_clip: 'i-clip', tc_mas: 'i-tc', tc_menos: 'i-tc', abs_mas: 'i-abs', abs_menos: 'i-abs',
+  obs_clip: 'i-clip', obs_rec: 'i-rec',
 };
 const COLORS = {
   luces: 'green', largas: 'blue', rafagas: 'blue', intermitente_izq: 'green', intermitente_der: 'green', warning: 'red',
   claxon: 'cyan', limitador: 'amber', extra_a: 'green', limpias_mas: 'cyan', limpias_menos: 'cyan',
+  obs_clip: 'cyan', obs_rec: 'red',
 };
+// Botones de OBS al final de la botonera (no son teclas: van por obs-websocket). Nombres: action.obs_* en lang/*.json.
+const OBS_BUTTONS = [
+  { id: 'obs_clip', name: 'OBS clip', mode: 'tap', builtin: true, obs: 'clip' },
+  { id: 'obs_rec', name: 'OBS record', mode: 'tap', builtin: true, obs: 'grabar' },
+];
 
 const state = {
   info: null,
@@ -113,11 +121,13 @@ function connect() {
     try { m = JSON.parse(e.data); } catch { return; }
     if (m.t === 'tel') { state.tel = m; schedule(); }
     else if (m.t === 'info') onInfo(m);
-    else if (m.t === 'aviso') toast(noticeText(m));
+    else if (m.t === 'aviso') onNotice(m);
     else if (m.t === 'music') onMusic(m);
     else if (m.t === 'temas') onThemes(m);
     else if (m.t === 'tema') onTheme(m);
     else if (m.t === 'dev') devReload(m.cmd);
+    else if (m.t === 'obs') onObs(m);
+    else if (m.t === 'obsres') onObsReply(m);
   };
   ws.onclose = () => {
     setLink(false);
@@ -148,6 +158,7 @@ function setLink(ok) {
   state.linkOk = ok;
   if (!ok) { state.tel = null; schedule(); }
   updateLinkDot();
+  renderObs();
 }
 
 function updateLinkDot() {
@@ -177,6 +188,7 @@ function onInfo(m) {
 const buttons = new Map(); // id → { el, action, badge }
 
 function buildButtons(actions) {
+  if (obsEnabled()) actions = [...actions, ...OBS_BUTTONS];
   const grid = $('buttonGrid');
   grid.textContent = '';
   buttons.clear();
@@ -210,7 +222,7 @@ function buildButtons(actions) {
     const badge = document.createElement('span');
     badge.className = 'badge';
     el.append(badge);
-    el.title = a.keys ? tr('btn.key', { keys: a.keys }) : tr('btn.noKey');
+    el.title = a.obs ? 'OBS' : a.keys ? tr('btn.key', { keys: a.keys }) : tr('btn.noKey');
     bindButton(el, a);
     grid.append(el);
     buttons.set(a.id, { el, action: a, badge });
@@ -242,6 +254,7 @@ function bindButton(el, a) {
     active = false;
     el.classList.remove('down');
     if (a.mode === 'hold') { state.pressed.delete(a.id); send({ t: 'a', id: a.id, p: 'up' }); }
+    else if (commit && a.obs) obsCommand(a.obs);
     else if (commit && !send({ t: 'a', id: a.id, p: 'tap' })) toast(tr('toast.noLink'));
   };
   el.addEventListener('pointerdown', press);
@@ -519,6 +532,9 @@ function renderButtons(t) {
         default: on = state.pressed.has(id);
       }
     }
+    const o = obsOn() ? obs.m : null;
+    if (id === 'obs_rec') { on = !!(o && o.rec); badge = on ? fmtRec(obsRecMs()) : ''; }
+    if (id === 'obs_clip') { on = !!(o && o.rb); badge = o && o.rb && o.rbSeg ? `${o.rbSeg}s` : ''; }
     setClass(b.el, 'on', on);
     setClass(b.el, 'phase-off', phaseOff);
     setText(b.badge, badge);
@@ -736,6 +752,172 @@ for (const b of document.querySelectorAll('[data-cmd]')) {
   b.addEventListener('pointercancel', () => up(false));
   b.addEventListener('pointerleave', () => up(false));
 }
+
+// ---------------------------------------------------------------- OBS
+// El PC habla con OBS (obs-websocket) y manda su estado; aquí se pinta y se mandan los botones.
+// Los textos del PC llegan como código (obs.<code> en lang/*.json) con {arg}; "msg" en español es el respaldo.
+const obs = { m: null, at: 0, scenesKey: null };
+const OBS_TITLE = { conectando: 'obs.title.conectando', cerrado: 'obs.title.cerrado', 'contraseña': 'obs.title.auth', desactivado: 'obs.title.desactivado' };
+
+function obsEnabled() { return !!(obs.m && obs.m.estado !== 'desactivado'); }
+function obsOn() { return !!(obs.m && obs.m.estado === 'ok'); }
+function obsRecMs() {
+  const m = obs.m;
+  if (!m || !m.rec) return 0;
+  return m.recMs + (m.recPausa ? 0 : performance.now() - obs.at);
+}
+function fmtRec(ms) {
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600), mm = Math.floor(s / 60) % 60, ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(mm).padStart(2, '0')}:${ss}` : `${mm}:${ss}`;
+}
+/** Texto de un código de OBS en el idioma del móvil; si no lo conoce, el español del PC. */
+function obsText(code, arg, fallback) {
+  const key = code ? `obs.${code}` : '';
+  return key && i18n.has(key) ? tr(key, { arg }) : fallback || '';
+}
+
+function onObs(m) {
+  const wasEnabled = obsEnabled();
+  obs.m = m;
+  obs.at = performance.now();
+  if (obsEnabled() !== wasEnabled && state.info) buildButtons(state.info.actions || []);
+  renderObs();
+  schedule();
+}
+
+function onObsReply(m) {
+  if (m.ofrecer === 'replay_on') { offerReplay(); return; }
+  let text = m.code === 'notConnected' && obs.m ? obsStateText() : obsText(m.code, m.arg, m.msg);
+  // Fallos con el motivo de OBS (en inglés): «No se pudo…: motivo».
+  if (/Failed$/.test(m.code || '') && m.arg) text += `: ${m.arg}`;
+  if (text) toast(text, m.ok ? 2500 : 5000);
+  if (!m.ok) vibrate([40, 60, 40]);
+}
+
+function onNotice(m) {
+  toast(noticeText(m), m.code === 'obs.clipSaved' ? 4000 : 2500);
+  if (m.code === 'obs.clipSaved') {
+    // Se nota sin mirar: doble vibración y el botón en verde un momento.
+    vibrate([30, 50, 30]);
+    $('obsClip').classList.add('flash');
+    setTimeout(() => $('obsClip').classList.remove('flash'), 1200);
+  }
+}
+
+function obsStateText() {
+  const m = obs.m || {};
+  return obsText(m.code, m.arg, m.msg);
+}
+
+function obsCommand(cmd, arg) {
+  const m = obs.m;
+  // Clip con el replay buffer apagado: ofrecer encenderlo sin esperar al PC.
+  if (cmd === 'clip' && obsOn() && !m.rb && m.rbOk) { offerReplay(); return; }
+  if (!send({ t: 'obs', cmd, id: arg })) { toast(tr('toast.noLink')); return; }
+  if (cmd === 'clip') toast(tr('obs.saving'), 1500);
+}
+
+function offerReplay() {
+  vibrate([40, 60, 40]);
+  $('obsOfferText').textContent = `${tr('obs.replayOff')}. ${tr('obs.offerText')}`;
+  $('obsOffer').hidden = false;
+}
+
+function renderObs() {
+  const m = obs.m || { estado: 'conectando' };
+  const on = obsOn();
+  setClass($('obsOff'), 'show', !on || !state.linkOk);
+  if (!state.linkOk) {
+    setText($('obsOffTitle'), tr('off.linkTitle'));
+    setText($('obsOffText'), tr('off.linkText'));
+  } else if (!on) {
+    setText($('obsOffTitle'), tr(OBS_TITLE[m.estado] || 'obs.notConnected'));
+    setText($('obsOffText'), obsStateText());
+  }
+
+  // Clip
+  setClass($('obsClip'), 'off', on && !m.rb);
+  setText($('obsClipSub'), !on ? 'OBS' : m.rb ? (m.rbSeg ? tr('obs.clipSub', { s: m.rbSeg }) : tr('obs.clipSubAny')) : tr(m.rbOk ? 'obs.clipSubOff' : 'obs.clipSubNotSet'));
+
+  // Grabar
+  const rec = !!(on && m.rec);
+  setClass($('obsRec'), 'on', rec);
+  setClass($('obsRec'), 'paused', rec && !!m.recPausa);
+  setText($('obsRecLabel'), tr(rec ? (m.recPausa ? 'obs.paused' : 'obs.stop') : 'obs.record'));
+  updateObsTimes();
+
+  // Replay buffer y micro
+  setClass($('obsReplay'), 'on', on && !!m.rb);
+  setClass($('obsReplay'), 'na', on && !m.rbOk);
+  setText($('obsReplayState'), !on ? '—' : tr(m.rb ? 'obs.on' : m.rbOk ? 'obs.off' : 'obs.notSet'));
+  const hasMic = on && !!m.mic;
+  setClass($('obsMic'), 'on', hasMic && !m.micMute);
+  setClass($('obsMic'), 'muted', hasMic && !!m.micMute);
+  setClass($('obsMic'), 'na', on && !m.mic);
+  setText($('obsMicName'), hasMic ? m.mic : tr('obs.mic'));
+  setText($('obsMicState'), !on ? '—' : tr(!m.mic ? 'obs.micNone' : m.micMute ? 'obs.micMuted' : 'obs.micOpen'));
+  $('obsMicIcon').setAttribute('href', hasMic && m.micMute ? '#i-mic-off' : '#i-mic');
+
+  // Escenas
+  setText($('obsVer'), on && m.ver ? `OBS ${m.ver}` : '');
+  const scenes = on ? m.escenas || [] : [];
+  const key = `${i18n.lang}\n${scenes.join('\n')}`;
+  const list = $('obsScenes');
+  if (key !== obs.scenesKey) {
+    obs.scenesKey = key;
+    list.textContent = '';
+    for (const name of scenes) {
+      const b = document.createElement('button');
+      b.className = 'scene';
+      b.textContent = name;
+      b.dataset.scene = name;
+      bindTap(b, () => { if (obs.m && obs.m.escena !== name) obsCommand('escena', name); });
+      list.append(b);
+    }
+    if (on && !scenes.length) {
+      const empty = document.createElement('span');
+      empty.className = 'scene-empty';
+      empty.textContent = tr('obs.noScenes');
+      list.append(empty);
+    }
+  }
+  for (const b of list.children) if (b.dataset.scene !== undefined) setClass(b, 'on', b.dataset.scene === m.escena);
+
+  // Barra de arriba
+  $('pillRec').hidden = !rec;
+  setClass($('pillRec'), 'paused', rec && !!m.recPausa);
+  $('pillReplay').hidden = !(on && m.rb);
+}
+
+function updateObsTimes() {
+  const rec = obsOn() && obs.m.rec;
+  const t = fmtRec(obsRecMs());
+  setText($('obsRecTime'), rec ? t : '');
+  setText($('pillRecTime'), t);
+  const b = buttons.get('obs_rec');
+  if (b) setText(b.badge, rec ? t : '');
+}
+setInterval(() => { if (obs.m && obs.m.rec) updateObsTimes(); }, 500);
+
+// Toque con respuesta (vibración, botón hundido); deslizar encima cambia de pantalla sin pulsar.
+function bindTap(el, fn) {
+  el.addEventListener('pointerdown', (e) => { if (e.button > 0) return; el.classList.add('down'); vibrate(14); });
+  const up = (commit) => {
+    if (!el.classList.contains('down')) return;
+    el.classList.remove('down');
+    if (commit) fn();
+  };
+  el.addEventListener('pointerup', () => up(true));
+  el.addEventListener('pointercancel', () => up(false));
+  el.addEventListener('pointerleave', () => up(false));
+}
+
+for (const b of document.querySelectorAll('[data-obs]')) bindTap(b, () => obsCommand(b.dataset.obs));
+for (const id of ['pillRec', 'pillReplay']) $(id).addEventListener('click', () => goTo(pages.findIndex((p) => p.id === 'obs')));
+$('btnObsOffer').addEventListener('click', () => { vibrate(20); $('obsOffer').hidden = true; obsCommand('replay_on'); });
+$('btnObsOfferClose').addEventListener('click', () => { $('obsOffer').hidden = true; });
+$('obsOffer').addEventListener('click', (e) => { if (e.target === $('obsOffer')) $('obsOffer').hidden = true; });
 
 // ---------------------------------------------------------------- pantallas deslizables
 const screens = $('screens');
