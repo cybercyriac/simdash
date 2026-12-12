@@ -1,229 +1,203 @@
 # simdash
 
-**English** · [Español](#español)
+**English** | [Español](README.es.md)
 
-**Assetto Corsa** dashboard and button box on your phone. A small program on the PC (`simdash.exe`) reads AC's telemetry and serves a web page on your home network. It presses keys when you tap the phone's buttons and lets you control the PC's music. It also mirrors a part of the PC screen (the rear-view mirror) to the phone.
+**Assetto Corsa** dashboard and button box on your phone. A small program on the PC (`simdash.exe`) reads AC's telemetry and serves a web page on your home network. It presses keys when you tap the phone's buttons, lets you control the PC's music and mirrors a part of the PC screen (the rear-view mirror) to the phone.
 
 | Drive | Buttons |
 |---|---|
 | ![Drive](docs/capturas/1-conduccion.png) | ![Buttons](docs/capturas/2-botonera.png) |
-| **Telltales on** (hazards, wipers, ABS) | **Music** |
+| **Telltales on** (hazards, wipers, ABS working) | **Music** |
 | ![Telltales](docs/capturas/3-testigos.png) | ![Music](docs/capturas/4-musica.png) |
 | **Mirror** (demo) | **Adjusting the mirror area** |
 | ![Mirror](docs/capturas/5-retrovisor.png) | ![Adjust area](docs/capturas/6-ajustar-zona.png) |
 | **Settings** | **Waiting for the game** |
 | ![Settings](docs/capturas/7-ajustes.png) | ![Waiting](docs/capturas/8-espera.png) |
 
-**Getting started:** run `simdash.exe` on the PC (no .NET install needed). It prints a URL and a QR code; open `http://localhost:8080/qr` for a big QR. Scan it with a phone on the same Wi-Fi, turn the phone sideways and tap once to go full screen. Built for classic AC + Content Manager + Custom Shaders Patch. The small CSP app that drives the light and indicator telltales installs itself the first time.
+Built for **classic AC + Content Manager + Custom Shaders Patch (CSP)**, with **No Hesi** servers in mind (traffic, highways, street cars with lights, indicators and wipers). It works the same in any session, online or offline.
 
-**Screens:** swipe sideways or tap the tabs at the top (01 Drive, 02 Buttons, 03 Music, 04 Mirror). The cog opens Settings and the bars icon opens the theme picker.
+---
 
-**Languages:** the phone app speaks **English, Español, Deutsch and Français**. On first run it follows the phone's language if it is one of those four, otherwise English. Change it in *Settings → Language*; the choice is saved on that phone. The PC console is still in Spanish.
+## What you need
+
+- A PC with **Windows 10/11** and Assetto Corsa with Content Manager and CSP.
+- An **Android phone with Chrome**, on the **same Wi-Fi/network** as the PC.
+- Nothing else: `simdash.exe` is self-contained (no .NET install needed).
+
+## Getting started
+
+1. **Download** `simdash.exe` (from the shared `simdash` folder) and put it in a folder of your own, for example `C:\simdash\`. Next to it, it creates `simdash.json` (keys and options) and `simdash-datos\` (its HTTPS certificate).
+2. **Open it** with a double click. The exe is not signed, so Windows SmartScreen may say "Windows protected your PC": *More info → Run anyway*.
+3. **Firewall**: the first time, Windows asks whether simdash may use the network. Tick **only "Private networks"** and accept.
+   - If it did not ask, or the phone cannot connect, open a console in the folder and run `simdash --firewall`. It asks for admin rights and creates **one** rule: *inbound, TCP, ports 8080 and 8443, private profile only, only for this simdash.exe*. Nothing is opened on public networks or for other programs. To remove it: `netsh advfirewall firewall delete rule name="simdash"`.
+   - The PC's network must be set to **private**: *Settings → Network & Internet → (your Wi-Fi or Ethernet) → Properties → Network profile type: Private*.
+4. **Scan the QR code** shown in the console with the phone's camera (or type the address, `http://192.168.x.x:8080/`). On the PC there is a big QR at `http://localhost:8080/qr`.
+5. **Turn the phone sideways** and tap the screen once: it goes full screen and stops the screen from turning off.
+6. **Add it to the home screen**: Chrome's ⋮ menu → *Add to Home screen*. See [Installing it as a real app](#installing-it-as-a-real-app) to open it without the browser bar.
+7. **Start a session** in Content Manager. The phone comes to life by itself.
+
+The simdash console logs what is going on: AC connected, car and track, phones connected, CSP app detected…
+
+> **Important:** keys go to the **active window**. AC has to be in the foreground (which it normally is while you drive). If you click on the simdash console or another window, the buttons will press keys there.
+
+## The CSP app (light and indicator telltales)
+
+AC's shared memory (the one SimHub, CrewChief and others use) says nothing about lights, high beams, indicators, hazards or wipers. Only CSP knows that. So simdash ships a tiny CSP app, **SimDash**, that reads your car's state and passes it to simdash.exe:
+
+- On start, simdash **copies it by itself** to `assettocorsa\apps\lua\SimDash` if it finds AC in Steam (or in `"carpetaAC"` in `simdash.json`). If it cannot find it, it leaves it in `app-csp\SimDash` next to the exe so you can copy it to `assettocorsa\apps\lua\` yourself.
+- **You do not need to open it**: it loads with AC. To check it, in game open CSP's app bar → *SimDash*: it shows "Sending to simdash" and which lights it sees.
+- If it is not in the bar, check that CSP Lua apps are enabled (Content Manager → Settings → Custom Shaders Patch → GUI).
+- Everything else works without it; only the light/indicator/wiper telltales stay off, and the phone's Settings (⚙) says so.
+
+## The screens
+
+Switch screens by **swiping** sideways or tapping the **tabs** at the top (01 Drive, 02 Buttons, 03 Music, 04 Mirror). The cog opens Settings and the bars icon opens the theme picker.
+
+### Drive
+
+- **Shift lights** at the top: green, amber and red as the revs rise; all **flashing blue = shift now**. The gear turns blue at the same time (and red if you are on the limiter). The shift point is set in `simdash.json` → `"lucesCambio"` (`"inicio"` and `"cambio"`, as a fraction of max RPM). Max RPM comes from the car's real limiter (via the CSP app) or, failing that, from AC.
+- **Centre gauge**: RPM, **gear** and **speed**. On the sides, **brake** (left) and **throttle** (right) bars.
+- **Tyres**: core temperature (colour: blue cold, green in the window, amber/red over) and **pressure** (tap the panel to switch between psi and bar). Below, a **G-meter**.
+- **Delta** to your best lap, current lap time, last, best and lap count. Classic AC does not provide a delta: simdash computes it against your best lap at the same point of the track, so it appears after **one full lap from the line** (the out lap does not count). No Hesi has no laps, so there you will see "—"; fuel is what matters there.
+- **Fuel**: litres, tank bar, **consumption in L/100 km and range in km** (the number that matters on the highway) and, if you are lapping, litres per lap and laps left.
+- **Telltales** at the bottom: indicators (blinking in time with the car), low beams, high beams, fog/extra A, hazards, wipers (with their speed), pit limiter, TC and ABS (grey = on and waiting, amber = working now; the number is the level).
+
+### Buttons
+
+Big buttons with haptic feedback. They light up with the car's real state (lights, high beams, indicators, hazards, wipers, limiter…). The ones marked "hold" (horn, flash, look back) stay pressed while your finger is on them. If you start a swipe on a button, it changes screen without pressing it.
+
+At the top of the button screen you still see gear and speed.
+
+### Music
+
+Whatever is playing on the PC: **Spotify**, YouTube or Spotify web in Chrome/Edge, the Windows media player, Apple Music, Deezer… Any app that shows up in Windows' media controls (the panel that appears when you change the volume, or in the taskbar). simdash reads it with the same Windows API (`GlobalSystemMediaTransportControlsSessionManager`).
+
+- **Cover art** (also as a blurred background), title, artist, album and which app it comes from.
+- **Progress bar** with the time.
+- Big **previous, play/pause, next**.
+- **Volume −, mute, volume +**: the Windows master volume (media keys), so you never have to leave the game.
+
+If several things are playing, the one Windows considers "current" wins (the last one that started). If no app is registered, play/next/previous are sent as plain media keys.
+
+### Mirror
+
+A **live area of the PC screen on the phone**, meant for AC's virtual mirror (F11, top centre), though it works for anything on screen: CSP's real mirrors in the cockpit view, the car's display, another app…
+
+1. In game, turn on the **virtual mirror** (F11 or the "Virtual mirror" button on the button screen).
+2. On the phone, go to the **Mirror** screen (the last one) and tap **Adjust area**: you will see the whole PC screen.
+3. **Drag your finger** over the mirror to mark it and tap **Save area**. It is saved in `simdash.json` → `"retrovisor"` → `"zona"` (as fractions of the screen, so it does not depend on the resolution).
+
+How it works: simdash captures the screen with **Windows Graphics Capture** (the Windows API OBS uses), the GPU crops just the area, it is encoded as **JPEG** and sent to the phone over its own WebSocket, always the latest frame (if the Wi-Fi stalls, frames are dropped instead of building up lag). **It only captures while the Mirror screen is open** on the phone; the rest of the time it costs nothing.
+
+Options in `simdash.json` → `"retrovisor"`: `"fps"` (30), JPEG `"calidad"` (70), `"anchoMax"` (960 px; wider areas are scaled down) and `"monitor"` (-1 = the monitor AC is on; 0, 1… to pick another).
+
+Good to know:
+
+- Needs **Windows 10 2004** or later. On **Windows 10**, Windows draws a **yellow border** around the screen while capturing (Windows enforces it); on **Windows 11** simdash asks for it to be removed.
+- If the image is **black**, run AC in **borderless window** instead of exclusive full screen (the console warns you).
+- **Latency**: not measured yet without Windows. Given how it works (capture + a few ms of JPEG + Wi-Fi) it should be around 50–150 ms; 5 GHz Wi-Fi helps. If it stutters, lower `"fps"` to 20 or `"anchoMax"` to 640.
+- **WebRTC** was ruled out: with a small area almost all the latency is the Wi-Fi, and WebRTC would need a video encoder and a negotiation that make the exe much more complex for little gain. If JPEG falls short, it is the next step.
+
+### Parking camera (research, not implemented)
+
+- AC and CSP **do not expose any camera image** to external programs. The virtual mirror (F11) is in practice already a rear camera, and that is what the Mirror screen uses.
+- **CSP can build one**: from Lua, `ac.GeometryShot` renders the scene from any camera (position, direction, field of view) to a texture (that is how some CSP cars with a screen do their reversing camera), and `:accessData()` brings the pixels to the CPU. A CSP app could place a camera on the rear bumper and pass the image to simdash through shared memory, as it already does for the lights.
+- **The cost**: an extra render of the whole scene every frame (an FPS drop you notice in No Hesi traffic), copying the image from GPU to CPU in Lua, and it is unclear whether servers allow it online. That is why it is not done. An option that already works: if your car has a CSP screen with a rear camera visible in the cockpit view, point the mirror area at it.
+
+### Settings (⚙)
+
+**Language** (English, Español, Deutsch, Français), pressure in bar or psi, vibration, keep screen on, the theme (and a button to change it), CSP app status and how to install the web page as an app.
+
+![Settings in Spanish](docs/capturas/idiomas/es-ajustes.png)
+
+### Languages
+
+The phone app speaks **English, Español, Deutsch and Français**. On first run it uses the phone's language if it is one of those four, otherwise English. Change it in *Settings → Language*; the choice is saved on that phone. The texts live in [src/SimDash/web/lang](src/SimDash/web/lang) (`en.json`, `es.json`, `de.json`, `fr.json`, all with the same keys); any text missing in a language falls back to English. The PC console is still in Spanish.
 
 | Español (settings) | Deutsch (drive) | Français (buttons) |
 |---|---|---|
 | ![ES](docs/capturas/idiomas/es-ajustes.png) | ![DE](docs/capturas/idiomas/de-conduccion.png) | ![FR](docs/capturas/idiomas/fr-botonera.png) |
 
-**Button names:** the names of the built-in actions in `simdash.json` (`"nombre"`) are translated on the phone by their id, as long as you have not changed them. A name you have edited is shown exactly as you wrote it, in every language. The keys and fields of `simdash.json` do not change.
+Button names come from `simdash.json` (each action's `"nombre"`). If it is the default one, the phone translates it by the action id (`luces`, `warning`…): simdash sends `"builtin": true` when the name has not been changed. If you changed it, it is shown exactly as you wrote it, in every language. PC messages (no music, key not assigned…) and the theme's "why" carry a code the phone translates; the Spanish text is still sent alongside for anyone reading it by hand. The keys and fields of `simdash.json` do not change.
 
-**Themes:** the dash dresses itself for your car (car theme > brand theme > default), with brand colours, a dial or bar tach, the brand's type feel and its shift-light behaviour. Badges are plain text; there are no logos. See [Temas por coche y por marca](#temas-por-coche-y-por-marca) below. The theme JSON format is unchanged; the new fields (`reloj`, `luces.parpadeoMs`, `luces.porZonas`) are optional.
+## Car and brand themes
 
-**Development:** `dotnet run --project src/SimDash -f net10.0 -- --demo --dev` runs with demo telemetry. With `--dev` the web files are served from the repository and the phone reloads by itself when you save one (CSS is swapped without reloading). See [Para desarrollar](#para-desarrollar-sin-windows).
-
----
-
-## Español
-
-Dashboard y botonera de **Assetto Corsa** en el móvil. Un programa en el PC (`simdash.exe`) lee la telemetría de AC, sirve una web en tu red de casa, pulsa teclas cuando tocas los botones del móvil y te deja manejar la música del PC.
-
-| Conducción | Botonera |
-|---|---|
-| ![Conducción](docs/capturas/1-conduccion.png) | ![Botonera](docs/capturas/2-botonera.png) |
-| **Testigos encendidos** (warning, limpias, ABS actuando) | **Música** |
-| ![Testigos](docs/capturas/3-testigos.png) | ![Música](docs/capturas/4-musica.png) |
-| **Retrovisor** (demo) | **Ajustar la zona del retrovisor** |
-| ![Retrovisor](docs/capturas/5-retrovisor.png) | ![Ajustar zona](docs/capturas/6-ajustar-zona.png) |
-
-Hecho para **AC clásico + Content Manager + Custom Shaders Patch (CSP)**, pensando en servidores **No Hesi** (tráfico, autopista, coches de calle con luces, intermitentes y limpias). Funciona igual en cualquier sesión, online u offline.
-
----
-
-## Qué necesitas
-
-- PC con **Windows 10/11** y Assetto Corsa con Content Manager y CSP.
-- Móvil **Android con Chrome**, conectado a la **misma Wi-Fi/red** que el PC.
-- Nada más: `simdash.exe` lleva todo dentro (no hay que instalar .NET).
-
-## Puesta en marcha
-
-1. **Descarga** `simdash.exe` (de la carpeta compartida `simdash`) y déjalo en una carpeta tuya, por ejemplo `C:\simdash\`. A su lado creará `simdash.json` (teclas y opciones) y `simdash-datos\` (su certificado HTTPS).
-2. **Ábrelo** con doble clic. Como el exe no está firmado, Windows SmartScreen puede decir «Windows protegió su PC»: *Más información → Ejecutar de todas formas*.
-3. **Firewall**: la primera vez, Windows pregunta si deja a simdash usar la red. Marca **solo «Redes privadas»** y acepta.
-   - Si no te lo preguntó o el móvil no conecta, abre una consola en la carpeta y ejecuta `simdash --firewall`. Pide permiso de administrador y crea **una** regla: *entrada, TCP, puertos 8080 y 8443, solo perfil privado, solo para este simdash.exe*. No abre nada en redes públicas ni para otros programas. Para quitarla: `netsh advfirewall firewall delete rule name="simdash"`.
-   - La red del PC tiene que estar como **privada**: *Configuración → Red e Internet → (tu Wi-Fi o Ethernet) → Propiedades → Tipo de perfil de red: Privada*.
-4. **Escanea el QR** que sale en la consola con la cámara del móvil (o escribe la dirección `http://192.168.x.x:8080/`). En el PC tienes el QR en grande en `http://localhost:8080/qr`.
-5. **Ponlo en horizontal** y toca la pantalla una vez: se pone a pantalla completa y deja de apagarse.
-6. **Añádelo a la pantalla de inicio**: menú ⋮ de Chrome → *Añadir a pantalla de inicio*. Mira [Instalarla como app](#instalarla-como-app-de-verdad) para que se abra sin barra del navegador.
-7. **Arranca una sesión** en Content Manager. El móvil se enciende solo.
-
-La consola de simdash va contando lo que pasa: AC conectado, coche y pista, móviles conectados, app de CSP detectada…
-
-> **Importante:** las teclas van a la **ventana activa**. AC tiene que estar en primer plano (que es lo normal mientras conduces). Si haces clic en la consola de simdash o en otra ventana, los botones pulsarán allí.
-
-## La app de CSP (testigos de luces e intermitentes)
-
-La memoria compartida de AC (la que usan SimHub, CrewChief…) no dice nada de luces, largas, intermitentes, warning ni limpias. Eso solo lo sabe CSP. Por eso simdash trae una mini‑app de CSP, **SimDash**, que lee el estado de tu coche y se lo pasa a simdash.exe:
-
-- Al arrancar, simdash la **copia sola** a `assettocorsa\apps\lua\SimDash` si encuentra AC en Steam (o en `"carpetaAC"` de `simdash.json`). Si no lo encuentra, la deja en `app-csp\SimDash` junto al exe para que la copies tú a `assettocorsa\apps\lua\`.
-- **No hace falta abrirla**: se carga sola con AC. Si quieres comprobarla, en el juego, barra de apps de CSP → *SimDash*: enseña «Enviando a simdash» y qué luces ve.
-- Si no la ves en la barra, revisa que las apps Lua de CSP estén activas (Content Manager → Ajustes → Custom Shaders Patch → GUI).
-- Sin ella todo lo demás funciona; solo se quedan apagados los testigos de luces/intermitentes/limpias, y en Ajustes (⚙) del móvil lo pone.
-
-## Las pantallas
-
-Se cambia de pantalla **deslizando** a los lados o tocando las **pestañas** de arriba (01 Conducción, 02 Botonera, 03 Música, 04 Retrovisor).
-
-### Conducción
-
-- **Luces de cambio** arriba: verdes, ámbar y rojas según suben las RPM; todas en **azul parpadeando = cambia ya**. La marcha se pone azul a la vez (y roja si estás en el corte). El punto de cambio se ajusta en `simdash.json` → `"lucesCambio"` (`"inicio"` y `"cambio"`, en fracción de las RPM máximas). Las RPM máximas salen del limitador real del coche (vía la app de CSP) o, si no, de AC.
-- **Reloj central**: RPM, **marcha** y **velocidad**. A los lados, barras de **freno** (izquierda) y **gas** (derecha).
-- **Neumáticos**: temperatura del núcleo (color: azul frío, verde en temperatura, ámbar/rojo pasados) y **presión** (toca el panel para cambiar entre psi y bar). Debajo, un **G‑metro**.
-- **Delta** contra tu mejor vuelta, tiempo de la vuelta actual, última, mejor y número de vueltas. AC clásico no da el delta: lo calcula simdash comparando con tu mejor vuelta en el mismo punto del circuito, así que aparece tras completar **una vuelta entera desde la línea** (la de salida de boxes no cuenta). En No Hesi no hay vueltas, así que ahí verás «—»; lo útil es el combustible.
-- **Combustible**: litros, barra del depósito, **consumo en L/100 km y autonomía en km** (la cifra que importa en autopista) y, si das vueltas, litros por vuelta y vueltas que te quedan.
-- **Testigos** abajo: intermitentes (parpadean al ritmo del coche), cortas, largas, antinieblas/extra A, warning, limpias (con su velocidad), limitador de boxes, TC y ABS (gris = activo esperando, ámbar = actuando ahora; el número es el nivel).
-
-### Botonera
-
-Botones grandes con vibración al pulsar. Se iluminan con el estado real del coche (luces, largas, intermitentes, warning, limpias, limitador…). Los que pone «mantén» (claxon, ráfagas, mirar atrás) funcionan mientras tienes el dedo encima. Si deslizas empezando encima de un botón, cambia de pantalla sin pulsarlo.
-
-Arriba, mientras estás en la botonera, sigues viendo marcha y velocidad.
-
-### Música
-
-Lo que suena en el PC, sea lo que sea: **Spotify**, YouTube o Spotify web en Chrome/Edge, el reproductor de Windows, Apple Music, Deezer… Cualquier app que salga en el control multimedia de Windows (el que aparece al subir el volumen o en la barra de tareas). simdash lo lee con la misma API de Windows (`GlobalSystemMediaTransportControlsSessionManager`).
-
-- **Carátula** (también de fondo, difuminada), título, artista, disco y de qué app viene.
-- **Barra de progreso** con el tiempo.
-- **Anterior, play/pausa, siguiente** en grande.
-- **Volumen −, silenciar, volumen +**: el volumen general de Windows (teclas multimedia), así que no hace falta salir del juego.
-
-Si suenan varias cosas a la vez, manda la que Windows considera «actual» (la última que empezó a sonar). Si no hay ninguna app registrada, play/siguiente/anterior se mandan como teclas multimedia normales.
-
-### Retrovisor
-
-Una **zona de la pantalla del PC en directo en el móvil**, pensada para el retrovisor virtual de AC (F11, arriba en el centro) aunque vale para cualquier cosa que se vea en pantalla: los retrovisores reales de CSP en la vista de cabina, la pantalla del coche, otra app…
-
-1. En el juego, enciende el **retrovisor virtual** (F11 o el botón «Retrovisor virtual» de la botonera).
-2. En el móvil, ve a la pantalla **Retrovisor** (la última) y toca **Ajustar zona**: verás la pantalla entera del PC.
-3. **Arrastra el dedo** sobre el retrovisor para marcarlo y toca **Guardar zona**. Se guarda en `simdash.json` → `"retrovisor"` → `"zona"` (en fracciones de pantalla, así que no depende de la resolución).
-
-Cómo funciona: simdash captura la pantalla con **Windows Graphics Capture** (la API de Windows que usa OBS), la tarjeta gráfica recorta solo la zona, se pasa a **JPEG** y va al móvil por su propio WebSocket, siempre la imagen más reciente (si la Wi-Fi se atasca se saltan imágenes en lugar de acumular retraso). **Solo captura mientras tienes abierta la pantalla Retrovisor** en el móvil; el resto del tiempo no gasta nada.
-
-Opciones en `simdash.json` → `"retrovisor"`: `"fps"` (30), `"calidad"` JPEG (70), `"anchoMax"` (960 px; si la zona es más ancha se reduce) y `"monitor"` (-1 = el monitor donde está AC; 0, 1… para elegir otro).
-
-Cosas a saber:
-
-- Necesita **Windows 10 2004** o posterior. En **Windows 10**, mientras se captura Windows dibuja un **borde amarillo** alrededor de la pantalla (lo impone Windows); en **Windows 11** simdash pide quitarlo.
-- Si la imagen sale **negra**, pon AC en **ventana sin bordes** en vez de pantalla completa exclusiva (la consola avisa).
-- **Retraso**: no lo he podido medir sin Windows. Por cómo funciona (captura + JPEG de unos pocos ms + Wi-Fi) debería quedar en torno a 50–150 ms; con la Wi-Fi de 5 GHz, mejor. Si va a tirones, baja `"fps"` a 20 o `"anchoMax"` a 640.
-- Se descartó **WebRTC**: con una zona pequeña casi todo el retraso es la Wi-Fi, y WebRTC exigiría un codificador de vídeo y una negociación que complican mucho el exe para poca mejora. Si el JPEG se queda corto, es el siguiente paso.
-
-### Cámara de parking (investigación, no implementada)
-
-- AC y CSP **no publican la imagen de ninguna cámara** para programas externos. El retrovisor virtual (F11) ya es, en la práctica, una cámara trasera, y es lo que usa la pantalla Retrovisor.
-- **CSP sí permite fabricar una**: desde Lua, `ac.GeometryShot` dibuja la escena desde una cámara cualquiera (posición, dirección, campo de visión) a una textura (así hacen algunos coches con pantalla de CSP su cámara de marcha atrás), y `:accessData()` trae los píxeles a la CPU. Una app de CSP podría colocar una cámara en el paragolpes trasero y pasar la imagen a simdash por memoria compartida, como ya hace con las luces.
-- **El precio**: un render extra de toda la escena en cada fotograma (bajada de FPS, que en No Hesi con tráfico se nota), copiar la imagen de la GPU a la CPU desde Lua, y no sé si los servidores lo permiten online. Por eso no está hecho. Alternativa ya posible: si tu coche tiene pantalla con cámara trasera de CSP visible en la vista de cabina, apunta ahí la zona del retrovisor.
-
-### Ajustes (⚙)
-
-**Idioma** (English, Español, Deutsch, Français), presión en bar o psi, vibración, pantalla siempre encendida, el tema (y botón para cambiarlo), estado de la app de CSP y cómo instalar la web como app.
-
-![Ajustes en español](docs/capturas/idiomas/es-ajustes.png)
-
-### Idiomas
-
-La web del móvil está en **inglés, español, alemán y francés**. La primera vez usa el idioma del móvil si es uno de esos cuatro y, si no, inglés. Se cambia en *Ajustes → Idioma* y se queda guardado en ese móvil. Los textos están en [src/SimDash/web/lang](src/SimDash/web/lang) (`en.json`, `es.json`, `de.json`, `fr.json`, todos con las mismas claves); si a un idioma le falta un texto sale el inglés. La consola del PC sigue en español.
-
-Los nombres de los botones salen de `simdash.json` (`"nombre"` de cada acción). Si es el de fábrica, el móvil lo traduce por el id de la acción (`luces`, `warning`…): simdash manda `"builtin": true` cuando el nombre no se ha tocado. Si lo has cambiado, se ve tal cual lo escribiste en todos los idiomas. Los avisos del PC (sin música, tecla sin asignar…) y el «por qué» del tema llevan un código que el móvil traduce; el texto en español sigue yendo al lado para quien lo lea a mano.
-
-## Temas por coche y por marca
-
-El dash se viste según el coche que llevas: colores de la marca, esfera o barra de revoluciones como en su cuadro, tipografía de los números, color, forma y parpadeo de las luces de cambio… Se cambia **solo y en vivo** al cambiar de coche, sin recargar nada.
+The dash dresses itself for the car you drive: brand colours, a dial or bar tach like its real cluster, the number font, and the colour, shape and flashing of the shift lights. It switches **by itself, live,** when you change car, with no reload.
 
 | Civic Type R | BMW M | Audi RS |
 |---|---|---|
 | ![Civic Type R](docs/capturas/temas/1-civic-type-r.png) | ![BMW M](docs/capturas/temas/2-bmw-m.png) | ![Audi RS](docs/capturas/temas/3-audi-rs.png) |
-| **Lancer Evolution** | **Supra MKIV** | **Por defecto** |
-| ![Lancer Evo](docs/capturas/temas/4-lancer-evo.png) | ![Supra MKIV](docs/capturas/temas/5-supra-mkiv.png) | ![Defecto](docs/capturas/temas/6-defecto.png) |
+| **Lancer Evolution** | **Supra MKIV** | **Default** |
+| ![Lancer Evo](docs/capturas/temas/4-lancer-evo.png) | ![Supra MKIV](docs/capturas/temas/5-supra-mkiv.png) | ![Default](docs/capturas/temas/6-defecto.png) |
 
-El resto de marcas están en [docs/capturas/temas/marcas](docs/capturas/temas/marcas).
+The other brands are in [docs/capturas/temas/marcas](docs/capturas/temas/marcas).
 
-### Cómo se elige
+### How it is chosen
 
-De más a menos importante:
+From most to least important:
 
-1. **Elegido a mano** en el móvil: dura hasta que cambias de coche.
-2. **Fijado para este coche** desde el móvil (se guarda en el PC, ver abajo).
-3. **Tema del coche**: Civic Type R, BMW M, Audi RS, Lancer Evolution, Supra MKIV.
-4. **Tema de la marca**.
-5. **Por defecto** (el de siempre, cian y azul).
+1. **Picked by hand** on the phone: lasts until you change car.
+2. **Pinned to this car** from the phone (saved on the PC, see below).
+3. **Car theme**: Civic Type R, BMW M, Audi RS, Lancer Evolution, Supra MKIV.
+4. **Brand theme**.
+5. **Default** (the original cyan and blue).
 
-La **marca** sale de:
+The **brand** comes from:
 
-- El `"brand"` (y el `"name"`) de `content\cars\<coche>\ui\ui_car.json`, que simdash lee en el PC del juego. La carpeta de AC la busca en `"carpetaAC"` de `simdash.json`, en Steam o, si AC está abierto, donde esté su `acs.exe`. Muchos `ui_car.json` de mods no son JSON válido (saltos de línea en la descripción, comas de más): da igual, se sacan la marca y el nombre igualmente. Si el `ui_car.json` dice un preparador (Pandem, Rocket Bunny…) que no es una marca con tema, se mira el id.
-- Si no, del **id del coche**, también si es un mod sin la marca en el nombre: cada alias de marca que aparece en el id suma 3 y cada modelo que la delata suma 2 (`supra`, `ae86`, `chaser`, `e46`, `m3`, `evo9`, `lancer`, `r34`, `s15`, `rx7`, `22b`, `911`, `huracan`…). Así `srp_supra_jza80_rz` es un Supra MKIV, `wdts_lancer_evo9_mr` un Evo y `ks_mercedes_190_evo2` un Mercedes aunque lleve «evo». Los modelos de cada marca están en su tema (`"modelos"`).
+- The `"brand"` (and `"name"`) in `content\cars\<car>\ui\ui_car.json`, which simdash reads on the gaming PC. It looks for the AC folder in `"carpetaAC"` in `simdash.json`, in Steam or, if AC is running, wherever its `acs.exe` is. Many mod `ui_car.json` files are not valid JSON (line breaks in the description, extra commas): no problem, the brand and name are extracted anyway. If `ui_car.json` names a tuner (Pandem, Rocket Bunny…) that is not a brand with a theme, the id is used.
+- Otherwise, from the **car id**, even for mods without the brand in the name: each brand alias found in the id scores 3 and each model that gives it away scores 2 (`supra`, `ae86`, `chaser`, `e46`, `m3`, `evo9`, `lancer`, `r34`, `s15`, `rx7`, `22b`, `911`, `huracan`…). So `srp_supra_jza80_rz` is a Supra MKIV, `wdts_lancer_evo9_mr` an Evo and `ks_mercedes_190_evo2` a Mercedes even though it says "evo". Each brand's models are listed in its theme (`"modelos"`).
 
-El nombre que sale arriba en el móvil es el de `ui_car.json` si lo hay.
+The name shown at the top of the phone is the one from `ui_car.json` if there is one.
 
-### Desde el móvil
+### From the phone
 
-Toca el botón de **tema** (las barritas) de la barra de arriba (o *Ajustes → Tema → Cambiar*):
+Tap the **theme** button (the bars) in the top bar (or *Settings → Theme → Change*):
 
-![Selector de temas](docs/capturas/temas/7-selector.png)
+![Theme picker](docs/capturas/temas/7-selector.png)
 
-- Arriba: qué tema hay y **por qué** («Por coche: Supra MKIV, marca Toyota según ui_car.json», «Por marca…», «Por defecto: no reconozco la marca de…»), y de dónde salen las RPM de las luces de cambio.
-- Toca cualquier tema para **ponerlo a mano** (hasta que cambies de coche). **Volver al automático** lo deshace.
-- **Fijar … para este coche**: se guarda en `simdash.json` y se usa siempre con ese coche:
+- At the top: which theme is active and **why** ("By car: Supra MKIV, brand Toyota from ui_car.json", "By brand…", "Default: brand not recognised for…"), and where the shift-light RPM comes from.
+- Tap any theme to **set it by hand** (until you change car). **Back to automatic** undoes it.
+- **Pin … to this car**: saved in `simdash.json` and always used with that car:
 
   ```json
   "temas": { "porCoche": { "ks_toyota_supra_mkiv": "ferrari" } }
   ```
 
-  **Quitar el fijado** lo borra. También se puede editar a mano (con simdash cerrado).
+  **Unpin** removes it. You can also edit it by hand (with simdash closed).
 
-### Luces de cambio por coche
+### Shift lights per car
 
-Las RPM máximas son las del coche: el **limitador real** que lee la app de CSP; si no está, el **maxRpm** que da AC en su memoria compartida; y solo si AC no da nada, lo máximo visto. simdash no se inventa ninguna cifra; en el selector de temas pone cuál se está usando. El tema decide colores, forma (pastilla, punto, hexágono, segmento, barra) y si se encienden de izquierda a derecha o desde los lados hacia el centro. Dónde empiezan y dónde avisan de cambiar sigue en `"lucesCambio"` de `simdash.json` (en fracción de esas RPM máximas).
+Max RPM is the car's own: the **real limiter** read by the CSP app; if that is missing, the **maxRpm** AC gives in its shared memory; and only if AC gives nothing, the highest seen. simdash never makes up a number; the theme picker shows which one is in use. The theme decides colours, shape (pill, dot, hexagon, segment, bar) and whether they light from left to right or from the sides towards the centre. Where they start and where they tell you to shift is still `"lucesCambio"` in `simdash.json` (as a fraction of that max RPM).
 
-### Temas incluidos
+### Included themes
 
-| Tema | Tipo | Reloj | Estilo |
+| Theme | Type | Tach | Style |
 |---|---|---|---|
-| simdash | por defecto | barra | Dash de carreras: grafito, líneas finas, cortes en ángulo y naranja de seguridad; barra de revoluciones en cuña y luces verde-amarillo-rojo con destello azul. |
-| Honda | marca | barra | Cuadro digital del S2000: barra de segmentos ámbar, números de pantalla LCD, rojo Honda. |
-| **Civic Type R** | coche (Honda) | barra | Modo +R: blanco Championship sobre negro, rojo Type R, LEDs verde-amarillo-rojo arriba y destello rojo. Civic con «type r», «ctr», EK9, EP3, FD2, FN2, FK2, FK8, FL5. |
-| BMW | marca | esfera | Cuadro clásico de noche: iluminación naranja, agujas blancas, esferas negras. |
-| **BMW M** | coche (BMW) | barra | Modo M: las tres franjas M (azul claro, azul oscuro, rojo), cursiva, luces M tricolor con destello rojo. M1–M8, 1M, CS, CSL. |
-| Audi | marca | esfera | Virtual cockpit: grafito, blanco, rojo Audi en los detalles, tipografía ancha. |
-| **Audi RS** | coche (Audi) | barra | Pantalla RS: gris Nardo, panal, barra de cambio verde-amarillo-rojo que parpadea. RS2–RS7, RS Q8, TT RS, R8. |
-| Mitsubishi | marca | esfera | Ralliart: negro, plata y rojo, tipografía de rally. |
-| **Lancer Evolution** | coche (Mitsubishi) | esfera | Rally: tajo rojo Ralliart, amarillo de faros auxiliares, franja de pegatinas. Lancer, Evo IV–X, TME. |
-| Toyota | marca | barra | Toyota GR: negro, blanco y rojo GR, barra de rally del GR Yaris (distintivo «GR»). |
-| **Supra MKIV** | coche (Toyota) | esfera | JDM de los 90 de noche: esfera analógica con luz naranja, líneas de pantalla antigua. Supra con MKIV/MK4/A80/JZA80/RZ/2JZ. |
-| Nissan | marca | esfera | Nismo: negro, blanco y rojo, pantalla de datos estilo GT-R, luces que se cierran hacia el centro. |
-| Mazda | marca | esfera | Cuentavueltas central limpio, gris máquina y rojo Soul Red Crystal. |
-| Subaru | marca | esfera | WRX STI: azul WR, dorado, rojo cereza STI, luces de segmentos. |
-| Porsche | marca | esfera | Cuentavueltas central blanco sobre negro, rojo Guards; luces a los dos lados que suben en amarillo y parpadean en azul (pantalla Track del GT3). |
-| Ferrari | marca | esfera | Amarillo Modena sobre rojo Corsa, luces verde-rojo-azul de volante de F1. |
-| Mercedes-AMG | marca | barra | Supersport: plata y negro, verde petróleo, luces que se cierran hacia el centro. |
-| Ford | marca | barra | Ford Performance: azul con dos franjas blancas, barra del modo Track del Mustang. |
-| Lamborghini | marca | barra | Modo Corsa: giallo sobre negro, cortes muy marcados, luces hexagonales que avisan en verde. |
+| simdash | default | bar | Race dash: graphite, thin lines, angled cuts and safety orange; wedge rev bar and green-yellow-red lights with a blue flash. |
+| Honda | brand | bar | S2000 digital cluster: amber segment bar, LCD numbers, Honda red. |
+| **Civic Type R** | car (Honda) | bar | +R mode: Championship white on black, Type R red, green-yellow-red LEDs on top and a red flash. Civics with "type r", "ctr", EK9, EP3, FD2, FN2, FK2, FK8, FL5. |
+| BMW | brand | dial | Classic night cluster: orange lighting, white needles, black dials. |
+| **BMW M** | car (BMW) | bar | M mode: the three M stripes (light blue, dark blue, red), italics, tricolour M lights with a red flash. M1–M8, 1M, CS, CSL. |
+| Audi | brand | dial | Virtual cockpit: graphite, white, Audi red accents, wide type. |
+| **Audi RS** | car (Audi) | bar | RS display: Nardo grey, honeycomb, flashing green-yellow-red shift bar. RS2–RS7, RS Q8, TT RS, R8. |
+| Mitsubishi | brand | dial | Ralliart: black, silver and red, rally type. |
+| **Lancer Evolution** | car (Mitsubishi) | dial | Rally: Ralliart red slash, auxiliary-lamp yellow, sticker stripe. Lancer, Evo IV–X, TME. |
+| Toyota | brand | bar | Toyota GR: black, white and GR red, GR Yaris rally bar ("GR" badge). |
+| **Supra MKIV** | car (Toyota) | dial | 90s JDM at night: analogue dial with orange light, old-screen scanlines. Supras with MKIV/MK4/A80/JZA80/RZ/2JZ. |
+| Nissan | brand | dial | Nismo: black, white and red, GT-R style data screen, lights closing in towards the centre. |
+| Mazda | brand | dial | Clean central tach, machine grey and Soul Red Crystal. |
+| Subaru | brand | dial | WRX STI: WR blue, gold, STI cherry red, segment lights. |
+| Porsche | brand | dial | White-on-black central tach, Guards red; lights on both sides rising in yellow and flashing blue (GT3 Track screen). |
+| Ferrari | brand | dial | Modena yellow on Rosso Corsa, green-red-blue F1 steering-wheel lights. |
+| Mercedes-AMG | brand | bar | Supersport: silver and black, petrol green, lights closing in towards the centre. |
+| Ford | brand | bar | Ford Performance: blue with two white stripes, Mustang Track mode bar. |
+| Lamborghini | brand | bar | Corsa mode: giallo on black, very sharp cuts, hexagonal lights that warn in green. |
 
-Ningún tema usa logos: como mucho el nombre en texto (el distintivo de arriba: «TYPE R», «M», «RS», «EVO», «SUPRA»…). Las tipografías son libres (SIL OFL) y van dentro del exe.
+No theme uses logos: at most the name as text (the badge at the top: "TYPE R", "M", "RS", "EVO", "SUPRA"…). The fonts are free (SIL OFL) and bundled in the exe. The theme JSON format is unchanged; the newer fields (`reloj`, `luces.parpadeoMs`, `luces.porZonas`) are optional.
 
-### Añadir o cambiar un tema
+### Adding or changing a theme
 
-Cada tema es un fichero JSON. Para uno tuyo **no hace falta recompilar**: crea la carpeta `simdash-temas` junto a `simdash.exe` y deja ahí el `.json`; con el mismo `"id"` que uno incluido, lo sustituye. Lo más fácil es copiar uno de [src/SimDash/temas](src/SimDash/temas) y cambiarlo. Al arrancar, la consola avisa si alguno está mal y por qué.
+Each theme is a JSON file. Your own needs **no rebuild**: create a `simdash-temas` folder next to `simdash.exe` and drop the `.json` there; with the same `"id"` as a built-in one, it replaces it. The easiest way is to copy one from [src/SimDash/temas](src/SimDash/temas) and edit it. On start, the console tells you if any is broken and why.
 
 ```json
 {
@@ -231,7 +205,7 @@ Cada tema es un fichero JSON. Para uno tuyo **no hace falta recompilar**: crea l
   "nombre": "Skyline GT-R R34",
   "tipo": "coche",
   "marca": "nissan",
-  "descripcion": "Lo que se ve en el selector.",
+  "descripcion": "Shown in the theme picker.",
   "insignia": "GT-R",
   "coincide": [["skyline", "bnr34"], ["r34", "bnr34"]],
   "luces": { "zonas": [{ "color": "#7fb2ff", "n": 8 }, { "color": "#c3002f", "n": 4 }], "cambio": "#ffffff", "forma": "punto", "orden": "izquierda" },
@@ -239,185 +213,185 @@ Cada tema es un fichero JSON. Para uno tuyo **no hace falta recompilar**: crea l
 }
 ```
 
-- `"tipo"`: `"marca"`, `"coche"` o `"defecto"` (solo el incluido).
-- **Marca**: `"marca"` (un id corto: `"nissan"`), `"alias"` (cómo aparece la marca en ids, en el `brand` de ui_car.json o en el nombre) y `"modelos"` (palabras que delatan la marca aunque no aparezca). Un `*` al final = «empieza por» (`"honda*"` vale para `hondafk8`); varias palabras = seguidas (`"type r"` vale para `type_r` y `Type R`).
-- **Coche**: `"marca"` (la suya) y `"coincide"`: grupos de palabras que se buscan en el id y en el nombre de ui_car.json; se tienen que cumplir **todos los grupos**, y en cada grupo vale **cualquiera**. El ejemplo: «skyline o bnr34» **y** «r34 o bnr34».
-- `"luces"`: `"zonas"` de color de fuera a dentro (como mucho 30 luces), `"cambio"` (el color al parpadear «¡cambia!»), `"forma"` (`pastilla`, `punto`, `hexagono`, `segmento`, `barra`) y `"orden"` (`izquierda` o `centro`; con `centro` las zonas son media tira y se reflejan). Opcionales: `"parpadeoMs"` (cada cuánto parpadean al cambiar, de 0 a 1000; 0 = fijas sin parpadear; por defecto 70) y `"porZonas"` (`true` = cada zona se enciende entera de golpe, como las luces de algunos volantes).
-- `"reloj"` (opcional): `"esfera"` (cuentavueltas redondo) o `"barra"` (barra de revoluciones en cuña con la marcha grande al lado). Sin él, esfera. Los temas antiguos sin estos campos se siguen leyendo igual.
-- `"variables"`: variables CSS de la web; lo que no pongas se queda como en el tema por defecto. Las que hay (con su valor por defecto) están al principio de [src/SimDash/web/app.css](src/SimDash/web/app.css): fondo (`--app-bg`, `--bg`, `--stripe`, `--stripe-h`), paneles (`--panel`, `--panel-pattern`, `--panel-radius`, `--line`), esquinas cortadas (`--cut` el tamaño, `--cut-a` y `--cut-b` el color de la línea del corte de arriba a la izquierda y de abajo a la derecha), tipografía de la interfaz (`--ui`), color de «¡cambia!» (`--led-shift`), textos (`--text`, `--dim`), acentos (`--accent`, `--accent2`, `--hot`), reloj (`--rpm1..3`, `--arc-width`, `--arc-cap`, `--redline`, `--tick…`, `--gauge-face`), marcha (`--gear`, `--gear-glow`, `--gear-font`, `--gear-style`, `--gear-skew`), números (`--num`, `--num-weight`, `--num-scale`), luces apagadas (`--led-off`), botones (`--btn-…`) y distintivo (`--badge-…`). Tipografías incluidas: Sofia Sans Extra Condensed (la de los números por defecto), Barlow Condensed (la de la interfaz), Teko, JetBrains Mono, Orbitron, Rajdhani, Saira Condensed, Michroma, Chakra Petch, Titillium Web, Exo 2 (normal y cursiva), Oswald, Oxanium y Russo One.
+- `"tipo"`: `"marca"` (brand), `"coche"` (car) or `"defecto"` (default, built-in only).
+- **Brand**: `"marca"` (a short id: `"nissan"`), `"alias"` (how the brand appears in ids, in the `brand` of ui_car.json or in the name) and `"modelos"` (words that give the brand away even when it is not named). A trailing `*` means "starts with" (`"honda*"` matches `hondafk8`); several words must be consecutive (`"type r"` matches `type_r` and `Type R`).
+- **Car**: `"marca"` (its brand) and `"coincide"`: groups of words searched in the id and in the ui_car.json name; **every group** must match, and within a group **any** word will do. The example: "skyline or bnr34" **and** "r34 or bnr34".
+- `"luces"`: colour `"zonas"` from outside in (30 lights at most), `"cambio"` (the "shift!" flash colour), `"forma"` (`pastilla` pill, `punto` dot, `hexagono` hexagon, `segmento` segment, `barra` bar) and `"orden"` (`izquierda` left-to-right or `centro`; with `centro` the zones are half a strip, mirrored). Optional: `"parpadeoMs"` (shift flash interval, 0 to 1000; 0 = steady, no flashing; default 70) and `"porZonas"` (`true` = each zone lights up all at once, like some steering-wheel lights).
+- `"reloj"` (optional): `"esfera"` (round tach dial) or `"barra"` (wedge rev bar with a big gear next to it). Without it, a dial. Older themes without these fields are read as before.
+- `"variables"`: CSS variables of the web page; anything you leave out stays as in the default theme. The available ones (with their defaults) are at the top of [src/SimDash/web/app.css](src/SimDash/web/app.css): background (`--app-bg`, `--bg`, `--stripe`, `--stripe-h`), panels (`--panel`, `--panel-pattern`, `--panel-radius`, `--line`), cut corners (`--cut` the size, `--cut-a` and `--cut-b` the line colour of the top-left and bottom-right cuts), UI font (`--ui`), "shift!" colour (`--led-shift`), text (`--text`, `--dim`), accents (`--accent`, `--accent2`, `--hot`), gauge (`--rpm1..3`, `--arc-width`, `--arc-cap`, `--redline`, `--tick…`, `--gauge-face`), gear (`--gear`, `--gear-glow`, `--gear-font`, `--gear-style`, `--gear-skew`), numbers (`--num`, `--num-weight`, `--num-scale`), unlit lights (`--led-off`), buttons (`--btn-…`) and badge (`--badge-…`). Bundled fonts: Sofia Sans Extra Condensed (the default number font), Barlow Condensed (the UI font), Teko, JetBrains Mono, Orbitron, Rajdhani, Saira Condensed, Michroma, Chakra Petch, Titillium Web, Exo 2 (regular and italic), Oswald, Oxanium and Russo One.
 
-Los colores de aviso (testigos, temperatura de neumáticos, delta) no cambian con el tema: verde es bien, ámbar atención y rojo peligro en todos.
+Warning colours (telltales, tyre temperature, delta) do not change with the theme: green is good, amber is caution and red is danger in all of them.
 
-## Las teclas: `simdash.json`
+## The keys: `simdash.json`
 
-Cada botón es una acción con una combinación de teclas. simdash las pulsa con `SendInput` usando **scancodes** (como un teclado de verdad: lo ven tanto DirectInput como el resto de Windows), respetando tu distribución de teclado.
+Each button is an action with a key combination. simdash presses them with `SendInput` using **scancodes** (like a real keyboard: both DirectInput and the rest of Windows see them), respecting your keyboard layout.
 
-Por defecto vienen las teclas **de fábrica de AC y de CSP**. Las acciones que no tienen tecla de fábrica usan **F13, F14, F15…**: son teclas que existen para Windows pero no en ningún teclado normal, así que nunca chocan con nada. Solo hay que asignarlas una vez en Content Manager (siguiente apartado).
+The defaults are the **stock AC and CSP keys**. Actions without a stock key use **F13, F14, F15…**: keys Windows knows about but no normal keyboard has, so they never clash with anything. You only need to bind them once in Content Manager (next section).
 
-| Botón | Acción (`id`) | Tecla | De dónde sale |
+| Button | Action (`id`) | Key | Source |
 |---|---|---|---|
-| Luces | `luces` | `L` | AC · Headlights |
-| Largas | `largas` | `Alt+L` | CSP · High/low beams |
-| Ráfagas (mantén) | `rafagas` | `F13` | AC · Flash headlights → **asignar en CM** |
-| Intermitente izquierdo | `intermitente_izq` | `Alt+Left` | CSP · Left turn signal |
-| Warning | `warning` | `Alt+Down` | CSP · Hazards |
-| Intermitente derecho | `intermitente_der` | `Alt+Right` | CSP · Right turn signal |
-| Claxon (mantén) | `claxon` | `H` | AC · Horn |
-| Limpias + / − / off | `limpias_mas`, `limpias_menos`, `limpias_off` | `Alt+NumPad2`, `Alt+NumPad1`, `Alt+NumPad0` | CSP · Wipers |
-| Limitador de boxes | `limitador` | `F14` | CSP · Pit limiter → **asignar en CM** |
-| Antinieblas (extra A) | `extra_a` | `Alt+NumPad7` | CSP · Extra option A (según el coche: antinieblas, luz extra…) |
-| Cámara | `camara` | `F1` | AC · Cambiar cámara |
-| Retrovisor virtual | `retrovisor` | `F11` | AC · Virtual mirror |
-| Mirar atrás (mantén) | `mirar_atras` | `F15` | AC · Glance back → **asignar en CM** |
+| Lights | `luces` | `L` | AC · Headlights |
+| High beams | `largas` | `Alt+L` | CSP · High/low beams |
+| Flash (hold) | `rafagas` | `F13` | AC · Flash headlights → **bind in CM** |
+| Left indicator | `intermitente_izq` | `Alt+Left` | CSP · Left turn signal |
+| Hazards | `warning` | `Alt+Down` | CSP · Hazards |
+| Right indicator | `intermitente_der` | `Alt+Right` | CSP · Right turn signal |
+| Horn (hold) | `claxon` | `H` | AC · Horn |
+| Wipers + / − / off | `limpias_mas`, `limpias_menos`, `limpias_off` | `Alt+NumPad2`, `Alt+NumPad1`, `Alt+NumPad0` | CSP · Wipers |
+| Pit limiter | `limitador` | `F14` | CSP · Pit limiter → **bind in CM** |
+| Fog lights (extra A) | `extra_a` | `Alt+NumPad7` | CSP · Extra option A (depends on the car: fog lights, extra light…) |
+| Camera | `camara` | `F1` | AC · Change camera |
+| Virtual mirror | `retrovisor` | `F11` | AC · Virtual mirror |
+| Look back (hold) | `mirar_atras` | `F15` | AC · Glance back → **bind in CM** |
 | TC + / TC − | `tc_mas`, `tc_menos` | `Ctrl+T`, `Ctrl+Shift+T` | AC |
 | ABS + / ABS − | `abs_mas`, `abs_menos` | `Ctrl+A`, `Ctrl+Shift+A` | AC |
-| Guardar clip | `guardar_clip` | `Ctrl+Shift+S` | CSP · Guarda la repetición de los últimos 30 s |
+| Save clip | `guardar_clip` | `Ctrl+Shift+S` | CSP · Saves a replay of the last 30 s |
 
-Cada acción en `simdash.json` es así:
+Each action in `simdash.json` looks like this:
 
 ```json
 { "id": "rafagas", "nombre": "Ráfagas", "teclas": "F13", "modo": "mantener", "nota": "AC · Flash headlights: asígnale F13 en Content Manager" }
 ```
 
-- `teclas`: como las escribe CSP. Modificadores `Ctrl`, `Shift`, `Alt` unidos con `+`. Teclas: letras, `D0`–`D9` (fila de números), `F1`–`F24`, `Left` `Right` `Up` `Down`, `NumPad0`–`NumPad9`, `Add` `Subtract` `Multiply` `Divide`, `Home` `End` `PageUp` `PageDown` `Insert` `Delete`, `Space` `Enter` `Tab` `Escape`, `Oemtilde` y demás `Oem…`. Vacío = sin tecla (el móvil avisa).
-- `modo`: `"pulsar"` (un toque) o `"mantener"` (mientras tengas el dedo).
-- `visible`: `false` para quitar el botón sin borrar la acción.
-- `boton`: botón del mando virtual (ver más abajo).
-- Puedes **añadir acciones**: copia una, cámbiale el `id` y la tecla (p. ej. `"extra_b"` con `"Alt+NumPad8"` para Extra option B de CSP). El orden de la lista es el orden de la botonera.
+- `teclas`: written the way CSP writes them. Modifiers `Ctrl`, `Shift`, `Alt` joined with `+`. Keys: letters, `D0`–`D9` (number row), `F1`–`F24`, `Left` `Right` `Up` `Down`, `NumPad0`–`NumPad9`, `Add` `Subtract` `Multiply` `Divide`, `Home` `End` `PageUp` `PageDown` `Insert` `Delete`, `Space` `Enter` `Tab` `Escape`, `Oemtilde` and the other `Oem…`. Empty = no key (the phone warns you).
+- `modo`: `"pulsar"` (one tap) or `"mantener"` (held while your finger is down).
+- `visible`: `false` hides the button without deleting the action.
+- `boton`: virtual gamepad button (see below).
+- You can **add actions**: copy one and change its `id` and key (e.g. `"extra_b"` with `"Alt+NumPad8"` for CSP's Extra option B). The order of the list is the order of the button screen.
 
-Otras opciones: `"puerto"` (8080), `"https"` y `"puertoHttps"` (8443), `"frecuenciaHz"` (envíos por segundo al móvil, 30), `"pulsacionMs"` (cuánto se mantiene una tecla al tocar, 70 ms: AC lee el teclado una vez por fotograma y menos puede perderse), `"mantenerMaxMs"` (seguro: un claxon «atascado» se suelta solo a los 8 s), `"instalarAppCsp"` y `"carpetaAC"`.
+Other options: `"puerto"` (8080), `"https"` and `"puertoHttps"` (8443), `"frecuenciaHz"` (updates per second to the phone, 30), `"pulsacionMs"` (how long a key is held on a tap, 70 ms: AC reads the keyboard once per frame and shorter presses can be missed), `"mantenerMaxMs"` (safety: a "stuck" horn is released after 8 s), `"instalarAppCsp"` and `"carpetaAC"`.
 
-Tras editar `simdash.json`, cierra y abre simdash. Si algo está mal escrito, la consola dice qué y en qué línea.
+After editing `simdash.json`, close and reopen simdash. If something is mistyped, the console tells you what and on which line.
 
-Detalles que ya resuelve simdash: las teclas del teclado numérico funcionan aunque tengas **Bloq Num** apagado; y las teclas `Oem…` se pulsan en la tecla física correcta aunque tu teclado sea español.
+Things simdash already handles: numpad keys work even with **Num Lock** off, and `Oem…` keys are pressed on the right physical key even with a non-US keyboard layout.
 
-## Qué asignar en Content Manager
+## What to bind in Content Manager
 
-Solo hace falta para las acciones sin tecla de fábrica (y para cualquiera que hayas cambiado). En Content Manager → **Ajustes → Assetto Corsa → Controles**:
+Only needed for actions without a stock key (and for any you have changed). In Content Manager → **Settings → Assetto Corsa → Controls**:
 
-| Botón del móvil | Dónde en Content Manager | Qué asignar |
+| Phone button | Where in Content Manager | What to bind |
 |---|---|---|
-| Ráfagas | Controles de AC, botones del coche: *Flash headlights* / ráfaga de luces | `F13` |
-| Limitador de boxes | Sección de **Custom Shaders Patch** (botones extra del parche): *Pit limiter* | `F14` |
-| Mirar atrás | Controles de AC, vista: *Glance back* / mirar atrás | `F15` |
+| Flash | AC controls, car buttons: *Flash headlights* | `F13` |
+| Pit limiter | **Custom Shaders Patch** section (the patch's extra buttons): *Pit limiter* | `F14` |
+| Look back | AC controls, view: *Glance back* | `F15` |
 
-**El truco para asignar F13–F15:** con **simdash abierto**, haz clic en el hueco de la tecla en Content Manager (se queda esperando una tecla) y **toca el botón en el móvil**. simdash pulsa F13 en la ventana activa, que es Content Manager, y queda asignada. Haz lo mismo con F14 y F15.
+**The trick to bind F13–F15:** with **simdash running**, click the key slot in Content Manager (it waits for a key) and **tap the button on the phone**. simdash presses F13 in the active window, which is Content Manager, and it is bound. Do the same for F14 and F15.
 
-Comprueba de paso que no hayas cambiado las de fábrica (luces `L`, claxon `H`, intermitentes `Alt+←/→`, warning `Alt+↓`, largas `Alt+L`, limpias `Alt+Num0/1/2`). Si las tienes en otras teclas o en botones del volante, pon en `simdash.json` las que uses tú en teclado.
+While you are there, check you have not changed the stock ones (lights `L`, horn `H`, indicators `Alt+←/→`, hazards `Alt+↓`, high beams `Alt+L`, wipers `Alt+Num0/1/2`). If you use other keys or wheel buttons, put the keyboard keys you use in `simdash.json`.
 
-> Si Content Manager no acepta F13 al pulsarlo, se puede poner a mano en `Documentos\Assetto Corsa\cfg\controls.ini`, en la sección de la acción: `KEY=0x7C` (F13), `0x7D` (F14), `0x7E` (F15).
+> If Content Manager does not accept F13 when pressed, you can set it by hand in `Documents\Assetto Corsa\cfg\controls.ini`, in the action's section: `KEY=0x7C` (F13), `0x7D` (F14), `0x7E` (F15).
 
-### Mando virtual (opcional)
+### Virtual gamepad (optional)
 
-En vez de teclas, simdash puede pulsar botones de un **mando de Xbox virtual** (útil si alguna acción solo se puede asignar a mando, o si quieres que funcione aunque AC no tenga el foco). Necesita el driver **ViGEmBus** instalado (github.com/nefarius/ViGEmBus/releases). Después:
+Instead of keys, simdash can press buttons on a **virtual Xbox controller** (useful if an action can only be bound to a gamepad, or if you want it to work even when AC is not focused). It needs the **ViGEmBus** driver installed (github.com/nefarius/ViGEmBus/releases). Then:
 
 ```json
 "mandoVirtual": { "activo": true },
 "acciones": [ { "id": "rafagas", "nombre": "Ráfagas", "teclas": "F13", "modo": "mantener", "boton": "RB" }, … ]
 ```
 
-Botones: `A B X Y LB RB Back Start LS RS Arriba Abajo Izquierda Derecha`. Las acciones con `boton` usan el mando; las demás, teclas. En Content Manager se asignan igual que antes: clic en el hueco y toca el botón en el móvil.
+Buttons: `A B X Y LB RB Back Start LS RS Arriba Abajo Izquierda Derecha`. Actions with `boton` use the gamepad; the rest use keys. In Content Manager you bind them as before: click the slot and tap the button on the phone.
 
-## Instalarla como app de verdad
+## Installing it as a real app
 
-Chrome solo deja **instalar** una web (que se abra a pantalla completa, sin barra del navegador, en horizontal y sin que se apague la pantalla con la API oficial) si va por **HTTPS**. En casa no hay dominio, así que hay tres caminos:
+Chrome only lets you **install** a web page (full screen, no browser bar, landscape, and keeping the screen on with the official API) over **HTTPS**. At home there is no domain, so there are three ways:
 
-1. **Lo fácil (HTTP):** *Añadir a pantalla de inicio* desde `http://…:8080`. Se crea un acceso directo; al abrirlo y tocar la pantalla se pone a pantalla completa y en horizontal, y simdash usa un truco para que la pantalla no se apague. Funciona todo, pero puede verse la barra de Chrome hasta que tocas.
-2. **Lo completo (HTTPS con el certificado de simdash, recomendado):** simdash crea su propio certificado para tu PC.
-   1. En el móvil abre `http://IP-DEL-PC:8080/certificado` (o Ajustes ⚙ → enlace del certificado). Se descarga `simdash-ca.crt`.
-   2. Android: *Ajustes → Seguridad y privacidad → Más ajustes de seguridad → Cifrado y credenciales → Instalar un certificado → **Certificado de CA*** → elige `simdash-ca.crt`. (El nombre exacto del menú cambia según la marca; busca «certificado» en Ajustes.) Android avisa de que una CA puede ver tu tráfico: este certificado solo sirve para el simdash de tu PC y su clave no sale de `simdash-datos\`.
-   3. Abre `https://IP-DEL-PC:8443/` (lo pone la consola) → menú ⋮ → **Instalar aplicación / Añadir a pantalla de inicio**.
-3. **Alternativa sin certificado:** en Chrome del móvil abre `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, actívalo, escribe `http://IP-DEL-PC:8080` y reinicia Chrome. Luego instala desde `http://…:8080` como en el paso 2.3.
+1. **The easy way (HTTP):** *Add to Home screen* from `http://…:8080`. This creates a shortcut; when you open it and tap the screen it goes full screen and landscape, and simdash uses a trick to keep the screen on. Everything works, but Chrome's bar may show until you tap.
+2. **The full way (HTTPS with simdash's certificate, recommended):** simdash creates its own certificate for your PC.
+   1. On the phone open `http://PC-IP:8080/certificado` (or Settings ⚙ → certificate link). It downloads `simdash-ca.crt`.
+   2. Android: *Settings → Security & privacy → More security settings → Encryption & credentials → Install a certificate → **CA certificate*** → pick `simdash-ca.crt`. (The exact menu names vary by brand; search Settings for "certificate".) Android warns that a CA can see your traffic: this certificate only works for the simdash on your PC and its key never leaves `simdash-datos\`.
+   3. Open `https://PC-IP:8443/` (the console shows it) → ⋮ menu → **Install app / Add to Home screen**.
+3. **Without a certificate:** in Chrome on the phone open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, enable it, enter `http://PC-IP:8080` and restart Chrome. Then install from `http://…:8080` as in step 2.3.
 
-Para que la IP del PC no cambie, fíjala en el router (reserva DHCP). Si cambia, el certificado se rehace solo al arrancar simdash (la CA instalada en el móvil sigue valiendo).
+To keep the PC's IP from changing, fix it in the router (DHCP reservation). If it changes, the certificate is regenerated when simdash starts (the CA installed on the phone stays valid).
 
-## Anticheat y No Hesi
+## Anticheat and No Hesi
 
-simdash hace lo mismo que herramientas que se usan a diario en servidores públicos:
+simdash does the same things as tools used every day on public servers:
 
-- **Lee la memoria compartida oficial** de AC (`acpmf_physics`, `acpmf_graphics`, `acpmf_static`) en solo lectura, como SimHub o CrewChief. No se inyecta en AC, no escribe en su memoria y no toca ficheros del juego (salvo copiar la app de CSP a `apps\lua`; para los temas solo **lee** el `ui_car.json` del coche, como Content Manager).
-- **Pulsa teclas** con `SendInput`, como un teclado, un Stream Deck o un programa de macros.
-- **El retrovisor captura la pantalla** con Windows Graphics Capture, como OBS o la herramienta Recortes: solo ve la imagen que ya está en el monitor.
-- **La app SimDash de CSP** solo lee el estado de tu propio coche (`ac.getCar(0)`) y lo escribe en una memoria compartida con el prefijo `AcTools.CSP.Limited.`, el que CSP permite a cualquier script. No cambia controles, física ni nada del juego.
+- **It reads AC's official shared memory** (`acpmf_physics`, `acpmf_graphics`, `acpmf_static`) read-only, like SimHub or CrewChief. It does not inject into AC, does not write to its memory and does not touch game files (except copying the CSP app to `apps\lua`; for themes it only **reads** the car's `ui_car.json`, like Content Manager).
+- **It presses keys** with `SendInput`, like a keyboard, a Stream Deck or a macro program.
+- **The mirror captures the screen** with Windows Graphics Capture, like OBS or the Snipping Tool: it only sees the image already on the monitor.
+- **The SimDash CSP app** only reads your own car's state (`ac.getCar(0)`) and writes it to a shared memory with the `AcTools.CSP.Limited.` prefix, the one CSP allows any script to use. It does not change controls, physics or anything in the game.
 
-No conozco ningún ajuste de servidor que bloquee apps Lua de CSP; si algún servidor lo hiciera, solo perderías los testigos de luces.
+I do not know of any server setting that blocks CSP Lua apps; if a server did, you would only lose the light telltales.
 
-## Lo que AC/CSP no permiten (o no del todo)
+## What AC/CSP do not allow (or not fully)
 
-- **Testigos de luces, intermitentes y limpias**: AC no los da; solo con la app de CSP.
-- **Delta**: AC clásico no lo da (ACC sí). Lo calcula simdash y necesita una vuelta completa de referencia; en No Hesi no hay vueltas.
-- **Nivel de TC/ABS**: AC solo dice si están activos; el nivel y si están actuando en este momento vienen de la app de CSP.
-- **Puntuación de No Hesi**, tráfico, etc.: no están en ninguna memoria compartida pública.
-- **Las teclas van a la ventana activa**: AC tiene que estar en primer plano. Si ejecutas AC/Content Manager **como administrador**, Windows no deja que un programa normal le pulse teclas: ejecuta simdash también como administrador (la consola avisa si pasa).
-- **Ráfagas/limitador/mirar atrás** no tienen tecla de fábrica: hay que asignarlas una vez (ver arriba).
+- **Light, indicator and wiper telltales**: AC does not provide them; only with the CSP app.
+- **Delta**: classic AC does not provide it (ACC does). simdash computes it and needs a full reference lap; No Hesi has no laps.
+- **TC/ABS level**: AC only says whether they are on; the level and whether they are working right now come from the CSP app.
+- **No Hesi score**, traffic, etc.: not in any public shared memory.
+- **Keys go to the active window**: AC has to be in the foreground. If you run AC/Content Manager **as administrator**, Windows does not let a normal program send it keys: run simdash as administrator too (the console warns you if this happens).
+- **Flash/pit limiter/look back** have no stock key: they need binding once (see above).
 
-## Problemas típicos
+## Troubleshooting
 
-- **El móvil no carga la página**: misma Wi-Fi que el PC (no la de invitados: muchos routers aíslan a los invitados), red del PC como *privada*, regla de firewall (`simdash --firewall`). Prueba primero en el navegador del PC con `http://localhost:8080`.
-- **La página carga pero pone «Esperando a Assetto Corsa…»**: todavía no hay sesión en marcha. Se conecta solo al entrar en pista.
-- **Los botones vibran pero no pasa nada en el juego**: AC no está en primer plano; o la tecla de esa acción en CM no es la de `simdash.json`; o AC va como administrador y simdash no.
-- **Botón que avisa «no tiene tecla»**: esa acción tiene `"teclas": ""` en `simdash.json`.
-- **Testigos de luces apagados**: falta la app de CSP o no está cargando (mira su ventana en el juego).
-- **La pantalla del móvil se apaga**: toca la pantalla una vez al abrirla (Chrome necesita un toque para activar el modo «siempre encendida»); con HTTPS va mejor.
-- **El retrovisor sale negro o no se mueve**: AC en «ventana sin bordes»; comprueba que el retrovisor virtual está encendido (F11) y que la zona guardada lo cubre (Ajustar zona).
-- **El tema no es el de mi coche**: en el móvil, 🎨 dice por qué ha elegido ese. Si pone «deducida del id» y la consola avisó «No encuentro la carpeta de Assetto Corsa», pon `"carpetaAC"` en `simdash.json` para que lea el `ui_car.json`. Para un coche concreto, elige el tema y **Fijar para este coche**.
+- **The phone does not load the page**: same Wi-Fi as the PC (not the guest network: many routers isolate guests), PC network set to *private*, firewall rule (`simdash --firewall`). Try the PC's browser first with `http://localhost:8080`.
+- **The page loads but says "Waiting for Assetto Corsa…"**: no session running yet. It connects by itself when you get on track.
+- **The buttons vibrate but nothing happens in game**: AC is not in the foreground; or that action's key in CM is not the one in `simdash.json`; or AC runs as administrator and simdash does not.
+- **A button warns "no key"**: that action has `"teclas": ""` in `simdash.json`.
+- **Light telltales are off**: the CSP app is missing or not loading (check its window in game).
+- **The phone screen turns off**: tap the screen once after opening it (Chrome needs a tap to enable "keep screen on"); HTTPS works better.
+- **The mirror is black or frozen**: AC in "borderless window"; check that the virtual mirror is on (F11) and that the saved area covers it (Adjust area).
+- **The theme is not my car's**: on the phone, the theme picker says why it chose it. If it says "guessed from the id" and the console warned it cannot find the Assetto Corsa folder, set `"carpetaAC"` in `simdash.json` so it reads `ui_car.json`. For a specific car, pick the theme and **Pin to this car**.
 
-## Primera prueba (lista)
+## First test (checklist)
 
-Lo que no se ha podido probar sin Windows, en el orden en que conviene hacerlo:
+What could not be tested without Windows, in the order it makes sense to do it:
 
-1. Abrir `simdash.exe`, aceptar el firewall en **redes privadas**, abrir el QR en el móvil: sale «Esperando a Assetto Corsa…».
-2. Entrar en pista: velocidad, marcha, RPM, luces de cambio, neumáticos y combustible se mueven con el coche. Comprobar que las presiones/temperaturas cuadran con las de las apps de AC.
-3. En la consola de simdash: «App SimDash de CSP detectada». En el juego, la ventana SimDash dice «Enviando». Encender luces, largas, intermitentes, warning y limpias en el coche y ver los testigos en el móvil (también **online en No Hesi**).
-4. Botonera con AC en primer plano: luces, largas, intermitentes, warning, limpias, claxon (mantener), cámara, retrovisor virtual, TC/ABS. La consola enseña `⌨ tecla → acs` en cada pulsación.
-5. Asignar en Content Manager **F13** (ráfagas), **F14** (limitador de CSP) y **F15** (mirar atrás) con el truco del móvil, y probarlos.
-6. Música con Spotify o YouTube sonando: título, carátula, play/pausa, siguiente, volumen.
-7. Retrovisor: Ajustar zona sobre el retrovisor virtual, guardar, y mirar si el retraso es aceptable conduciendo.
-8. Temas: con el Civic Type R, un BMW M, un Audi RS, el Evo y el Supra, la consola dice «Tema: … (coche). … según ui_car.json» al entrar en pista y el móvil cambia solo. Probar también un mod con nombre raro, fijar un tema desde 🎨 y ver que se recuerda al volver con ese coche.
-9. Opcional: certificado HTTPS e instalar como app; mando virtual con ViGEmBus.
+1. Open `simdash.exe`, allow the firewall on **private networks**, open the QR on the phone: it shows "Waiting for Assetto Corsa…".
+2. Get on track: speed, gear, RPM, shift lights, tyres and fuel move with the car. Check that pressures/temperatures match AC's apps.
+3. In the simdash console: "CSP SimDash app detected". In game, the SimDash window says "Sending". Turn on lights, high beams, indicators, hazards and wipers in the car and see the telltales on the phone (also **online on No Hesi**).
+4. Buttons with AC in the foreground: lights, high beams, indicators, hazards, wipers, horn (hold), camera, virtual mirror, TC/ABS. The console shows `⌨ key → acs` on every press.
+5. Bind **F13** (flash), **F14** (CSP pit limiter) and **F15** (look back) in Content Manager with the phone trick, and test them.
+6. Music with Spotify or YouTube playing: title, cover, play/pause, next, volume.
+7. Mirror: Adjust area over the virtual mirror, save, and see whether the latency is acceptable while driving.
+8. Themes: with the Civic Type R, a BMW M, an Audi RS, the Evo and the Supra, the console says "Theme: … (car). … from ui_car.json" when you get on track and the phone switches by itself. Also try a mod with an odd name, pin a theme from the theme picker and check it is remembered when you come back with that car.
+9. Optional: HTTPS certificate and installing as an app; virtual gamepad with ViGEmBus.
 
-## Para desarrollar (sin Windows)
+## Development (without Windows)
 
-Requiere el SDK de .NET 10 (en Windows también vale; si lo instalaste con `dotnet-install` en tu usuario, pon `DOTNET_ROOT` apuntando ahí).
+Requires the .NET 10 SDK (Windows works too; if you installed it with `dotnet-install` in your user folder, point `DOTNET_ROOT` there).
 
-**Recarga en vivo (`--dev`)**: sirve la web desde la carpeta del repositorio (`src/SimDash/web`), la vigila y, al guardar un fichero, avisa a los móviles conectados por el mismo WebSocket: el CSS se cambia sin recargar y lo demás recarga la página. Solo existe con `--dev`; sin él (como en el exe normal) la web va embebida y no se vigila nada. Con `--puerto 8080` el móvil sigue usando la misma dirección de siempre (cierra antes el simdash.exe instalado).
+**Live reload (`--dev`)**: serves the web files from the repository folder (`src/SimDash/web`), watches them and, when you save a file, notifies connected phones over the same WebSocket: CSS is swapped without reloading and anything else reloads the page. It only exists with `--dev`; without it (as in the normal exe) the web files are embedded and nothing is watched. With `--puerto 8080` the phone keeps using its usual address (close the installed simdash.exe first).
 
 ```sh
-# Desarrollo de la web con el móvil al lado: demo + recarga en vivo
+# Web development with the phone next to you: demo + live reload
 dotnet run --project src/SimDash -f net10.0 -- --demo --dev
 
-# Modo demo: telemetría inventada (un coche dando vueltas, con cambios, frenadas, intermitentes…)
-# Los botones del móvil cambian el estado de la demo y se ven en consola en vez de pulsar teclas.
-# Coches de la demo: Supra MKIV, Civic Type R, M3 E46, RS 3 y Lancer Evo IX. Se cambian desde el botón de tema →
-# «Siguiente coche (demo)», o solos cada N segundos con --demo-rotar N.
-# --web con ruta absoluta: «dotnet run» arranca el programa dentro de src/SimDash.
+# Demo mode: made-up telemetry (a car lapping, with shifts, braking, indicators…)
+# The phone's buttons change the demo state and are logged to the console instead of pressing keys.
+# Demo cars: Supra MKIV, Civic Type R, M3 E46, RS 3 and Lancer Evo IX. Switch them from the theme button →
+# "Next car (demo)", or automatically every N seconds with --demo-rotar N.
+# --web with an absolute path: "dotnet run" starts the program inside src/SimDash.
 dotnet run --project src/SimDash -f net10.0 -- --demo --puerto 18080 --web "$PWD/src/SimDash/web"
 dotnet run --project src/SimDash -f net10.0 -- --demo-rotar 20 --puerto 18080
 
-# Tests: estructuras de memoria compartida contra volcados hechos a mano, teclas y scancodes, acciones, delta, consumo, config,
-# detección de marca/coche con ids de Kunos y de mods, prioridad de temas y temas fijados, idiomas y campos nuevos de los temas
+# Tests: shared-memory structs against hand-made dumps, keys and scancodes, actions, delta, consumption, config,
+# brand/car detection with Kunos and mod ids, theme priority and pinned themes, languages and the new theme fields
 dotnet test
-# Tests de los idiomas de la web (elegir idioma, inglés de reserva) con Node
+# Web language tests (language choice, English fallback) with Node
 cd tools && npm test
 
-# Capturas en Chromium (sin GPU; en Windows usa Edge, o CHROMIUM=ruta) en tamaño de móvil horizontal, contra la demo:
-# todas las pantallas en inglés, una en español/alemán/francés (docs/capturas/idiomas), la página del QR y cada tema
+# Screenshots in Chromium (no GPU; on Windows it uses Edge, or CHROMIUM=path) at landscape phone size, against the demo:
+# every screen in English, one each in Spanish/German/French (docs/capturas/idiomas), the QR page and every theme
 cd tools && npm install && node capturas.mjs http://localhost:18080
 
-# El exe para Windows (desde Linux)
+# The Windows exe (from Linux)
 dotnet publish src/SimDash -f net10.0-windows10.0.22621.0 -r win-x64 -c Release -o artifacts/win-x64
 ```
 
-Estructura:
+Layout:
 
-- `src/SimDash/Telemetry/AcStructs.cs` — estructuras oficiales de la memoria compartida de AC (pack 4, `wchar_t` de 2 bytes) y la de la app de CSP.
-- `src/SimDash/Telemetry/` — lectura de AC, demo (con sus cinco coches), delta y consumo, y el bucle que manda la telemetría.
-- `src/SimDash/Themes/` — temas: catálogo, detección de marca/coche, lectura de `ui_car.json` y el servicio que elige y guarda los fijados.
-- `src/SimDash/temas/` — los temas incluidos, un JSON por tema (van embebidos en el exe).
-- `src/SimDash/Input/` — combinaciones de teclas, tabla de scancodes, `SendInput`, mando virtual y cola de acciones.
-- `src/SimDash/Web/` — WebSocket, ficheros de la web, certificados, IPs y QR.
-- `src/SimDash/Music/` — «lo que suena» de Windows (y una lista de mentira para la demo).
-- `src/SimDash/Mirror/` — retrovisor: captura de pantalla con Windows Graphics Capture, JPEG y su WebSocket (y uno de mentira en SVG para la demo).
-- `src/SimDash/web/` — la web del móvil (HTML/CSS/JS sin compilar, va embebida en el exe); `i18n.js` y `lang/` son los idiomas.
-- `csp/SimDash/` — la app Lua de CSP (también va embebida en el exe).
+- `src/SimDash/Telemetry/AcStructs.cs` — AC's official shared-memory structs (pack 4, 2-byte `wchar_t`) and the CSP app's.
+- `src/SimDash/Telemetry/` — AC reading, demo (with its five cars), delta and consumption, and the loop that sends telemetry.
+- `src/SimDash/Themes/` — themes: catalogue, brand/car detection, `ui_car.json` reading and the service that picks themes and saves pinned ones.
+- `src/SimDash/temas/` — the built-in themes, one JSON per theme (embedded in the exe).
+- `src/SimDash/Input/` — key combinations, scancode table, `SendInput`, virtual gamepad and action queue.
+- `src/SimDash/Web/` — WebSocket, web files, certificates, IPs and QR.
+- `src/SimDash/Music/` — Windows "now playing" (and a fake playlist for the demo).
+- `src/SimDash/Mirror/` — mirror: screen capture with Windows Graphics Capture, JPEG and its WebSocket (and a fake SVG one for the demo).
+- `src/SimDash/web/` — the phone web app (plain HTML/CSS/JS, embedded in the exe); `i18n.js` and `lang/` are the languages.
+- `csp/SimDash/` — the CSP Lua app (also embedded in the exe).
 - `tests/SimDash.Tests/` — tests.
