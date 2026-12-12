@@ -2,7 +2,8 @@
   "id": "defecto",
   "nombre": "simdash",
   "tipo": "defecto",
-  "descripcion": "El de siempre: cian y azul neón sobre negro, verde-ámbar-rojo en las luces.",
+  "descripcion": "Dash de carreras: grafito, líneas finas, cortes en ángulo y naranja de seguridad; barra de revoluciones en cuña y luces verde-amarillo-rojo con destello azul.",
+  "reloj": "barra",
   "luces": {
     "zonas": [
       {
@@ -10,16 +11,17 @@
         "n": 5
       },
       {
-        "color": "#ffb020",
+        "color": "#ffc400",
         "n": 5
       },
       {
-        "color": "#ff3b3b",
+        "color": "#ff2d2d",
         "n": 5
       }
     ],
-    "cambio": "#3d7bff",
-    "forma": "pastilla"
+    "cambio": "#2f6bff",
+    "forma": "segmento",
+    "parpadeoMs": 70
   },
   "variables": {}
 }

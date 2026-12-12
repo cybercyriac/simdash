@@ -30,6 +30,12 @@ public sealed class ThemeDef
     /// <summary>Solo coche: grupos de palabras; tienen que cumplirse todos los grupos, y en cada grupo vale cualquiera.</summary>
     [JsonPropertyName("coincide")] public List<List<string>> Match { get; set; } = [];
 
+    /// <summary>
+    /// Opcional. Cómo es el cuentavueltas: "esfera" (reloj redondo, como siempre) o "barra" (barra horizontal con la
+    /// marcha en grande en medio, como un dash de carreras). Sin poner = "esfera", así los temas de antes no cambian.
+    /// </summary>
+    [JsonPropertyName("reloj")] public string? Gauge { get; set; }
+
     [JsonPropertyName("luces")] public LedStyle Leds { get; set; } = new();
     /// <summary>Variables CSS del móvil ("--bg", "--accent"…): lo que no se pone se queda como en el tema por defecto.</summary>
     [JsonPropertyName("variables")] public Dictionary<string, string> Vars { get; set; } = [];
@@ -48,6 +54,10 @@ public sealed class LedStyle
     [JsonPropertyName("forma")] public string? Shape { get; set; }
     /// <summary>"izquierda" (de izquierda a derecha) o "centro" (de los lados hacia el centro, como un volante de carreras).</summary>
     [JsonPropertyName("orden")] public string? Order { get; set; }
+    /// <summary>Opcional. Cada cuántos ms parpadean al llegar a «¡cambia!» (por defecto 70; 0 = fijas, sin parpadear).</summary>
+    [JsonPropertyName("parpadeoMs")] public int? BlinkMs { get; set; }
+    /// <summary>Opcional. true = cada zona se enciende entera de golpe (como algunos volantes de F1) en vez de luz a luz.</summary>
+    [JsonPropertyName("porZonas")] public bool? ByZone { get; set; }
 }
 
 public sealed class LedZone
@@ -61,6 +71,7 @@ public sealed partial class ThemeCatalog
 {
     public const string DefaultId = "defecto";
     public static readonly string[] Shapes = ["pastilla", "punto", "hexagono", "segmento", "barra"];
+    public static readonly string[] Gauges = ["esfera", "barra"];
 
     private static readonly JsonSerializerOptions ReadOptions = new()
     {
@@ -183,6 +194,8 @@ public sealed partial class ThemeCatalog
         }
         if (t.Leds.Shape is { } shape && !Shapes.Contains(shape)) return $"\"luces\".\"forma\" tiene que ser una de: {string.Join(", ", Shapes)}.";
         if (t.Leds.Order is { } order && order is not ("izquierda" or "centro")) return "\"luces\".\"orden\" tiene que ser \"izquierda\" o \"centro\".";
+        if (t.Leds.BlinkMs is < 0 or > 1000) return "\"luces\".\"parpadeoMs\" tiene que estar entre 0 (sin parpadeo) y 1000.";
+        if (t.Gauge is { } gauge && !Gauges.Contains(gauge)) return $"\"reloj\" tiene que ser uno de: {string.Join(", ", Gauges)}.";
         int leds = t.Leds.Zones.Sum(z => z.Count);
         if (t.Leds.Zones.Any(z => z.Count < 1 || string.IsNullOrWhiteSpace(z.Color)) || leds > 30)
             return "\"luces\".\"zonas\": cada zona con \"color\" y \"n\" ≥ 1, como mucho 30 luces en total.";

@@ -3,7 +3,7 @@
   "nombre": "Porsche",
   "tipo": "marca",
   "marca": "porsche",
-  "descripcion": "Cuentavueltas analógico al centro, blanco sobre negro y rojo Guards; sobrio y preciso.",
+  "descripcion": "Cuentavueltas analógico al centro, blanco sobre negro y rojo Guards; luces de cambio a los dos lados que suben en amarillo y parpadean en azul, como la pantalla Track del GT3.",
   "insignia": "PORSCHE",
   "alias": [
     "porsche*"
@@ -36,59 +36,56 @@
     "gt3rs",
     "gt4"
   ],
+  "reloj": "esfera",
   "luces": {
     "zonas": [
       {
-        "color": "#e6e6e6",
-        "n": 9
-      },
-      {
-        "color": "#ffb000",
-        "n": 3
-      },
-      {
-        "color": "#d5001c",
-        "n": 3
+        "color": "#ffd200",
+        "n": 8
       }
     ],
-    "cambio": "#ff2a1a",
-    "forma": "barra"
+    "cambio": "#2f6bff",
+    "forma": "barra",
+    "orden": "centro",
+    "parpadeoMs": 90
   },
   "variables": {
-    "--bg": "#050505",
-    "--app-bg": "radial-gradient(70% 70% at 50% 55%, rgba(255, 255, 255, .035), transparent 70%), linear-gradient(180deg, #0f0f10, #040404)",
-    "--panel": "rgba(17, 17, 18, .88)",
-    "--panel-radius": "10px",
-    "--line": "#29292b",
-    "--text": "#f2f2f2",
-    "--dim": "#8c8c8c",
+    "--bg": "#040404",
+    "--app-bg": "linear-gradient(180deg, #0d0d0e 0, #040404 46%)",
+    "--panel": "#0d0d0e",
+    "--line": "#2a2a2c",
+    "--off": "#272729",
+    "--text": "#f4f4f4",
+    "--dim": "#8e8e90",
     "--accent": "#d5001c",
-    "--accent2": "#e6e6e6",
+    "--accent2": "#f4f4f4",
     "--hot": "#d5001c",
-    "--rpm1": "#9a9a9a",
-    "--rpm2": "#ffffff",
+    "--cut-a": "#d5001c",
+    "--cut": "8px",
+    "--rpm1": "#f4f4f4",
+    "--rpm2": "#f4f4f4",
     "--rpm3": "#d5001c",
-    "--arc-bg": "#121212",
-    "--arc-width": "6",
-    "--redline": "rgba(213, 0, 28, .85)",
-    "--tick": "#7a7a7a",
+    "--arc-bg": "#151516",
+    "--arc-width": "4",
+    "--redline": "rgba(213, 0, 28, .9)",
+    "--tick": "#8a8a8a",
     "--tick-major": "#ffffff",
     "--tick-text": "#ffffff",
-    "--gauge-face": "radial-gradient(circle, #0c0c0c 0 64%, #1c1c1c 65% 66%, #070707 67% 100%)",
-    "--num": "\"Barlow Condensed\", Rajdhani, sans-serif",
+    "--gauge-face": "radial-gradient(circle, #0a0a0a 0 64%, #1e1e1e 65% 66%, #060606 67% 100%)",
+    "--num": "\"Barlow Condensed\", \"Sofia Sans Extra Condensed\", sans-serif",
     "--num-weight": "700",
     "--gear": "#ffffff",
-    "--gear-glow": "rgba(255, 255, 255, .08)",
     "--gear-weight": "700",
-    "--led-off": "#151515",
-    "--led-off-border": "#222222",
-    "--tile": "#0e0e0e",
-    "--pedal": "#121212",
-    "--btn-bg": "linear-gradient(180deg, #161616, #0b0b0b)",
-    "--btn-border": "#2a2a2a",
-    "--badge-fg": "#e6e6e6",
+    "--led-off": "#151516",
+    "--led-off-border": "#222224",
+    "--tile": "#0a0a0b",
+    "--pedal": "#111112",
+    "--btn-bg": "#0f0f10",
+    "--btn-border": "#2a2a2c",
+    "--badge-fg": "#f4f4f4",
     "--badge-border": "transparent",
     "--badge-font": "\"Barlow Condensed\", sans-serif",
-    "--sheet-bg": "#0e0e0e"
+    "--badge-skew": "0deg",
+    "--sheet-bg": "#0d0d0e"
   }
 }

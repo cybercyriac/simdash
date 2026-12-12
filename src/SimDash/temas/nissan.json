@@ -3,7 +3,7 @@
   "nombre": "Nissan",
   "tipo": "marca",
   "marca": "nissan",
-  "descripcion": "Azul Bayside y pantalla multifunción de GT-R, con rojo Nismo; las luces se cierran hacia el centro.",
+  "descripcion": "Nismo: negro, blanco y rojo Nismo, pantalla de datos al estilo del GT-R (la diseñó Polyphony, los de Gran Turismo) y luces que se cierran hacia el centro.",
   "insignia": "NISSAN",
   "alias": [
     "nissan*",
@@ -45,58 +45,66 @@
     "stagea",
     "240z"
   ],
+  "reloj": "esfera",
   "luces": {
     "zonas": [
       {
-        "color": "#7fb2ff",
-        "n": 3
-      },
-      {
-        "color": "#2f7bff",
-        "n": 3
+        "color": "#ffffff",
+        "n": 4
       },
       {
         "color": "#c3002f",
-        "n": 2
+        "n": 4
       }
     ],
     "cambio": "#ffffff",
     "forma": "pastilla",
-    "orden": "centro"
+    "orden": "centro",
+    "parpadeoMs": 60
   },
   "variables": {
-    "--bg": "#05070c",
-    "--app-bg": "radial-gradient(110% 80% at 50% 122%, rgba(30, 95, 255, .22), transparent 60%), radial-gradient(60% 50% at 50% -15%, rgba(127, 178, 255, .08), transparent 70%), linear-gradient(180deg, #0a0e18, #04060a)",
-    "--panel": "rgba(12, 18, 32, .82)",
-    "--line": "#1d2a46",
-    "--text": "#e9f1ff",
-    "--dim": "#7d8fb0",
-    "--accent": "#4d8dff",
-    "--accent2": "#c3002f",
+    "--bg": "#060607",
+    "--app-bg": "linear-gradient(160deg, transparent 0 88%, rgba(195, 0, 47, .10) 88%), linear-gradient(180deg, #111113, #060607 46%)",
+    "--panel": "#0f0f11",
+    "--line": "#2b2b30",
+    "--off": "#26262b",
+    "--text": "#f3f3f5",
+    "--dim": "#8f8f98",
+    "--accent": "#c3002f",
+    "--accent2": "#ffffff",
     "--hot": "#c3002f",
-    "--rpm1": "#7fb2ff",
-    "--rpm2": "#2f7bff",
+    "--cut-a": "#c3002f",
+    "--rpm1": "#ffffff",
+    "--rpm2": "#ffffff",
     "--rpm3": "#c3002f",
-    "--arc-bg": "#111a2c",
-    "--arc-width": "15",
-    "--redline": "rgba(195, 0, 47, .55)",
-    "--tick": "#2b3c62",
-    "--tick-major": "#9fc2ff",
-    "--tick-text": "#9fc2ff",
-    "--num": "\"Exo 2\", Rajdhani, sans-serif",
-    "--num-weight": "800",
-    "--gear": "#e9f1ff",
-    "--gear-glow": "rgba(47, 123, 255, .55)",
-    "--gear-weight": "900",
-    "--led-off": "#0f1626",
-    "--led-off-border": "#1a2440",
-    "--tile": "#0b111e",
-    "--pedal": "#0d1322",
-    "--btn-bg": "linear-gradient(180deg, #121b2e, #090e19)",
-    "--btn-border": "#1f2c4a",
-    "--badge-fg": "#e9f1ff",
+    "--arc-bg": "#18181b",
+    "--arc-width": "10",
+    "--redline": "rgba(195, 0, 47, .65)",
+    "--tick": "#4a4a52",
+    "--tick-major": "#ffffff",
+    "--tick-text": "#e4e4ea",
+    "--gauge-face": "radial-gradient(circle, #0b0b0c 0 66%, #1e1e22 67% 68%, #090909 69% 100%)",
+    "--num": "\"Exo 2\", \"Sofia Sans Extra Condensed\", sans-serif",
+    "--num-weight": "700",
+    "--num-scale": ".86",
+    "--gear": "#ffffff",
+    "--gear-weight": "800",
+    "--gear-scale": ".86",
+    "--best": "#ff5a7a",
+    "--led-off": "#16161a",
+    "--led-off-border": "#222228",
+    "--tile": "#0b0b0d",
+    "--pedal": "#131316",
+    "--btn-bg": "#101012",
+    "--btn-border": "#2b2b30",
+    "--stripe": "#c3002f",
+    "--stripe-h": "2px",
+    "--badge-bg": "#c3002f",
+    "--badge-fg": "#ffffff",
     "--badge-border": "#c3002f",
     "--badge-font": "\"Exo 2\", sans-serif",
-    "--sheet-bg": "#0b111e"
+    "--badge-style": "italic",
+    "--badge-skew": "-10deg",
+    "--sheet-bg": "#0f0f11"
   }
 }

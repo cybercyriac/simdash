@@ -3,7 +3,7 @@
   "nombre": "Civic Type R",
   "tipo": "coche",
   "marca": "honda",
-  "descripcion": "Championship White y rojo Type R, fibra de carbono y números en cursiva. Para el FK8, FK2, FL5, EK9, EP3, FD2…",
+  "descripcion": "Modo +R del Civic Type R: blanco Championship sobre negro, anillo y testigo rojo Type R, barra de revoluciones con LEDs verde-amarillo-rojo arriba y destello rojo.",
   "insignia": "TYPE R",
   "coincide": [
     [
@@ -22,63 +22,65 @@
       "fl5"
     ]
   ],
+  "reloj": "barra",
   "luces": {
     "zonas": [
       {
-        "color": "#f3f3ee",
-        "n": 7
-      },
-      {
-        "color": "#ff5a5f",
+        "color": "#39e75f",
         "n": 5
       },
       {
-        "color": "#e60012",
-        "n": 3
+        "color": "#ffd21a",
+        "n": 5
+      },
+      {
+        "color": "#ff1a2e",
+        "n": 5
       }
     ],
     "cambio": "#ff1a2e",
-    "forma": "pastilla"
+    "forma": "pastilla",
+    "parpadeoMs": 55
   },
   "variables": {
-    "--bg": "#0a0a0b",
-    "--app-bg": "linear-gradient(112deg, rgba(230, 0, 18, .22) 0 15%, rgba(243, 243, 238, .07) 15% 16.2%, transparent 16.2%), radial-gradient(90% 70% at 50% 125%, rgba(230, 0, 18, .22), transparent 62%), linear-gradient(180deg, #141415, #070708)",
-    "--panel": "rgba(18, 18, 20, .86)",
-    "--panel-pattern": "repeating-linear-gradient(45deg, rgba(255, 255, 255, .028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0, 0, 0, .35) 0 2px, transparent 2px 4px)",
-    "--line": "#2e2e33",
-    "--text": "#f3f3ee",
-    "--dim": "#8f8f8a",
-    "--accent": "#e60012",
-    "--accent2": "#f3f3ee",
-    "--hot": "#e60012",
-    "--rpm1": "#f3f3ee",
-    "--rpm2": "#ff5a5f",
-    "--rpm3": "#e60012",
-    "--arc-bg": "#1d1d20",
-    "--arc-width": "18",
-    "--redline": "rgba(230, 0, 18, .55)",
-    "--tick": "#55555a",
-    "--tick-major": "#d9d9d4",
-    "--tick-text": "#d9d9d4",
-    "--num": "\"Saira Condensed\", Rajdhani, sans-serif",
+    "--bg": "#09090a",
+    "--app-bg": "linear-gradient(180deg, #121214 0, #09090a 46%)",
+    "--panel": "#111113",
+    "--panel-pattern": "repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0, 0, 0, .35) 0 2px, transparent 2px 5px)",
+    "--line": "#2b2b30",
+    "--text": "#f6f6f1",
+    "--dim": "#9a9aa2",
+    "--accent": "#e4002b",
+    "--accent2": "#f6f6f1",
+    "--hot": "#e4002b",
+    "--cut-a": "#e4002b",
+    "--cut-b": "#e4002b",
+    "--rpm1": "#f6f6f1",
+    "--rpm2": "#f6f6f1",
+    "--rpm3": "#e4002b",
+    "--arc-bg": "#1c1c20",
+    "--redline": "rgba(228, 0, 43, .45)",
+    "--tick-major": "#f6f6f1",
+    "--tick-text": "#f6f6f1",
+    "--num": "\"Saira Condensed\", \"Sofia Sans Extra Condensed\", sans-serif",
     "--num-weight": "800",
-    "--gear": "#f3f3ee",
-    "--gear-glow": "rgba(230, 0, 18, .65)",
+    "--gear": "#f6f6f1",
     "--gear-weight": "800",
-    "--gear-skew": "-10deg",
-    "--led-off": "#18181a",
-    "--led-off-border": "#26262a",
-    "--tile": "#111113",
-    "--pedal": "#151517",
-    "--btn-bg": "linear-gradient(180deg, #1c1c1f, #0e0e10)",
-    "--btn-border": "#303034",
-    "--stripe": "linear-gradient(90deg, #e60012, #e60012)",
-    "--stripe-h": "4px",
-    "--badge-bg": "#e60012",
+    "--gear-skew": "-9deg",
+    "--best": "#ff5a6e",
+    "--led-off": "#18181b",
+    "--led-off-border": "#26262b",
+    "--tile": "#0c0c0e",
+    "--pedal": "#141417",
+    "--btn-bg": "#121215",
+    "--btn-border": "#2c2c32",
+    "--stripe": "#e4002b",
+    "--stripe-h": "3px",
+    "--badge-bg": "#e4002b",
     "--badge-fg": "#ffffff",
-    "--badge-border": "#e60012",
+    "--badge-border": "#e4002b",
     "--badge-font": "\"Saira Condensed\", sans-serif",
-    "--badge-skew": "-10deg",
-    "--sheet-bg": "#121214"
+    "--badge-skew": "-12deg",
+    "--sheet-bg": "#111113"
   }
 }
