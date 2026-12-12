@@ -1,7 +1,73 @@
 'use strict';
 // simdash: web del móvil. Sin dependencias ni compilación: el exe la sirve tal cual.
+// Textos: i18n.js + lang/<idioma>.json (inglés por defecto; también español, alemán y francés).
 
 const $ = (id) => document.getElementById(id);
+
+// ---------------------------------------------------------------- idioma
+const i18n = I18N.create({}, 'en');
+const tr = (key, vars) => i18n.t(key, vars);
+
+async function fetchLang(code) {
+  if (i18n.dicts[code]) return;
+  const r = await fetch(`lang/${code}.json`);
+  if (!r.ok) throw new Error(`lang/${code}.json: ${r.status}`);
+  i18n.dicts[code] = await r.json();
+}
+
+/** Carga el idioma (y el inglés de respaldo) y repinta todos los textos. */
+async function setLanguage(code, save = false) {
+  code = I18N.normalize(code) || I18N.FALLBACK;
+  try {
+    await fetchLang(I18N.FALLBACK);
+    if (code !== I18N.FALLBACK) await fetchLang(code);
+  } catch (e) {
+    console.warn('i18n', e);
+  }
+  i18n.lang = code;
+  if (save) localStorage.setItem(I18N.STORAGE_KEY, code);
+  document.documentElement.lang = code;
+  applyStaticTexts();
+}
+
+/** Textos fijos del HTML (data-i18n…) y todo lo que se pinta desde JS. */
+function applyStaticTexts() {
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = tr(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', tr(el.dataset.i18nAria));
+  for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = tr(el.dataset.i18nTitle);
+  for (const [i, b] of [...$('dots').children].entries()) b.querySelector('span').textContent = tr(pages[i].dataset.tab);
+  renderLangPicker();
+  if (state.info) onInfo(state.info);
+  if (state.theme) onTheme(state.theme, true);
+  for (const el of [$('offlineTitle'), $('offlineText')]) el._v = undefined;
+  renderMusic();
+  if (!$('settings').hidden) renderInstallInfo();
+  updateMirrorInfo();
+  if (!$('mirrorMsg').hidden && mirror.msgKey) showMirrorMsg(mirror.msgKey, mirror.msgVars);
+  lastMaxRpm = 0;
+  schedule();
+}
+
+function renderLangPicker() {
+  const box = $('langPick');
+  if (!box.children.length) {
+    for (const code of I18N.LANGS) {
+      const b = document.createElement('button');
+      b.dataset.lang = code;
+      b.textContent = code.toUpperCase();
+      b.title = I18N.NAMES[code];
+      b.addEventListener('click', () => { vibrate(12); setLanguage(code, true); });
+      box.append(b);
+    }
+  }
+  for (const b of box.children) b.classList.toggle('on', b.dataset.lang === i18n.lang);
+}
+
+/** Avisos del PC: {"t":"aviso","msg":"…","code":"noKey","args":{"id":"…"}}. Si el móvil conoce el código, en su idioma. */
+function noticeText(m) {
+  const key = m.code ? `notice.${m.code}` : '';
+  return key && i18n.has(key) ? tr(key, m.args) : m.msg;
+}
 
 const ICONS = {
   luces: 'i-low', largas: 'i-high', rafagas: 'i-flash', intermitente_izq: 'i-left', intermitente_der: 'i-right',
@@ -47,16 +113,30 @@ function connect() {
     try { m = JSON.parse(e.data); } catch { return; }
     if (m.t === 'tel') { state.tel = m; schedule(); }
     else if (m.t === 'info') onInfo(m);
-    else if (m.t === 'aviso') toast(m.msg);
+    else if (m.t === 'aviso') toast(noticeText(m));
     else if (m.t === 'music') onMusic(m);
     else if (m.t === 'temas') onThemes(m);
     else if (m.t === 'tema') onTheme(m);
+    else if (m.t === 'dev') devReload(m.cmd);
   };
   ws.onclose = () => {
     setLink(false);
     setTimeout(connect, Math.min(3000, 250 * 2 ** retry++));
   };
   ws.onerror = () => ws.close();
+}
+
+// Solo con «simdash --dev»: el PC avisa al guardar un fichero de la web. CSS → se cambia la hoja sin recargar.
+function devReload(cmd) {
+  if (cmd !== 'css') { location.reload(); return; }
+  for (const old of document.querySelectorAll('link[rel="stylesheet"]')) {
+    const url = new URL(old.href);
+    url.searchParams.set('v', Date.now());
+    const link = old.cloneNode();
+    link.href = url.href;
+    link.onload = () => { old.remove(); cssDefaults = null; lastMaxRpm = 0; schedule(); };
+    old.after(link);
+  }
 }
 
 function send(obj) {
@@ -89,7 +169,7 @@ function onInfo(m) {
   state.info = m;
   setText($('car'), m.car ? `${m.car}${m.track ? ' · ' + m.track : ''}` : 'simdash');
   buildButtons(m.actions || []);
-  $('aboutInfo').textContent = `simdash ${m.version || ''} · ${m.source === 'demo' ? 'modo demo' : 'Assetto Corsa'}`;
+  $('aboutInfo').textContent = tr('settings.about', { version: m.version || '', source: tr(m.source === 'demo' ? 'source.demo' : 'source.ac') });
   lastMaxRpm = 0;
   schedule();
 }
@@ -105,29 +185,45 @@ function buildButtons(actions) {
   grid.style.setProperty('--cols', cols);
   for (const a of actions) {
     const el = document.createElement('button');
-    el.className = 'btn' + (a.mode === 'hold' ? ' hold' : '') + (COLORS[a.id] ? ' ' + COLORS[a.id] : '');
+    el.className = 'btn' + (COLORS[a.id] ? ' ' + COLORS[a.id] : '');
     el.dataset.id = a.id;
+    const name = actionName(a);
     const icon = ICONS[a.id];
     if (icon) {
       el.insertAdjacentHTML('beforeend', `<svg><use href="#${icon}"/></svg>`);
     } else {
       const t = document.createElement('span');
       t.className = 'txt';
-      t.textContent = a.name.slice(0, 3).toUpperCase();
+      t.textContent = name.slice(0, 3).toUpperCase();
       el.append(t);
     }
     const label = document.createElement('span');
     label.className = 'label';
-    label.textContent = a.name;
+    label.textContent = name;
     el.append(label);
+    if (a.mode === 'hold') {
+      const hold = document.createElement('span');
+      hold.className = 'hold';
+      hold.textContent = tr('btn.hold');
+      el.append(hold);
+    }
     const badge = document.createElement('span');
     badge.className = 'badge';
     el.append(badge);
-    el.title = a.keys ? `Tecla: ${a.keys}` : 'Sin tecla';
+    el.title = a.keys ? tr('btn.key', { keys: a.keys }) : tr('btn.noKey');
     bindButton(el, a);
     grid.append(el);
     buttons.set(a.id, { el, action: a, badge });
   }
+}
+
+/**
+ * Nombre del botón: el de simdash.json → "nombre". Las acciones incluidas que siguen con su nombre de fábrica
+ * (el PC lo marca con "builtin": true) salen traducidas por su id; las que el usuario ha renombrado, tal cual.
+ */
+function actionName(a) {
+  const key = `action.${a.id}`;
+  return a.builtin && i18n.has(key) ? tr(key) : a.name;
 }
 
 function vibrate(ms) { if (state.prefs.vibrate && navigator.vibrate) navigator.vibrate(ms); }
@@ -146,7 +242,7 @@ function bindButton(el, a) {
     active = false;
     el.classList.remove('down');
     if (a.mode === 'hold') { state.pressed.delete(a.id); send({ t: 'a', id: a.id, p: 'up' }); }
-    else if (commit && !send({ t: 'a', id: a.id, p: 'tap' })) toast('Sin conexión con el PC');
+    else if (commit && !send({ t: 'a', id: a.id, p: 'tap' })) toast(tr('toast.noLink'));
   };
   el.addEventListener('pointerdown', press);
   el.addEventListener('pointerup', () => release(true));
@@ -181,10 +277,11 @@ const ARC_LEN = 2 * Math.PI * ARC_R;
 const ARC_SWEEP = ARC_LEN * 0.75;
 let lastMaxRpm = 0;
 
-// Luces de cambio: las pone el tema (colores por zonas, forma, y si se encienden de izquierda a derecha o
-// desde los lados hacia el centro). rank[i] = a partir de cuántas «luces de RPM» se enciende la i.
-const DEFAULT_LEDS = { zonas: [{ color: '#2bff88', n: 5 }, { color: '#ffb020', n: 5 }, { color: '#ff3b3b', n: 5 }] };
-const leds = { levels: 15, rank: [], els: [] };
+// Luces de cambio: las pone el tema (colores por zonas, forma, si se encienden de izquierda a derecha o
+// desde los lados hacia el centro, si una zona entera se enciende de golpe y a qué ritmo parpadean al cambiar).
+// rank[i] = a partir de cuántas «luces de RPM» se enciende la i.
+const DEFAULT_LEDS = { zonas: [{ color: '#2bff88', n: 5 }, { color: '#ffc400', n: 5 }, { color: '#ff2d2d', n: 5 }] };
+const leds = { levels: 15, rank: [], els: [], blinkMs: 70 };
 
 function ledColors(style) {
   const zones = style && style.zonas && style.zonas.length ? style.zonas : DEFAULT_LEDS.zonas;
@@ -200,6 +297,15 @@ function buildLeds(style) {
   box.dataset.forma = (style && style.forma) || 'pastilla';
   leds.levels = half.length;
   leds.rank = full.map((_, i) => (full.length === half.length ? i : Math.min(i, full.length - 1 - i)));
+  if (style && style.porZonas) {
+    // Una zona entera se enciende a la vez, en cuanto toca su primera luz.
+    const zones = style.zonas && style.zonas.length ? style.zonas : DEFAULT_LEDS.zonas;
+    const firstOfZone = [];
+    let start = 0;
+    for (const z of zones) { for (let k = 0; k < z.n; k++) firstOfZone.push(start); start += z.n; }
+    leds.rank = leds.rank.map((r) => firstOfZone[r]);
+  }
+  leds.blinkMs = style && Number.isFinite(style.parpadeoMs) ? style.parpadeoMs : 70;
   leds.els = full.map((c) => {
     const el = document.createElement('i');
     el.style.setProperty('--c', c);
@@ -231,6 +337,19 @@ function buildTicks(maxRpm, shiftFrac) {
   }
   const start = Math.max(0, Math.min(1, shiftFrac));
   $('arcRed').style.strokeDasharray = `0 ${ARC_SWEEP * start} ${ARC_SWEEP * (1 - start)} ${ARC_LEN}`;
+
+  // Barra (temas con "reloj": "barra"): escala debajo y zona roja desde el punto de cambio.
+  const scale = $('tachScale');
+  scale.textContent = '';
+  for (let r = 0; r <= maxRpm + 1; r += step) {
+    const s = document.createElement('span');
+    s.style.left = `${(r / maxRpm) * 100}%`;
+    s.textContent = r / 1000;
+    if (r / maxRpm >= start) s.className = 'red';
+    if (r === 0) s.style.transform = 'none';
+    scale.append(s);
+  }
+  $('tachRed').style.left = `${start * 100}%`;
 }
 
 function fmtLap(ms) {
@@ -241,12 +360,12 @@ function fmtLap(ms) {
 }
 
 function tempColor(t) {
-  if (!(t > 1)) return '#2b3445';
-  if (t < 55) return '#3d7bff';
-  if (t < 70) return '#00e0ff';
+  if (!(t > 1)) return '#2b2f36';
+  if (t < 55) return '#2f6bff';
+  if (t < 70) return '#5ec8ff';
   if (t < 96) return '#2bff88';
-  if (t < 106) return '#ffb020';
-  return '#ff3b3b';
+  if (t < 106) return '#ffc400';
+  return '#ff2d2d';
 }
 
 const tyreEls = [...document.querySelectorAll('.tyre')].map((el) => ({ el, t: el.querySelector('b'), p: el.querySelector('span') }));
@@ -261,11 +380,11 @@ function render() {
   const on = !!(t && t.on);
   setClass(document.body, 'ac-off', !on);
   if (!state.linkOk) {
-    setText($('offlineTitle'), 'Sin conexión con el PC');
-    setText($('offlineText'), '¿Está simdash abierto en el PC y el móvil en la misma Wi-Fi? Reintentando…');
+    setText($('offlineTitle'), tr('off.linkTitle'));
+    setText($('offlineText'), tr('off.linkText'));
   } else {
-    setText($('offlineTitle'), 'Esperando a Assetto Corsa…');
-    setText($('offlineText'), 'Arranca una sesión en Content Manager y esto se enciende solo.');
+    setText($('offlineTitle'), tr('off.waitTitle'));
+    setText($('offlineText'), tr('off.waitText'));
   }
   if (!on) { renderButtons(null); return; }
 
@@ -284,13 +403,14 @@ function render() {
   setText($('rpm'), String(t.rpm));
   const frac = Math.max(0, Math.min(1.02, t.rpm / maxRpm));
   $('arcVal').style.strokeDasharray = `${ARC_SWEEP * Math.min(1, frac)} ${ARC_LEN}`;
+  $('tachFill').style.clipPath = `inset(0 ${(100 - Math.min(1, frac) * 100).toFixed(2)}% 0 0)`;
 
   // Luces de cambio
   const lit = Math.max(0, Math.min(leds.levels, Math.ceil((frac - shift.start) / (shift.shift - shift.start) * leds.levels)));
   const shiftNow = frac >= shift.shift;
   const ledBox = $('leds');
   setClass(ledBox, 'shift', shiftNow);
-  setClass(ledBox, 'blink', shiftNow && Math.floor(performance.now() / 70) % 2 === 0);
+  setClass(ledBox, 'blink', shiftNow && leds.blinkMs > 0 && Math.floor(performance.now() / leds.blinkMs) % 2 === 0);
   for (let i = 0; i < leds.els.length; i++) setClass(leds.els[i], 'on', leds.rank[i] < lit);
   setClass($('gear'), 'shift', shiftNow && !t.lim);
   setClass($('gear'), 'limit', !!t.lim);
@@ -307,7 +427,7 @@ function render() {
     setText(tyreEls[i].t, temp > 1 ? `${Math.round(temp)}°` : '--°');
     setText(tyreEls[i].p, psi > 1 ? (bar ? (psi * 0.0689476).toFixed(2) : psi.toFixed(1)) : '--');
     const c = tempColor(temp);
-    if (tyreEls[i].el._c !== c) { tyreEls[i].el._c = c; tyreEls[i].el.style.setProperty('--c', c); }
+    if (tyreEls[i].el._c !== c) { tyreEls[i].el._c = c; tyreEls[i].el.style.setProperty('--t', c); setClass(tyreEls[i].el, 'cold', !(temp > 1)); }
   }
 
   // G
@@ -343,9 +463,9 @@ function render() {
   $('fuelBar').style.width = `${Math.round(ff * 100)}%`;
   setClass($('fuelBar').parentElement, 'low', ff < 0.1);
   const lines = [];
-  if (t.l100 > 0) lines.push(`≈ ${Math.round(t.fuel / t.l100 * 100)} km · ${t.l100.toFixed(1)} L/100`);
-  if (t.fpl > 0) lines.push(`${(t.fuel / t.fpl).toFixed(1)} vueltas · ${t.fpl.toFixed(2)} L/v`);
-  setText($('fuelInfo'), lines.join('\n') || 'calculando consumo…');
+  if (t.l100 > 0) lines.push(tr('drive.range', { km: Math.round(t.fuel / t.l100 * 100), l100: t.l100.toFixed(1) }));
+  if (t.fpl > 0) lines.push(tr('drive.lapsLeft', { laps: (t.fuel / t.fpl).toFixed(1), fpl: t.fpl.toFixed(2) }));
+  setText($('fuelInfo'), lines.join('\n') || tr('drive.calc'));
 
   // Testigos
   const csp = !!t.csp;
@@ -365,7 +485,7 @@ function render() {
 
   if (!csp && !state.cspHintShown && state.info && state.info.source !== 'demo') {
     state.cspHintShown = true;
-    toast('Sin la app SimDash de CSP no hay testigos de luces ni intermitentes (mira el README)', 6000);
+    toast(tr('csp.hint'), 6000);
   }
 
   renderButtons(t);
@@ -407,10 +527,18 @@ function renderButtons(t) {
 
 // ---------------------------------------------------------------- temas
 // El PC elige el tema (coche > marca > defecto, o el que fijes) y lo manda; aquí solo se aplica.
-const REASONS = { coche: 'Por coche', marca: 'Por marca', defecto: 'Por defecto', fijado: 'Fijado para este coche', manual: 'Elegido a mano' };
-const KINDS = { defecto: 'Por defecto', marca: 'Marca', coche: 'Coche' };
-const RPM_SOURCES = ['limitador real del coche (app de CSP)', 'maxRpm de AC', 'lo máximo visto hasta ahora (AC no lo da)'];
+const reasonText = (r) => (r ? tr(`reason.${r}`) : '');
 let themeVars = [];
+
+/**
+ * Por qué se eligió el tema, en el idioma del móvil. El PC manda {"code","car","brand","from","carId"}
+ * en "porque"/"autoPorque"; los PCs con un simdash anterior solo mandan el texto en español ("detalle").
+ */
+function whyText(why, fallback) {
+  if (!why || !why.code || !i18n.has(`why.${why.code}`)) return fallback || '';
+  const from = why.from ? tr(`from.${why.from}`, { carId: why.carId }) : '';
+  return tr(`why.${why.code}`, { car: why.car, brand: why.brand, from, carId: why.carId });
+}
 
 function onThemes(m) {
   state.themes = new Map((m.lista || []).map((t) => [t.id, t]));
@@ -425,7 +553,7 @@ function onTheme(m, quiet = false) {
   const def = state.themes.get(m.id) || state.themes.get('defecto');
   if (def && def.id !== state.appliedTheme) {
     applyTheme(def);
-    if (before && !quiet) toast(`Tema ${def.nombre} · ${(REASONS[m.motivo] || '').toLowerCase()}`);
+    if (before && !quiet) toast(tr('theme.toast', { name: def.nombre, reason: reasonText(m.motivo).toLowerCase() }));
   }
   setText($('settingsTheme'), def ? def.nombre : '—');
   if (!$('themes').hidden) renderThemeSheet();
@@ -465,6 +593,7 @@ function applyTheme(def) {
   for (const [k, v] of Object.entries(themeVarsOf(def))) { root.setProperty(k, v); themeVars.push(k); }
   state.appliedTheme = def.id;
   document.body.dataset.tema = def.id;
+  document.body.dataset.reloj = def.reloj || 'esfera';
   buildLeds(def.luces);
   const badge = $('badge');
   badge.textContent = def.insignia || '';
@@ -486,17 +615,17 @@ function renderThemeSheet() {
   const def = state.themes.get(m.id);
   setText($('themeNow'), def ? def.nombre : '—');
   const auto = state.themes.get(m.auto);
-  let why = `${REASONS[m.motivo] || ''}. ${m.detalle || ''}`;
-  if ((m.motivo === 'manual' || m.motivo === 'fijado') && auto) why += ` Automático sería ${auto.nombre}: ${m.autoDetalle || ''}`;
+  let why = `${reasonText(m.motivo)}. ${whyText(m.porque, m.detalle)}`;
+  if ((m.motivo === 'manual' || m.motivo === 'fijado') && auto) why += ` ${tr('theme.autoWould', { name: auto.nombre, detail: whyText(m.autoPorque, m.autoDetalle) })}`;
   $('themeWhy').textContent = why.trim();
   const t = state.tel;
   const shift = (state.info && state.info.shift) || { start: 0.7, shift: 0.94 };
   $('themeRpm').textContent = t && t.on
-    ? `Luces de cambio hasta ${t.mrpm} rpm: ${RPM_SOURCES[t.mrs] || ''}. Se encienden desde el ${Math.round(shift.start * 100)} % y avisan de cambiar al ${Math.round(shift.shift * 100)} % (simdash.json → lucesCambio).`
+    ? tr('theme.rpm', { rpm: t.mrpm, source: tr(`rpmsrc.${t.mrs}`), start: Math.round(shift.start * 100), shift: Math.round(shift.shift * 100) })
     : '';
   $('btnThemeAuto').hidden = m.motivo !== 'manual';
   $('btnThemePin').hidden = !m.coche || m.motivo === 'fijado';
-  $('btnThemePin').textContent = def ? `Fijar ${def.nombre} para este coche` : 'Fijar para este coche';
+  $('btnThemePin').textContent = def ? tr('theme.pin', { name: def.nombre }) : tr('theme.pinGeneric');
   $('btnThemeUnpin').hidden = !m.fijado;
   $('btnDemoCar').hidden = !m.demo;
 
@@ -510,11 +639,11 @@ function renderThemeSheet() {
     const stops = full.map((c, i) => `${c} ${(i / full.length) * 100}% ${((i + 1) / full.length) * 100}%`).join(', ');
     b.innerHTML = '<span class="sw-name"></span><span class="sw-gear">3</span><span class="sw-kind"></span><span class="sw-leds"></span><span class="sw-tags"></span>';
     b.querySelector('.sw-name').textContent = th.nombre;
-    b.querySelector('.sw-kind').textContent = KINDS[th.tipo] || '';
+    b.querySelector('.sw-kind').textContent = th.tipo ? tr(`kind.${th.tipo}`) : '';
     b.querySelector('.sw-leds').style.background = `linear-gradient(90deg, ${stops})`;
     const tags = [];
-    if (th.id === m.auto) tags.push('auto');
-    if (th.id === m.fijado) tags.push('fijado');
+    if (th.id === m.auto) tags.push(tr('theme.tagAuto'));
+    if (th.id === m.fijado) tags.push(tr('theme.tagPinned'));
     for (const tag of tags) { const s = document.createElement('span'); s.textContent = tag; b.querySelector('.sw-tags').append(s); }
     b.addEventListener('click', () => { vibrate(12); send({ t: 'tema', cmd: 'elegir', id: th.id }); });
     grid.append(b);
@@ -528,7 +657,7 @@ $('themes').addEventListener('click', (e) => { if (e.target === $('themes')) $('
 $('btnThemeAuto').addEventListener('click', () => { vibrate(12); send({ t: 'tema', cmd: 'auto' }); });
 $('btnThemePin').addEventListener('click', () => {
   vibrate(20);
-  if (send({ t: 'tema', cmd: 'fijar' })) toast('Tema fijado para este coche (se guarda en el PC)');
+  if (send({ t: 'tema', cmd: 'fijar' })) toast(tr('theme.pinned'));
 });
 $('btnThemeUnpin').addEventListener('click', () => { vibrate(12); send({ t: 'tema', cmd: 'soltar' }); });
 $('btnDemoCar').addEventListener('click', () => { vibrate(12); send({ t: 'demo', cmd: 'coche' }); });
@@ -550,9 +679,9 @@ function fmtTime(s) {
 function renderMusic() {
   const m = music.m;
   const on = !!(m && m.on);
-  setText($('musicApp'), on ? (m.app || 'Música') : 'Nada sonando');
-  setText($('musicTitle'), on ? (m.title || 'Sin título') : 'Pon música en el PC');
-  setText($('musicArtist'), on ? [m.artist, m.album].filter(Boolean).join(' · ') : 'Spotify, YouTube, el reproductor de Windows…');
+  setText($('musicApp'), on ? (m.app || tr('music.app')) : tr('music.nothing'));
+  setText($('musicTitle'), on ? (m.title || tr('music.untitled')) : tr('music.putOn'));
+  setText($('musicArtist'), on ? [m.artist, m.album].filter(Boolean).join(' · ') : tr('music.hint'));
   $('playIcon').setAttribute('href', on && m.playing ? '#i-pause' : '#i-play');
   const art = on ? m.art : '';
   if (art !== music.art) {
@@ -563,21 +692,13 @@ function renderMusic() {
     } else {
       img.removeAttribute('src');
       img.classList.remove('on');
-      $('musicBg').classList.remove('on');
     }
   }
   updateMusicProgress();
 }
 
-$('cover').addEventListener('load', () => {
-  $('cover').classList.add('on');
-  $('musicBg').style.backgroundImage = `url("${$('cover').src}")`;
-  $('musicBg').classList.add('on');
-});
-$('cover').addEventListener('error', () => {
-  $('cover').classList.remove('on');
-  $('musicBg').classList.remove('on');
-});
+$('cover').addEventListener('load', () => $('cover').classList.add('on'));
+$('cover').addEventListener('error', () => $('cover').classList.remove('on'));
 
 function updateMusicProgress() {
   const m = music.m;
@@ -601,7 +722,7 @@ for (const b of document.querySelectorAll('[data-cmd]')) {
     if (!b.classList.contains('down')) return;
     b.classList.remove('down');
     if (!commit) return;
-    if (!send({ t: 'm', cmd: b.dataset.cmd })) { toast('Sin conexión con el PC'); return; }
+    if (!send({ t: 'm', cmd: b.dataset.cmd })) { toast(tr('toast.noLink')); return; }
     // Respuesta inmediata en el botón; el PC confirma al momento.
     if (b.dataset.cmd === 'toggle' && music.m && music.m.on) {
       updateMusicProgress();
@@ -624,8 +745,9 @@ function buildDots() {
   const dots = $('dots');
   pages.forEach((p, i) => {
     const b = document.createElement('button');
-    b.setAttribute('aria-label', p.dataset.title);
-    b.addEventListener('click', () => goTo(i));
+    b.innerHTML = `<i>0${i + 1}</i><span></span>`;
+    b.querySelector('span').textContent = tr(p.dataset.tab);
+    b.addEventListener('click', () => { vibrate(8); goTo(i); });
     dots.append(b);
   });
 }
@@ -651,7 +773,7 @@ window.addEventListener('resize', () => { goTo(state.page, false); drawMirror();
 // Solo se conecta (y el PC solo captura) mientras esta pantalla está a la vista.
 const mirror = {
   ws: null, wanted: false, closeTimer: 0, retryTimer: 0,
-  calib: false, zona: null, sel: null, status: '',
+  calib: false, zona: null, sel: null, status: '', msgKey: '', msgVars: null,
   img: null, busy: false, pending: null, drawRect: null,
   frames: 0, fps: 0, fpsAt: performance.now(),
 };
@@ -675,23 +797,25 @@ function openMirror() {
   ws.onclose = () => {
     mirror.ws = null;
     if (mirror.calib) exitCalib();
-    showMirrorMsg(mirror.wanted ? 'Sin conexión con el retrovisor. Reintentando…' : '');
+    showMirrorMsg(mirror.wanted ? 'mirror.retry' : '');
     clearTimeout(mirror.retryTimer);
     if (mirror.wanted) mirror.retryTimer = setTimeout(openMirror, 1500);
   };
   ws.onerror = () => ws.close();
 }
 
-function showMirrorMsg(text) {
+function showMirrorMsg(key, vars) {
   const el = $('mirrorMsg');
-  el.textContent = text;
-  el.hidden = !text;
+  mirror.msgKey = key;
+  mirror.msgVars = vars || null;
+  el.textContent = key ? tr(key, vars) : '';
+  el.hidden = !key;
 }
 
 function onMirrorStatus(m) {
   mirror.zona = m.zona;
   mirror.status = m.status || '';
-  if (m.status && m.status.startsWith('Error')) showMirrorMsg(`No se puede capturar la pantalla. ${m.status}`);
+  if (m.status && m.status.startsWith('Error')) showMirrorMsg('mirror.error', { status: m.status });
   if (m.mode === 'calibrar') enterCalib(); else exitCalib();
   updateMirrorInfo();
 }
@@ -737,7 +861,7 @@ function updateMirrorInfo() {
   const parts = [];
   if (mirror.status && !mirror.status.startsWith('Error')) parts.push(mirror.status);
   if (mirror.ws) parts.push(`${mirror.fps} fps`);
-  if (mirror.calib) parts.push('arrastra para marcar la zona del retrovisor');
+  if (mirror.calib) parts.push(tr('mirror.drag'));
   setText($('mirrorInfo'), parts.join(' · '));
 }
 
@@ -829,7 +953,7 @@ $('mirrorStage').addEventListener('pointercancel', endDrag);
 
 function mirrorSend(obj) {
   if (mirror.ws && mirror.ws.readyState === WebSocket.OPEN) { mirror.ws.send(JSON.stringify(obj)); return true; }
-  toast('Sin conexión con el retrovisor');
+  toast(tr('mirror.noLink'));
   return false;
 }
 
@@ -838,8 +962,8 @@ $('btnCalibCancel').addEventListener('click', () => { vibrate(12); mirrorSend({ 
 $('btnCalibSave').addEventListener('click', () => {
   vibrate(20);
   const s = mirror.sel;
-  if (!s) { toast('Marca la zona arrastrando el dedo'); return; }
-  if (mirrorSend({ cmd: 'zona', x: s.x, y: s.y, w: s.w, h: s.h })) { exitCalib(); toast('Zona guardada'); }
+  if (!s) { toast(tr('mirror.markFirst')); return; }
+  if (mirrorSend({ cmd: 'zona', x: s.x, y: s.y, w: s.w, h: s.h })) { exitCalib(); toast(tr('mirror.saved')); }
 });
 
 
@@ -908,6 +1032,7 @@ function openSettings() {
   $('optBar').checked = state.prefs.bar;
   $('optVibrate').checked = state.prefs.vibrate;
   $('optWake').checked = state.prefs.wake;
+  renderLangPicker();
   renderInstallInfo();
   $('settings').hidden = false;
 }
@@ -916,18 +1041,19 @@ async function renderInstallInfo() {
   const box = $('installInfo');
   const t = state.tel;
   const parts = [];
-  if (t && t.on) parts.push(t.csp ? '✅ App SimDash de CSP: conectada (hay testigos).' : '⚠️ App SimDash de CSP: no detectada. Sin ella no hay testigos de luces, intermitentes ni limpias.');
+  // [clase, html]: «ok» y «warn» pintan la raya de la izquierda en verde o ámbar (nada de emojis).
+  if (t && t.on) parts.push(t.csp ? ['ok', tr('install.cspOk')] : ['warn', tr('install.cspMissing')]);
   if (isStandalone()) {
-    parts.push('✅ Funcionando como app instalada.');
+    parts.push(['ok', tr('install.standalone')]);
   } else if (window.isSecureContext) {
-    parts.push('Para instalarla: menú ⋮ de Chrome → <b>Añadir a pantalla de inicio</b> → Instalar.');
+    parts.push(['', tr('install.secure')]);
   } else {
     let https = null;
     try { const r = await fetch('/api/estado'); const j = await r.json(); if (j.httpsPort) https = `https://${location.hostname}:${j.httpsPort}/`; } catch { /* sin API */ }
-    parts.push('Ahora mismo va por HTTP: funciona todo, pero Chrome no deja instalarla como app de verdad ni usar el bloqueo de pantalla oficial (se usa un truco).');
-    if (https) parts.push(`Para instalarla: descarga el <a href="/certificado">certificado de simdash</a>, instálalo en Ajustes → Seguridad → Cifrado y credenciales → Instalar certificado → <b>Certificado de CA</b>, y abre <a href="${https}">${https}</a>. Detalles en el README.`);
+    parts.push(['', tr('install.http')]);
+    if (https) parts.push(['', tr('install.https', { url: https })]);
   }
-  box.innerHTML = parts.map((p) => `<p>${p}</p>`).join('');
+  box.innerHTML = parts.map(([cls, p]) => `<p class="${cls}">${p}</p>`).join('');
 }
 
 $('btnSettings').addEventListener('click', openSettings);
@@ -953,9 +1079,14 @@ buildLeds(DEFAULT_LEDS);
 buildDots();
 const savedPage = Math.min(pages.length - 1, Number(location.hash.replace('#', '')) || Number(localStorage.getItem('simdash.page')) || 0);
 state.page = -1;
-requestAnimationFrame(() => { goTo(savedPage, false); onScroll(); });
-connect();
-render();
+// Idioma: el elegido en este móvil; si no hay, el del teléfono si es uno de los cuatro; si no, inglés.
+setLanguage(I18N.pick(localStorage.getItem(I18N.STORAGE_KEY), navigator.languages || [navigator.language])).finally(() => {
+  document.body.classList.remove('booting');
+  if (!mirror.img) showMirrorMsg('mirror.connecting');
+  requestAnimationFrame(() => { goTo(savedPage, false); onScroll(); });
+  connect();
+  render();
+});
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
