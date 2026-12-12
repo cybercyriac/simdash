@@ -65,16 +65,16 @@ public sealed class ThemeService
             switch (cmd)
             {
                 case "elegir":
-                    if (_resolver.Catalog.Find(id) is null) return Notice($"No hay ningún tema «{id}»");
+                    if (_resolver.Catalog.Find(id) is null) return ClientHub.Notice($"No hay ningún tema «{id}»", "noTheme", id);
                     _manual = id;
                     break;
                 case "auto":
                     _manual = null;
                     break;
                 case "fijar":
-                    if (_carId.Length == 0) return Notice("No hay coche en pista para fijarle el tema");
+                    if (_carId.Length == 0) return ClientHub.Notice("No hay coche en pista para fijarle el tema", "noCarToPin");
                     var theme = id is null ? _choice.Theme : _resolver.Catalog.Find(id);
-                    if (theme is null) return Notice($"No hay ningún tema «{id}»");
+                    if (theme is null) return ClientHub.Notice($"No hay ningún tema «{id}»", "noTheme", id);
                     EditPins(pins => pins[_carId] = theme.Id);
                     _manual = null;
                     Save($"Tema «{theme.Name}» fijado para {_carId}.");
@@ -143,9 +143,11 @@ public sealed class ThemeService
             ["id"] = c.Theme.Id,
             ["motivo"] = c.Reason,
             ["detalle"] = c.Detail,
+            ["porque"] = WhyWire(c.Why),
             ["auto"] = c.Auto.Id,
             ["autoMotivo"] = c.AutoReason,
             ["autoDetalle"] = c.AutoDetail,
+            ["autoPorque"] = WhyWire(c.AutoWhy),
             ["fijado"] = _carId.Length > 0 ? PinnedId() : null,
             ["coche"] = _carId,
             ["marca"] = c.Brand.Label,
@@ -154,6 +156,14 @@ public sealed class ThemeService
         }));
     }
 
-    private static byte[] Notice(string text) =>
-        JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, string> { ["t"] = "aviso", ["msg"] = text });
+    /// <summary>{"code":"car","car":"Supra MKIV","brand":"Toyota","from":"ui","carId":"…"}: el móvil lo traduce.</summary>
+    internal static Dictionary<string, string> WhyWire(ThemeWhy why)
+    {
+        var d = new Dictionary<string, string> { ["code"] = why.Code };
+        if (why.Car is not null) d["car"] = why.Car;
+        if (why.Brand is not null) d["brand"] = why.Brand;
+        if (why.From is not null) d["from"] = why.From;
+        if (why.CarId is not null) d["carId"] = why.CarId;
+        return d;
+    }
 }
