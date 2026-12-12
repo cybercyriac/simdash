@@ -2,7 +2,7 @@
 
 **English** | [Español](README.es.md)
 
-**Assetto Corsa** dashboard and button box on your phone. A small program on the PC (`simdash.exe`) reads AC's telemetry and serves a web page on your home network. It presses keys when you tap the phone's buttons, lets you control the PC's music and mirrors a part of the PC screen (the rear-view mirror) to the phone.
+**Assetto Corsa** dashboard and button box on your phone. A small program on the PC (`simdash.exe`) reads AC's telemetry and serves a web page on your home network. It presses keys when you tap the phone's buttons, lets you control the PC's music, mirrors a part of the PC screen (the rear-view mirror) to the phone and drives **OBS** (clips, recording, scenes, mic) without letting go of the wheel.
 
 | Drive | Buttons |
 |---|---|
@@ -13,6 +13,8 @@
 | ![Mirror](docs/capturas/5-retrovisor.png) | ![Adjust area](docs/capturas/6-ajustar-zona.png) |
 | **Settings** | **Waiting for the game** |
 | ![Settings](docs/capturas/7-ajustes.png) | ![Waiting](docs/capturas/8-espera.png) |
+| **OBS** (demo: recording, replay buffer on) | **OBS clip with the replay buffer off** |
+| ![OBS](docs/capturas/obs/1-obs.png) | ![Replay buffer off](docs/capturas/obs/2-replay-apagado.png) |
 
 Built for **classic AC + Content Manager + Custom Shaders Patch (CSP)**, with **No Hesi** servers in mind (traffic, highways, street cars with lights, indicators and wipers). It works the same in any session, online or offline.
 
@@ -97,6 +99,10 @@ Good to know:
 - If the image is **black**, run AC in **borderless window** instead of exclusive full screen (the console warns you).
 - **Latency**: not measured yet without Windows. Given how it works (capture + a few ms of JPEG + Wi-Fi) it should be around 50–150 ms; 5 GHz Wi-Fi helps. If it stutters, lower `"fps"` to 20 or `"anchoMax"` to 640.
 - **WebRTC** was ruled out: with a small area almost all the latency is the Wi-Fi, and WebRTC would need a video encoder and a negotiation that make the exe much more complex for little gain. If JPEG falls short, it is the next step.
+
+### OBS
+
+The last screen: a big **OBS clip**, **Record/Stop** with the time, **Replay buffer** and **Mic**, and OBS's **scenes** to switch with one tap. Everything in [OBS](#obs).
 
 ### Parking camera (research, not implemented)
 
@@ -222,6 +228,47 @@ Each theme is a JSON file. Your own needs **no rebuild**: create a `simdash-tema
 
 Warning colours (telltales, tyre temperature, delta) do not change with the theme: green is good, amber is caution and red is danger in all of them.
 
+## OBS
+
+simdash talks to **OBS Studio** (28 or newer) through **obs-websocket** 5, the server built into OBS. From the phone:
+
+- **OBS clip**: saves the last seconds as a video (OBS's *replay buffer*). When it is saved, the phone vibrates twice and shows the file name. If the replay buffer is off, a big **Turn on replay buffer** button appears.
+- **Record / Stop**, with the time, also in the top bar (red **● 2:47**) on every screen. **RPL** in green = replay buffer on. Tap either to go to the OBS screen.
+- **Replay buffer** on/off.
+- **Scenes**: OBS's list in its order; the current one is lit.
+- **Mic**: mute/unmute the OBS mic (the one in *Settings → Audio → Mic/Aux*; otherwise the first audio input capture; or the one set in `"micro"`).
+
+The button screen also gets **OBS clip** and **OBS record** at the end.
+
+**CSP clip is not OBS clip**: *CSP clip* (button screen, `Ctrl+Shift+S`) saves an **AC replay** (the one you watch with the game's replay camera); *OBS clip* saves a **video** of whatever OBS captures.
+
+If OBS is closed nothing breaks: the rest of simdash keeps working and it connects by itself when you open OBS (also after closing and reopening it). The console says so: "OBS conectado (OBS 31.0.2)", "● OBS grabando", "Clip de OBS guardado: Replay … .mkv", "OBS: contraseña incorrecta…".
+
+### In OBS (once)
+
+1. **WebSocket server**: *Tools → WebSocket Server Settings*:
+   - Tick **Enable WebSocket server**.
+   - **Server Port**: `4455` (the default).
+   - Keep **Enable Authentication** ticked. Click **Show Connect Info** and copy the **password**.
+2. **Replay buffer** (for OBS clip): *Settings → Output*.
+   - **Simple** output mode: under *Recording*, **Recording Quality** can't be "Same as stream" (OBS doesn't allow the replay buffer with it); pick e.g. "High Quality, Medium File Size". Below, tick **Enable Replay Buffer** and set **Maximum Replay Time** (the seconds each clip keeps; 30–60 is good for No Hesi).
+   - **Advanced** mode: *Replay Buffer* tab, tick **Enable Replay Buffer** and set the maximum time.
+   - Clips go to the **recording path** of *Settings → Output*, as `Replay 2026-12-12 21-03-11.mkv`.
+3. The replay buffer has to be **started** each time you open OBS (OBS's *Start Replay Buffer* button, or **Replay buffer** on the phone). While it is on it keeps the last seconds in memory; it only writes a file when you tap **OBS clip**.
+
+### In `simdash.json`
+
+```json
+"obs": { "activo": true, "host": "127.0.0.1", "puerto": 4455, "password": "the-OBS-one", "micro": "" }
+```
+
+- `"password"`: the one from *Show Connect Info*. Empty if you turned authentication off in OBS.
+- `"host"` and `"puerto"`: OBS on this same PC (`127.0.0.1`), port 4455. If OBS runs on another PC, its IP (and allow the port in that PC's firewall).
+- `"micro"`: the exact name of the audio input the **Mic** button mutes (as shown in OBS's mixer). Empty = automatic.
+- `"activo": false`: simdash doesn't try to connect, the OBS screen says "OBS turned off" and the button screen has no OBS buttons.
+
+An older `simdash.json` has no `"obs"`: add it by hand (with simdash closed), otherwise the defaults above are used **without a password** and the phone says "OBS asks for a password".
+
 ## The keys: `simdash.json`
 
 Each button is an action with a key combination. simdash presses them with `SendInput` using **scancodes** (like a real keyboard: both DirectInput and the rest of Windows see them), respecting your keyboard layout.
@@ -245,7 +292,7 @@ The defaults are the **stock AC and CSP keys**. Actions without a stock key use 
 | Look back (hold) | `mirar_atras` | `F15` | AC · Glance back → **bind in CM** |
 | TC + / TC − | `tc_mas`, `tc_menos` | `Ctrl+T`, `Ctrl+Shift+T` | AC |
 | ABS + / ABS − | `abs_mas`, `abs_menos` | `Ctrl+A`, `Ctrl+Shift+A` | AC |
-| Save clip | `guardar_clip` | `Ctrl+Shift+S` | CSP · Saves a replay of the last 30 s |
+| CSP clip | `guardar_clip` | `Ctrl+Shift+S` | CSP · Saves an AC replay of the last 30 s (the OBS video is **OBS clip**) |
 
 Each action in `simdash.json` looks like this:
 
@@ -259,7 +306,7 @@ Each action in `simdash.json` looks like this:
 - `boton`: virtual gamepad button (see below).
 - You can **add actions**: copy one and change its `id` and key (e.g. `"extra_b"` with `"Alt+NumPad8"` for CSP's Extra option B). The order of the list is the order of the button screen.
 
-Other options: `"puerto"` (8080), `"https"` and `"puertoHttps"` (8443), `"frecuenciaHz"` (updates per second to the phone, 30), `"pulsacionMs"` (how long a key is held on a tap, 70 ms: AC reads the keyboard once per frame and shorter presses can be missed), `"mantenerMaxMs"` (safety: a "stuck" horn is released after 8 s), `"instalarAppCsp"` and `"carpetaAC"`.
+Other options: `"obs"` (see [OBS](#obs)), `"puerto"` (8080), `"https"` and `"puertoHttps"` (8443), `"frecuenciaHz"` (updates per second to the phone, 30), `"pulsacionMs"` (how long a key is held on a tap, 70 ms: AC reads the keyboard once per frame and shorter presses can be missed), `"mantenerMaxMs"` (safety: a "stuck" horn is released after 8 s), `"instalarAppCsp"` and `"carpetaAC"`.
 
 After editing `simdash.json`, close and reopen simdash. If something is mistyped, the console tells you what and on which line.
 
@@ -333,6 +380,9 @@ I do not know of any server setting that blocks CSP Lua apps; if a server did, y
 - **A button warns "no key"**: that action has `"teclas": ""` in `simdash.json`.
 - **Light telltales are off**: the CSP app is missing or not loading (check its window in game).
 - **The phone screen turns off**: tap the screen once after opening it (Chrome needs a tap to enable "keep screen on"); HTTPS works better.
+- **The OBS screen says "OBS isn't open"** with OBS open: *Enable WebSocket server* is off in OBS (*Tools → WebSocket Server Settings*) or the port isn't the one in `simdash.json`.
+- **"OBS asks for a password" / "Wrong password"**: copy the one from *Show Connect Info* into `simdash.json` → `"obs"` → `"password"` and restart simdash.
+- **OBS clip says the replay buffer isn't enabled**: enable it in *Settings → Output* (see [In OBS](#in-obs-once)); in Simple mode, change the recording quality from "Same as stream".
 - **The mirror is black or frozen**: AC in "borderless window"; check that the virtual mirror is on (F11) and that the saved area covers it (Adjust area).
 - **The theme is not my car's**: on the phone, the theme picker says why it chose it. If it says "guessed from the id" and the console warned it cannot find the Assetto Corsa folder, set `"carpetaAC"` in `simdash.json` so it reads `ui_car.json`. For a specific car, pick the theme and **Pin to this car**.
 
@@ -348,7 +398,8 @@ What could not be tested without Windows, in the order it makes sense to do it:
 6. Music with Spotify or YouTube playing: title, cover, play/pause, next, volume.
 7. Mirror: Adjust area over the virtual mirror, save, and see whether the latency is acceptable while driving.
 8. Themes: with the Civic Type R, a BMW M, an Audi RS, the Evo and the Supra, the console says "Theme: … (car). … from ui_car.json" when you get on track and the phone switches by itself. Also try a mod with an odd name, pin a theme from the theme picker and check it is remembered when you come back with that car.
-9. Optional: HTTPS certificate and installing as an app; virtual gamepad with ViGEmBus.
+9. OBS: with the WebSocket server on and the password in `simdash.json`, the console says "OBS conectado". On the phone (OBS screen): Record/Stop (time in the top bar), switch scene, Mic, turn the replay buffer off and tap OBS clip ("Turn on replay buffer" appears), turn it on and save a clip. Close OBS and reopen it: it reconnects by itself.
+10. Optional: HTTPS certificate and installing as an app; virtual gamepad with ViGEmBus.
 
 ## Development (without Windows)
 
@@ -391,6 +442,7 @@ Layout:
 - `src/SimDash/Input/` — key combinations, scancode table, `SendInput`, virtual gamepad and action queue.
 - `src/SimDash/Web/` — WebSocket, web files, certificates, IPs and QR.
 - `src/SimDash/Music/` — Windows "now playing" (and a fake playlist for the demo).
+- `src/SimDash/Obs/` — OBS: obs-websocket 5 client (password, reconnect, events), the service that sends its state to the phone and a fake one for the demo.
 - `src/SimDash/Mirror/` — mirror: screen capture with Windows Graphics Capture, JPEG and its WebSocket (and a fake SVG one for the demo).
 - `src/SimDash/web/` — the phone web app (plain HTML/CSS/JS, embedded in the exe); `i18n.js` and `lang/` are the languages.
 - `csp/SimDash/` — the CSP Lua app (also embedded in the exe).

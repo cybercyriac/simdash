@@ -11,6 +11,7 @@ using SimDash;
 using SimDash.Input;
 using SimDash.Mirror;
 using SimDash.Music;
+using SimDash.Obs;
 using SimDash.Setup;
 using SimDash.Telemetry;
 using SimDash.Themes;
@@ -73,6 +74,7 @@ IKeySender keys;
 IVirtualPad? pad = null;
 IMusicSource music;
 IMirrorSource mirror;
+IObsSource obs = demoSource is not null ? new DemoObsSource() : new ObsClient(config.Obs);
 #if WINDOWS
 if (demoSource is not null)
 {
@@ -123,7 +125,7 @@ if (config.Https)
 }
 builder.WebHost.ConfigureKestrel(k => k.ListenAnyIP(config.Port));
 
-var hub = new ClientHub { Music = music.CommandAsync, DemoCar = demoSource is null ? null : demoSource.NextCar };
+var hub = new ClientHub { Music = music.CommandAsync, Obs = obs.CommandAsync, DemoCar = demoSource is null ? null : demoSource.NextCar };
 var themeWarnings = new List<string>();
 var catalog = ThemeCatalog.Load(Path.Combine(appDir, "simdash-temas"), themeWarnings);
 foreach (var w in themeWarnings) Log.Warn(w);
@@ -138,6 +140,7 @@ var files = new StaticFiles(webFolder);
 builder.Services.AddSingleton(hub);
 builder.Services.AddHostedService(_ => new TelemetryService(source, hub, config, actionService, themes, demo ? "demo" : "ac"));
 builder.Services.AddHostedService(_ => new MusicService(music, hub));
+builder.Services.AddHostedService(_ => new ObsService(obs, hub));
 var mirrorService = new MirrorService(mirror, config, configPath);
 
 var app = builder.Build();
@@ -208,6 +211,7 @@ await app.WaitForShutdownAsync();
 source.Dispose();
 music.Dispose();
 mirror.Dispose();
+obs.Dispose();
 return 0;
 
 public partial class Program

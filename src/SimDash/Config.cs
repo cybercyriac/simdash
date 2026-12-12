@@ -36,6 +36,8 @@ public sealed class SimDashConfig
 
     [JsonPropertyName("temas")] public ThemesConfig Themes { get; set; } = new();
 
+    [JsonPropertyName("obs")] public ObsConfig Obs { get; set; } = new();
+
     [JsonPropertyName("acciones")] public List<ActionConfig> Actions { get; set; } = DefaultActions();
 
     public static readonly JsonSerializerOptions JsonOptions = new()
@@ -89,7 +91,9 @@ public sealed class SimDashConfig
     /// móvil lo enseña en su idioma; si el usuario lo ha cambiado, se respeta su texto.
     /// </summary>
     public static bool IsDefaultName(string id, string name) =>
-        DefaultNames.TryGetValue(id, out var def) && string.Equals(def.Trim(), name.Trim(), StringComparison.Ordinal);
+        DefaultNames.TryGetValue(id, out var def) && string.Equals(def.Trim(), name.Trim(), StringComparison.Ordinal)
+        // Nombre de fábrica anterior: antes de OBS, el clip de CSP se llamaba «Guardar clip».
+        || (id == "guardar_clip" && name.Trim() == "Guardar clip");
 
     /// <summary>
     /// Teclas por defecto. Las de AC y CSP son las suyas de fábrica; las acciones que no traen tecla
@@ -117,7 +121,7 @@ public sealed class SimDashConfig
         new("tc_menos", "TC −", "Ctrl+Shift+T", note: "AC · TC abajo (Ctrl+Shift+T)"),
         new("abs_mas", "ABS +", "Ctrl+A", note: "AC · ABS arriba (Ctrl+A)"),
         new("abs_menos", "ABS −", "Ctrl+Shift+A", note: "AC · ABS abajo (Ctrl+Shift+A)"),
-        new("guardar_clip", "Guardar clip", "Ctrl+Shift+S", note: "CSP · Guarda la repetición de los últimos 30 s (Ctrl+Shift+S)"),
+        new("guardar_clip", "Clip CSP", "Ctrl+Shift+S", note: "CSP · Guarda la repetición de AC de los últimos 30 s (Ctrl+Shift+S). El clip de vídeo de OBS va aparte (pantalla OBS)"),
     ];
 }
 
@@ -157,6 +161,19 @@ public sealed class MirrorRegion
     [JsonPropertyName("y")] public double Y { get; set; } = 0.0;
     [JsonPropertyName("ancho")] public double Width { get; set; } = 0.34;
     [JsonPropertyName("alto")] public double Height { get; set; } = 0.13;
+}
+
+/// <summary>OBS Studio por obs-websocket 5 (Herramientas → Ajustes del servidor WebSocket en OBS).</summary>
+public sealed class ObsConfig
+{
+    /// <summary>Conectarse a OBS. Si OBS está cerrado no pasa nada: simdash lo reintenta solo.</summary>
+    [JsonPropertyName("activo")] public bool Enabled { get; set; } = true;
+    [JsonPropertyName("host")] public string Host { get; set; } = "127.0.0.1";
+    [JsonPropertyName("puerto")] public int Port { get; set; } = 4455;
+    /// <summary>La de OBS (Herramientas → Ajustes del servidor WebSocket). Vacía si OBS no pide contraseña.</summary>
+    [JsonPropertyName("password")] public string Password { get; set; } = "";
+    /// <summary>Entrada de audio que silencia el botón Micro. Vacío = la de Mic/Aux de OBS o la primera captura de entrada de audio.</summary>
+    [JsonPropertyName("micro")] public string Mic { get; set; } = "";
 }
 
 public sealed class VirtualPadConfig

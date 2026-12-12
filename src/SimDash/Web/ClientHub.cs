@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Threading.Channels;
 using SimDash.Input;
 using SimDash.Music;
+using SimDash.Obs;
 
 namespace SimDash.Web;
 
@@ -22,6 +23,9 @@ public sealed class ClientHub
 
     /// <summary>Quién atiende los temas: (cmd, id) → aviso para el móvil o null.</summary>
     public Func<string?, string?, byte[]?>? Theme { get; set; }
+
+    /// <summary>Quién atiende los botones de OBS: (cmd, arg) → respuesta.</summary>
+    public Func<string?, string?, Task<ObsReply>>? Obs { get; set; }
 
     /// <summary>Solo en modo demo: cambiar de coche (id, o null = el siguiente).</summary>
     public Action<string?>? DemoCar { get; set; }
@@ -79,6 +83,11 @@ public sealed class ClientHub
         catch (Exception e) when (e is WebSocketException or OperationCanceledException) { }
     }
 
+    private void SendTo(int client, byte[] message)
+    {
+        if (_clients.TryGetValue(client, out var ch)) ch.Writer.TryWrite(message);
+    }
+
     private async Task ReceiveLoopAsync(WebSocket socket, int id, ActionService actions, CancellationToken ct)
     {
         var buffer = new byte[4096];
@@ -91,18 +100,20 @@ public sealed class ClientHub
                 break;
             }
             if (!result.EndOfMessage || result.MessageType != WebSocketMessageType.Text) continue; // mensajes nuestros: siempre pequeños
-            var reply = HandleMessage(buffer.AsSpan(0, result.Count), id, actions, Music, Theme, DemoCar);
+            var reply = HandleMessage(buffer.AsSpan(0, result.Count), id, actions, Music, Theme, DemoCar, Obs, SendTo);
             if (reply is not null && _clients.TryGetValue(id, out var ch)) ch.Writer.TryWrite(reply);
         }
     }
 
     /// <summary>
     /// {"t":"a","id":"luces","p":"tap"|"down"|"up"} → acción; {"t":"m","cmd":"toggle"|"next"|…} → música;
-    /// {"t":"tema","cmd":"elegir"|"auto"|"fijar"|"soltar","id":…} → temas; {"t":"demo","cmd":"coche","id":…} → coche de la demo.
+    /// {"t":"tema","cmd":"elegir"|"auto"|"fijar"|"soltar","id":…} → temas; {"t":"demo","cmd":"coche","id":…} → coche de la demo;
+    /// {"t":"obs","cmd":"clip"|"grabar"|"replay"|"replay_on"|"escena"|"micro","id":…} → OBS (la respuesta llega luego por <paramref name="later"/>).
     /// Devuelve un aviso para el móvil, si hace falta.
     /// </summary>
     internal static byte[]? HandleMessage(ReadOnlySpan<byte> json, int client, ActionService actions, Func<MusicCommand, Task<bool>>? music = null,
-        Func<string?, string?, byte[]?>? theme = null, Action<string?>? demoCar = null)
+        Func<string?, string?, byte[]?>? theme = null, Action<string?>? demoCar = null,
+        Func<string?, string?, Task<ObsReply>>? obs = null, Action<int, byte[]>? later = null)
     {
         string? type = null, actionId = null, phase = null, command = null;
         try
@@ -133,6 +144,18 @@ public sealed class ClientHub
             _ = music(cmd).ContinueWith(t => { if (t.IsFaulted) Log.Warn($"Música: {t.Exception!.GetBaseException().Message}"); }, TaskScheduler.Default);
             return null;
         }
+        if (type == "obs")
+        {
+            if (obs is null) return ObsService.SerializeReply(command, new ObsReply(false, "OBS no está disponible", Code: "unavailable"));
+            string? cmdName = command;
+            _ = obs(cmdName, actionId).ContinueWith(t =>
+            {
+                var r = t.IsCompletedSuccessfully ? t.Result : new ObsReply(false, $"OBS: {t.Exception?.GetBaseException().Message}", Code: "error", Arg: t.Exception?.GetBaseException().Message);
+                if (t.IsFaulted) Log.Warn($"OBS: {t.Exception!.GetBaseException().Message}");
+                later?.Invoke(client, ObsService.SerializeReply(cmdName, r));
+            }, TaskScheduler.Default);
+            return null;
+        }
         if (type == "tema") return theme is null ? Notice("Los temas no están disponibles", "themesUnavailable") : theme(command, actionId);
         if (type == "demo")
         {
@@ -153,11 +176,12 @@ public sealed class ClientHub
     /// Aviso para el móvil: {"t":"aviso","msg":"…","code":"noKey","args":{"id":"…"}}. "msg" (español) sigue ahí para
     /// las webs antiguas; la nueva traduce "code" (notice.&lt;code&gt; en lang/*.json) con "args".
     /// </summary>
-    internal static byte[] Notice(string text, string? code = null, string? id = null)
+    internal static byte[] Notice(string text, string? code = null, string? id = null, string? file = null)
     {
         var msg = new Dictionary<string, object> { ["t"] = "aviso", ["msg"] = text };
         if (code is not null) msg["code"] = code;
         if (id is not null) msg["args"] = new Dictionary<string, string> { ["id"] = id };
+        if (file is not null) msg["args"] = new Dictionary<string, string> { ["file"] = file };
         return JsonSerializer.SerializeToUtf8Bytes(msg);
     }
 }

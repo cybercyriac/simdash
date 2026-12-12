@@ -49,7 +49,7 @@ async function show(i) {
 // Esperar a que la demo complete una vuelta para que haya delta y consumo.
 await page.waitForFunction(() => document.getElementById('delta').textContent !== '—', { timeout: 120000 }).catch(() => console.warn('sin delta todavía'));
 
-const shots = (process.env.SHOTS || 'conduccion,botonera,2:4-musica,retrovisor,ajustes,espera,idiomas,qr,temas').split(',');
+const shots = (process.env.SHOTS || 'conduccion,botonera,2:4-musica,retrovisor,ajustes,espera,idiomas,qr,obs,temas').split(',');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const lang = (code) => page.evaluate((c) => setLanguage(c, false), code);
 if (shots.includes('conduccion')) {
@@ -157,6 +157,27 @@ if (shots.includes('qr')) {
   await qr.screenshot({ path: `${out}/9-qr.png` });
   console.log('9-qr.png');
   await qr.close();
+}
+
+if (shots.includes('obs')) {
+  // OBS de la demo: grabando, replay buffer encendido, tres escenas.
+  await mkdir(`${out}/obs`, { recursive: true });
+  await show(await page.evaluate(() => pages.findIndex((p) => p.id === 'obs')));
+  await page.waitForFunction(() => document.querySelectorAll('#obsScenes .scene').length > 0, { timeout: 5000 });
+  await new Promise((r) => setTimeout(r, 1200));
+  await page.screenshot({ path: `${out}/obs/1-obs.png` });
+  console.log('obs/1-obs.png');
+  // Con el replay buffer apagado, «OBS clip» ofrece encenderlo.
+  await page.evaluate(() => send({ t: 'obs', cmd: 'replay' }));
+  await page.waitForFunction(() => obs.m && !obs.m.rb, { timeout: 3000 });
+  await page.click('#obsClip');
+  await page.waitForFunction(() => !document.getElementById('obsOffer').hidden, { timeout: 3000 });
+  await new Promise((r) => setTimeout(r, 300));
+  await page.screenshot({ path: `${out}/obs/2-replay-apagado.png` });
+  console.log('obs/2-replay-apagado.png');
+  await page.click('#btnObsOffer');
+  await page.waitForFunction(() => obs.m && obs.m.rb, { timeout: 3000 });
+  await new Promise((r) => setTimeout(r, 2600)); // que se vaya el aviso
 }
 
 if (shots.includes('temas')) {

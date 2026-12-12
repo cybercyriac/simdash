@@ -2,7 +2,7 @@
 
 [English](README.md) | **Español**
 
-Dashboard y botonera de **Assetto Corsa** en el móvil. Un programa en el PC (`simdash.exe`) lee la telemetría de AC y sirve una web en tu red de casa. Pulsa teclas cuando tocas los botones del móvil, te deja manejar la música del PC y lleva al móvil una parte de la pantalla del PC (el retrovisor).
+Dashboard y botonera de **Assetto Corsa** en el móvil. Un programa en el PC (`simdash.exe`) lee la telemetría de AC y sirve una web en tu red de casa. Pulsa teclas cuando tocas los botones del móvil, te deja manejar la música del PC, lleva al móvil una parte de la pantalla del PC (el retrovisor) y controla **OBS** (clips, grabación, escenas, micro) sin soltar el volante.
 
 | Conducción | Botonera |
 |---|---|
@@ -13,6 +13,8 @@ Dashboard y botonera de **Assetto Corsa** en el móvil. Un programa en el PC (`s
 | ![Retrovisor](docs/capturas/5-retrovisor.png) | ![Ajustar zona](docs/capturas/6-ajustar-zona.png) |
 | **Ajustes** | **Esperando al juego** |
 | ![Ajustes](docs/capturas/7-ajustes.png) | ![Esperando](docs/capturas/8-espera.png) |
+| **OBS** (demo: grabando, replay buffer encendido) | **Clip OBS con el replay buffer apagado** |
+| ![OBS](docs/capturas/obs/1-obs.png) | ![Replay apagado](docs/capturas/obs/2-replay-apagado.png) |
 
 Hecho para **AC clásico + Content Manager + Custom Shaders Patch (CSP)**, pensando en servidores **No Hesi** (tráfico, autopista, coches de calle con luces, intermitentes y limpias). Funciona igual en cualquier sesión, online u offline.
 
@@ -97,6 +99,10 @@ Cosas a saber:
 - Si la imagen sale **negra**, pon AC en **ventana sin bordes** en vez de pantalla completa exclusiva (la consola avisa).
 - **Retraso**: no lo he podido medir sin Windows. Por cómo funciona (captura + JPEG de unos pocos ms + Wi-Fi) debería quedar en torno a 50–150 ms; con la Wi-Fi de 5 GHz, mejor. Si va a tirones, baja `"fps"` a 20 o `"anchoMax"` a 640.
 - Se descartó **WebRTC**: con una zona pequeña casi todo el retraso es la Wi-Fi, y WebRTC exigiría un codificador de vídeo y una negociación que complican mucho el exe para poca mejora. Si el JPEG se queda corto, es el siguiente paso.
+
+### OBS
+
+La última pantalla: **Clip OBS** en grande, **Grabar/Parar** con el tiempo, **Replay buffer** y **Micro**, y las **escenas** de OBS para cambiar con un toque. Todo en el apartado [OBS](#obs).
 
 ### Cámara de parking (investigación, no implementada)
 
@@ -222,6 +228,47 @@ Cada tema es un fichero JSON. Para uno tuyo **no hace falta recompilar**: crea l
 
 Los colores de aviso (testigos, temperatura de neumáticos, delta) no cambian con el tema: verde es bien, ámbar atención y rojo peligro en todos.
 
+## OBS
+
+simdash habla con **OBS Studio** (28 o más nuevo) por **obs-websocket** 5, el servidor que OBS lleva dentro. Desde el móvil:
+
+- **Clip OBS**: guarda en vídeo los últimos segundos (el *replay buffer* de OBS). Al guardarse, el móvil vibra dos veces y dice el nombre del fichero. Si el replay buffer está apagado, sale un botón grande **Activar replay buffer**.
+- **Grabar / Parar**, con el tiempo, también en la barra de arriba (**● 2:47** en rojo) en todas las pantallas. **RPL** en verde = replay buffer encendido. Tócalos para ir a la pantalla OBS.
+- **Replay buffer** encendido/apagado.
+- **Escenas**: la lista de OBS en su orden; la actual, iluminada.
+- **Micro**: silenciar/activar el micro de OBS (el de *Ajustes → Audio → Mic/Aux*; si no hay, la primera captura de entrada de audio; o el que digas en `"micro"`).
+
+La botonera lleva además **Clip OBS** y **Grabar OBS** al final.
+
+**Clip CSP no es Clip OBS**: *Clip CSP* (botonera, `Ctrl+Shift+S`) guarda la **repetición de AC** (la que se ve con la cámara de repeticiones del juego); *Clip OBS* guarda un **vídeo** de lo que capture OBS.
+
+Si OBS está cerrado no pasa nada: el resto de simdash sigue igual y se conecta solo cuando abras OBS (y si lo cierras y lo vuelves a abrir). La consola lo cuenta: «OBS conectado (OBS 31.0.2)», «● OBS grabando», «Clip de OBS guardado: Replay … .mkv», «OBS: contraseña incorrecta…».
+
+### En OBS (una vez)
+
+1. **Servidor WebSocket**: *Herramientas → Ajustes del servidor WebSocket*:
+   - Marca **Habilitar servidor WebSocket**.
+   - **Puerto del servidor**: `4455` (el de fábrica).
+   - Deja marcada **Habilitar autenticación**. Pulsa **Mostrar información de conexión** y copia la **contraseña**.
+2. **Replay buffer** (para Clip OBS): *Ajustes → Salida*.
+   - Modo de salida **Simple**: en *Grabación*, la **Calidad de grabación** no puede ser «Igual que la transmisión» (con esa, OBS no deja usar el replay buffer); pon por ejemplo «Calidad alta, tamaño de archivo medio». Debajo, marca **Habilitar búfer de repetición** y pon el **Tiempo máximo de repetición** (los segundos que guarda cada clip; 30–60 va bien para No Hesi).
+   - Modo **Avanzado**: pestaña *Búfer de repetición*, marca **Habilitar búfer de repetición** y pon el tiempo máximo.
+   - Los clips van a la **ruta de grabación** de *Ajustes → Salida*, como `Replay 2026-12-12 21-03-11.mkv`.
+3. El replay buffer hay que **encenderlo** cada vez que abres OBS (botón *Iniciar búfer de repetición* de OBS, o **Replay buffer** en el móvil). Mientras está encendido guarda en memoria lo último; solo escribe un fichero al tocar **Clip OBS**.
+
+### En `simdash.json`
+
+```json
+"obs": { "activo": true, "host": "127.0.0.1", "puerto": 4455, "password": "la-de-OBS", "micro": "" }
+```
+
+- `"password"`: la de *Mostrar información de conexión*. Vacía si quitaste la autenticación en OBS.
+- `"host"` y `"puerto"`: OBS en este mismo PC (`127.0.0.1`) en el puerto 4455. Si OBS va en otro PC, su IP (y en ese PC, permitir el puerto en el firewall).
+- `"micro"`: el nombre exacto de la entrada de audio que silencia el botón **Micro** (como sale en el mezclador de OBS). Vacío = automático.
+- `"activo": false`: simdash no intenta conectarse, la pantalla OBS dice «OBS desactivado» y la botonera no lleva los botones de OBS.
+
+Si tu `simdash.json` es de antes, no trae `"obs"`: añádelo a mano (con simdash cerrado) o se usan los valores de arriba **sin contraseña**, y el móvil dirá «OBS pide contraseña».
+
 ## Las teclas: `simdash.json`
 
 Cada botón es una acción con una combinación de teclas. simdash las pulsa con `SendInput` usando **scancodes** (como un teclado de verdad: lo ven tanto DirectInput como el resto de Windows), respetando tu distribución de teclado.
@@ -245,7 +292,7 @@ Por defecto vienen las teclas **de fábrica de AC y de CSP**. Las acciones que n
 | Mirar atrás (mantén) | `mirar_atras` | `F15` | AC · Glance back → **asignar en CM** |
 | TC + / TC − | `tc_mas`, `tc_menos` | `Ctrl+T`, `Ctrl+Shift+T` | AC |
 | ABS + / ABS − | `abs_mas`, `abs_menos` | `Ctrl+A`, `Ctrl+Shift+A` | AC |
-| Guardar clip | `guardar_clip` | `Ctrl+Shift+S` | CSP · Guarda la repetición de los últimos 30 s |
+| Clip CSP | `guardar_clip` | `Ctrl+Shift+S` | CSP · Guarda la repetición de AC de los últimos 30 s (el vídeo de OBS es **Clip OBS**) |
 
 Cada acción en `simdash.json` es así:
 
@@ -259,7 +306,7 @@ Cada acción en `simdash.json` es así:
 - `boton`: botón del mando virtual (ver más abajo).
 - Puedes **añadir acciones**: copia una, cámbiale el `id` y la tecla (p. ej. `"extra_b"` con `"Alt+NumPad8"` para Extra option B de CSP). El orden de la lista es el orden de la botonera.
 
-Otras opciones: `"puerto"` (8080), `"https"` y `"puertoHttps"` (8443), `"frecuenciaHz"` (envíos por segundo al móvil, 30), `"pulsacionMs"` (cuánto se mantiene una tecla al tocar, 70 ms: AC lee el teclado una vez por fotograma y menos puede perderse), `"mantenerMaxMs"` (seguro: un claxon «atascado» se suelta solo a los 8 s), `"instalarAppCsp"` y `"carpetaAC"`.
+Otras opciones: `"obs"` (ver [OBS](#obs)), `"puerto"` (8080), `"https"` y `"puertoHttps"` (8443), `"frecuenciaHz"` (envíos por segundo al móvil, 30), `"pulsacionMs"` (cuánto se mantiene una tecla al tocar, 70 ms: AC lee el teclado una vez por fotograma y menos puede perderse), `"mantenerMaxMs"` (seguro: un claxon «atascado» se suelta solo a los 8 s), `"instalarAppCsp"` y `"carpetaAC"`.
 
 Tras editar `simdash.json`, cierra y abre simdash. Si algo está mal escrito, la consola dice qué y en qué línea.
 
@@ -333,6 +380,9 @@ No conozco ningún ajuste de servidor que bloquee apps Lua de CSP; si algún ser
 - **Botón que avisa «no tiene tecla»**: esa acción tiene `"teclas": ""` en `simdash.json`.
 - **Testigos de luces apagados**: falta la app de CSP o no está cargando (mira su ventana en el juego).
 - **La pantalla del móvil se apaga**: toca la pantalla una vez al abrirla (Chrome necesita un toque para activar el modo «siempre encendida»); con HTTPS va mejor.
+- **La pantalla OBS dice «OBS no está abierto»** con OBS abierto: falta *Habilitar servidor WebSocket* en OBS (*Herramientas → Ajustes del servidor WebSocket*) o el puerto no es el de `simdash.json`.
+- **«OBS pide contraseña» / «Contraseña incorrecta»**: copia la de *Mostrar información de conexión* en `simdash.json` → `"obs"` → `"password"` y reinicia simdash.
+- **Clip OBS dice que el replay buffer no está activado**: actívalo en *Ajustes → Salida* (ver [En OBS](#en-obs-una-vez)); en modo Simple, cambia la calidad de grabación de «Igual que la transmisión».
 - **El retrovisor sale negro o no se mueve**: AC en «ventana sin bordes»; comprueba que el retrovisor virtual está encendido (F11) y que la zona guardada lo cubre (Ajustar zona).
 - **El tema no es el de mi coche**: en el móvil, el selector de temas dice por qué ha elegido ese. Si pone «deducida del id» y la consola avisó «No encuentro la carpeta de Assetto Corsa», pon `"carpetaAC"` en `simdash.json` para que lea el `ui_car.json`. Para un coche concreto, elige el tema y **Fijar para este coche**.
 
@@ -348,7 +398,8 @@ Lo que no se ha podido probar sin Windows, en el orden en que conviene hacerlo:
 6. Música con Spotify o YouTube sonando: título, carátula, play/pausa, siguiente, volumen.
 7. Retrovisor: Ajustar zona sobre el retrovisor virtual, guardar, y mirar si el retraso es aceptable conduciendo.
 8. Temas: con el Civic Type R, un BMW M, un Audi RS, el Evo y el Supra, la consola dice «Tema: … (coche). … según ui_car.json» al entrar en pista y el móvil cambia solo. Probar también un mod con nombre raro, fijar un tema desde el selector de temas y ver que se recuerda al volver con ese coche.
-9. Opcional: certificado HTTPS e instalar como app; mando virtual con ViGEmBus.
+9. OBS: con el servidor WebSocket encendido y la contraseña en `simdash.json`, la consola dice «OBS conectado». En el móvil (pantalla OBS): Grabar/Parar (tiempo arriba), cambiar de escena, Micro, apagar el replay buffer y tocar Clip OBS (sale «Activar replay buffer»), encenderlo y guardar un clip. Cerrar OBS y volver a abrirlo: se reconecta solo.
+10. Opcional: certificado HTTPS e instalar como app; mando virtual con ViGEmBus.
 
 ## Para desarrollar (sin Windows)
 
@@ -391,6 +442,7 @@ Estructura:
 - `src/SimDash/Input/` — combinaciones de teclas, tabla de scancodes, `SendInput`, mando virtual y cola de acciones.
 - `src/SimDash/Web/` — WebSocket, ficheros de la web, certificados, IPs y QR.
 - `src/SimDash/Music/` — «lo que suena» de Windows (y una lista de mentira para la demo).
+- `src/SimDash/Obs/` — OBS: cliente de obs-websocket 5 (contraseña, reconexión, eventos), el servicio que manda su estado al móvil y uno de mentira para la demo.
 - `src/SimDash/Mirror/` — retrovisor: captura de pantalla con Windows Graphics Capture, JPEG y su WebSocket (y uno de mentira en SVG para la demo).
 - `src/SimDash/web/` — la web del móvil (HTML/CSS/JS sin compilar, va embebida en el exe); `i18n.js` y `lang/` son los idiomas.
 - `csp/SimDash/` — la app Lua de CSP (también va embebida en el exe).
