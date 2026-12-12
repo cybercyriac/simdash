@@ -147,6 +147,8 @@ internal sealed class FakeObs
     public bool Recording;
     public bool ReplayEnabledInSettings = true;
     public bool ReplayActive;
+    /// <summary>Segundos del replay buffer en los ajustes de OBS (modo Simple).</summary>
+    public string ReplaySeconds = "45";
     public bool MicMuted;
     public int Connections;
     public readonly List<string> Requests = [];
@@ -188,7 +190,7 @@ internal sealed class FakeObs
                 return new JsonObject { ["outputActive"] = ReplayActive };
             case "GetProfileParameter":
                 string? name = (string?)data!["parameterName"], cat = (string?)data["parameterCategory"];
-                return new JsonObject { ["parameterValue"] = (cat, name) switch { ("Output", "Mode") => "Simple", ("SimpleOutput", "RecRBTime") => "45", _ => null } };
+                return new JsonObject { ["parameterValue"] = (cat, name) switch { ("Output", "Mode") => "Simple", ("SimpleOutput", "RecRBTime") => ReplaySeconds, _ => null } };
             case "GetSpecialInputs": return new JsonObject { ["desktop1"] = "Audio del escritorio", ["mic1"] = "Mic/Aux", ["mic2"] = null };
             case "GetInputList":
                 return new JsonObject { ["inputs"] = new JsonArray(
@@ -424,8 +426,14 @@ public class ObsClientTests
         obs.Emit("InputMuteStateChanged", new JsonObject { ["inputName"] = "Mic/Aux", ["inputMuted"] = true });
         await WaitFor(() => client.State.MicMuted, "micro silenciado");
 
+        // Como en OBS de verdad: el estado ya ha cambiado cuando llega el evento. Al recibirlo, simdash vuelve a pedir
+        // el estado (y los segundos); antes el test no cambiaba el de FakeObs y esa respuesta apagaba el replay otra vez.
+        // Los segundos nuevos dicen que esa segunda consulta ya ha terminado, así que no depende de cuándo se mire.
+        obs.ReplayActive = true;
+        obs.ReplaySeconds = "60";
         obs.Emit("ReplayBufferStateChanged", new JsonObject { ["outputActive"] = true, ["outputState"] = "OBS_WEBSOCKET_OUTPUT_STARTED" });
-        await WaitFor(() => client.State.ReplayActive, "replay encendido");
+        await WaitFor(() => client.State.ReplaySeconds == 60, "segundos del replay releídos");
+        Assert.True(client.State.ReplayActive, "replay encendido");
     }
 
     [Fact]
