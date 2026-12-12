@@ -28,7 +28,8 @@ Built for **classic AC + Content Manager + Custom Shaders Patch (CSP)**, with **
 
 ## Getting started
 
-1. **Download** `simdash.exe` (from the shared `simdash` folder) and put it in a folder of your own, for example `C:\simdash\`. Next to it, it creates `simdash.json` (keys and options) and `simdash-datos\` (its HTTPS certificate).
+1. **Download** `simdash.exe` from the [latest release](https://github.com/cybercyriac/simdash/releases/latest) and put it in a folder of your own, for example `C:\simdash\`. Next to it, it creates `simdash.json` (keys and options) and `simdash-datos\` (its HTTPS certificate).
+   *Optional, check it is the real one*: each release lists the exe's SHA-256. In PowerShell, `Get-FileHash .\simdash.exe` must print the same. Or don't trust the exe at all and build it yourself from the release tag (see [Development](#development-without-windows)).
 2. **Open it** with a double click. The exe is not signed, so Windows SmartScreen may say "Windows protected your PC": *More info → Run anyway*.
 3. **Firewall**: the first time, Windows asks whether simdash may use the network. Tick **only "Private networks"** and accept.
    - If it did not ask, or the phone cannot connect, open a console in the folder and run `simdash --firewall`. It asks for admin rights and creates **one** rule: *inbound, TCP, ports 8080 and 8443, private profile only, only for this simdash.exe*. Nothing is opened on public networks or for other programs. To remove it: `netsh advfirewall firewall delete rule name="simdash"`.
