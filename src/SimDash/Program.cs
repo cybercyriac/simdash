@@ -129,7 +129,12 @@ var catalog = ThemeCatalog.Load(Path.Combine(appDir, "simdash-temas"), themeWarn
 foreach (var w in themeWarnings) Log.Warn(w);
 var themes = new ThemeService(catalog, demoSource ?? (ICarInfoSource)new AcCarInfoSource(config.AcFolder), config, configPath, hub, demo);
 hub.Theme = themes.HandleCommand;
-var files = new StaticFiles(cli.WebFolder);
+// --dev: la web sale de la carpeta del repo y se recarga sola en el móvil al guardar (nunca en el exe normal).
+string? webFolder = cli.WebFolder ?? (cli.Dev ? DevReload.FindRepoWeb() : null);
+if (cli.Dev && webFolder is null) Log.Warn("--dev: no encuentro src/SimDash/web; uso la web incluida y sin recarga en vivo (pasa --web carpeta).");
+using var devReload = cli.Dev && webFolder is not null ? new DevReload(webFolder, hub) : null;
+if (devReload is not null) Log.Ok($"--dev: sirviendo y vigilando {webFolder} (el móvil se recarga solo al guardar).");
+var files = new StaticFiles(webFolder);
 builder.Services.AddSingleton(hub);
 builder.Services.AddHostedService(_ => new TelemetryService(source, hub, config, actionService, themes, demo ? "demo" : "ac"));
 builder.Services.AddHostedService(_ => new MusicService(music, hub));
@@ -178,12 +183,7 @@ app.MapGet("/api/estado", () => Results.Json(new
 app.MapGet("/qr", (HttpContext ctx) =>
 {
     string url = Program.PhoneUrl(lan, config.Port);
-    string html = $$"""
-        <!doctype html><meta charset="utf-8"><title>simdash</title>
-        <body style="background:#0b0d12;color:#e8ecf3;font:18px system-ui;display:grid;place-items:center;height:100vh;margin:0">
-        <div style="text-align:center"><div style="background:#fff;padding:16px;border-radius:16px;display:inline-block">{{Network.SvgQr(url)}}</div>
-        <p>Escanéalo con el móvil o abre <b>{{url}}</b></p></div>
-        """;
+    string html = QrPage.Html(url, Network.SvgQr(url), ctx.Request.Headers.AcceptLanguage);
     return Results.Content(html, "text/html; charset=utf-8");
 });
 
@@ -266,11 +266,11 @@ public partial class Program
     }
 }
 
-sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? ConfigPath, string? WebFolder, string? Error, double DemoRotateSeconds = 0)
+sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? ConfigPath, string? WebFolder, string? Error, double DemoRotateSeconds = 0, bool Dev = false)
 {
     public static Cli Parse(string[] args)
     {
-        bool demo = false, help = false, firewall = false;
+        bool demo = false, help = false, firewall = false, dev = false;
         int? port = null;
         double rotate = 0;
         string? config = null, web = null;
@@ -283,6 +283,7 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
                 case "--demo": demo = true; break;
                 case "-h" or "--help" or "/?" or "--ayuda": help = true; break;
                 case "--firewall": firewall = true; break;
+                case "--dev": dev = true; break;
                 case "--puerto" or "--port":
                     if (!int.TryParse(Next(), out var p) || p is < 1 or > 65535) return Fail("--puerto necesita un número (1-65535).");
                     port = p;
@@ -297,7 +298,7 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
                 default: return Fail($"Opción desconocida: {a}");
             }
         }
-        return new Cli(demo, help, firewall, port, config, web, null, rotate);
+        return new Cli(demo, help, firewall, port, config, web, null, rotate, dev);
 
         static Cli Fail(string msg) => new(false, false, false, null, null, null, msg);
     }
@@ -312,5 +313,6 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
           simdash --puerto 9000   Otro puerto (también se puede poner en simdash.json).
           simdash --config ruta   Usar otro simdash.json.
           simdash --web carpeta   Servir la web desde una carpeta en vez de la incluida (desarrollo).
+          simdash --dev           Desarrollo: web de src/SimDash/web (o --web) y el móvil se recarga solo al guardar.
         """);
 }
