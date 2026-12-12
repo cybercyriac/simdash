@@ -38,7 +38,7 @@ public class ThemeCatalogTests
         Assert.Equal("temas", doc.RootElement.GetProperty("t").GetString());
         var typeR = doc.RootElement.GetProperty("lista").EnumerateArray().Single(t => t.GetProperty("id").GetString() == "honda_civic_type_r");
         Assert.Equal("TYPE R", typeR.GetProperty("insignia").GetString());
-        Assert.Equal("#e60012", typeR.GetProperty("variables").GetProperty("--accent").GetString());
+        Assert.Equal("#e4002b", typeR.GetProperty("variables").GetProperty("--accent").GetString());
         Assert.True(typeR.GetProperty("luces").GetProperty("zonas").GetArrayLength() > 0);
     }
 
