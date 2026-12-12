@@ -149,6 +149,7 @@ app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSecond
 app.Map("/ws", async (HttpContext ctx) =>
 {
     if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }
+    if (!OriginCheck.IsAllowed(ctx.Request)) { Log.Warn($"WebSocket rechazado: Origin «{ctx.Request.Headers.Origin}» no es esta web."); ctx.Response.StatusCode = 403; return; }
     using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
     await hub.RunAsync(socket, ctx.Connection.RemoteIpAddress?.ToString() ?? "?", actionService, ctx.RequestAborted);
 });
@@ -157,6 +158,7 @@ app.Map("/ws", async (HttpContext ctx) =>
 app.Map("/ws/retrovisor", async (HttpContext ctx) =>
 {
     if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }
+    if (!OriginCheck.IsAllowed(ctx.Request)) { Log.Warn($"WebSocket rechazado: Origin «{ctx.Request.Headers.Origin}» no es esta web."); ctx.Response.StatusCode = 403; return; }
     using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
     await mirrorService.RunViewerAsync(socket, ctx.Connection.RemoteIpAddress?.ToString() ?? "?", ctx.RequestAborted);
 });

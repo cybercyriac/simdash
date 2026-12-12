@@ -1,0 +1,21 @@
+name: Idea
+description: Suggest a feature or an improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the feature and how you would use it (for example, on No Hesi).
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: The problem it solves, or what you do today instead.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Mock-ups, links, similar tools.

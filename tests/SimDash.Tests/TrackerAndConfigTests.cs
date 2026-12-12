@@ -147,6 +147,32 @@ public class ConfigTests
         finally { File.Delete(path); }
     }
 
+    [Fact]
+    public void Null_sections_fall_back_to_defaults_instead_of_crashing()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, """
+                { "obs": null, "retrovisor": { "zona": null }, "temas": { "porCoche": null }, "lucesCambio": null,
+                  "mandoVirtual": null, "acciones": [ null, { "id": "luces", "nombre": null, "teclas": null } ] }
+                """);
+            var cfg = SimDashConfig.LoadOrCreate(path, out _);
+            Assert.Equal("127.0.0.1", cfg.Obs.Host);
+            Assert.NotNull(cfg.Mirror.Region);
+            Assert.Empty(cfg.Themes.PerCar);
+            Assert.NotNull(cfg.ShiftLights);
+            Assert.NotNull(cfg.VirtualPad);
+            var (actions, errors) = SimDash.Input.ActionDef.FromConfig(cfg.Actions);
+            Assert.Empty(errors);
+            Assert.Null(Assert.Single(actions).Combo);
+
+            File.WriteAllText(path, """{ "acciones": null }""");
+            Assert.Equal(SimDashConfig.DefaultActions().Count, SimDashConfig.LoadOrCreate(path, out _).Actions.Count);
+        }
+        finally { File.Delete(path); }
+    }
+
     [Theory]
     [InlineData("ks_toyota_supra_mkiv", "Toyota Supra MKIV")]
     [InlineData("shuto_revival_project_beta", "Shuto Revival Project Beta")]

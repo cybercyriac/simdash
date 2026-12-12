@@ -1,0 +1,44 @@
+name: Bug report
+description: Something does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Security problems: please report them privately instead (see SECURITY.md).
+        Before posting, check the troubleshooting section of the Windows setup guide (docs/windows-setup.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start simdash
+        2. Open the Buttons screen on the phone
+        3. Tap ...
+  - type: input
+    id: version
+    attributes:
+      label: simdash version
+      description: Shown at the top of the simdash console.
+      placeholder: "0.4.0"
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Setup
+      description: Windows version, phone and browser, CSP version, server (e.g. No Hesi) or offline.
+      placeholder: "Windows 11, Android 15 + Chrome, CSP 0.2.x, No Hesi"
+  - type: textarea
+    id: log
+    attributes:
+      label: simdash console output
+      description: Copy what the console says around the problem. Blur or remove your IP addresses and anything personal.
+      render: text

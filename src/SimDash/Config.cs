@@ -61,13 +61,40 @@ public sealed class SimDashConfig
         }
         try
         {
-            return JsonSerializer.Deserialize<SimDashConfig>(File.ReadAllText(path), JsonOptions)
-                ?? throw new ConfigException($"{path} está vacío.");
+            return (JsonSerializer.Deserialize<SimDashConfig>(File.ReadAllText(path), JsonOptions)
+                ?? throw new ConfigException($"{path} está vacío.")).Normalized();
         }
         catch (JsonException e)
         {
             throw new ConfigException($"{path} no es JSON válido (línea {e.LineNumber + 1}): {e.Message}");
         }
+    }
+
+    /// <summary>
+    /// Un <c>null</c> escrito a mano en simdash.json («"obs": null», «"acciones": [null]»…) no debe tumbar simdash al
+    /// arrancar: cada sección nula vuelve a su valor por defecto.
+    /// </summary>
+    internal SimDashConfig Normalized()
+    {
+        ShiftLights ??= new();
+        VirtualPad ??= new();
+        Mirror ??= new();
+        Mirror.Region ??= new();
+        Themes ??= new();
+        Themes.PerCar ??= [];
+        Obs ??= new();
+        Obs.Host ??= "127.0.0.1";
+        Obs.Password ??= "";
+        Obs.Mic ??= "";
+        Actions ??= DefaultActions();
+        Actions.RemoveAll(a => a is null);
+        foreach (var a in Actions)
+        {
+            a.Id ??= "";
+            a.Name ??= "";
+            a.Keys ??= "";
+        }
+        return this;
     }
 
     private static readonly Lock SaveGate = new();
