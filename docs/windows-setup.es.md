@@ -4,11 +4,11 @@
 
 Esta guía da por hecho que nunca has hecho nada de esto. La primera vez lleva unos 15 minutos. Necesitas:
 
-- Un PC con **Windows 10 u 11**, **Assetto Corsa**, **Content Manager** y **Custom Shaders Patch (CSP)**.
+- Un PC con **Windows 10 u 11**, **Assetto Corsa**, **Content Manager** y **Custom Shaders Patch (CSP)**. O **Forza Horizon** (paso 12): entonces los pasos de CSP y Content Manager no hacen falta.
 - Un móvil (**Android con Chrome** es lo que mejor va; un **iPhone con Safari** también funciona, mira las notas de cada paso).
 - El móvil y el PC en la **misma red de casa** (el mismo router).
 
-Si algo falla, salta a [Problemas típicos](#12-problemas-típicos).
+Si algo falla, salta a [Problemas típicos](#13-problemas-típicos).
 
 ---
 
@@ -81,7 +81,7 @@ Consejo: la IP puede cambiar cuando se reinicia el router. En la configuración 
 1. Apunta con la cámara del móvil al **QR** de la consola de simdash y abre el enlace. En el PC también hay un QR grande en `http://localhost:8080/qr` (ábrelo en el navegador del PC).
 2. O escribe en el navegador del móvil la dirección del paso 5, por ejemplo `http://192.168.1.50:8080/`.
 3. Pon el móvil **en horizontal** y toca la pantalla una vez: pasa a pantalla completa y deja de apagarse.
-4. Si pone **«Esperando a Assetto Corsa»**, la conexión funciona. Se despierta solo cuando sales a pista.
+4. Si pone **«Esperando al juego»** (o «Esperando a Assetto Corsa»), la conexión funciona. Se despierta solo cuando sales a pista.
 
 Antes de seguir puedes probar en el PC: abre `http://localhost:8080` en el navegador del PC. Si ahí funciona y en el móvil no, el problema es el firewall o la red (pasos 3 y 4).
 
@@ -166,7 +166,21 @@ Con OBS en el mismo PC no hace falta ninguna regla de firewall. Más detalles: [
 
 simdash abrirá su consola cada vez que inicies sesión. Para quitarlo, borra el acceso directo. Si necesitas que vaya como administrador (paso 9), usa el *Programador de tareas*: *Crear tarea → Desencadenadores: Al iniciar la sesión → Acciones: iniciar `simdash.exe`* y marca **Ejecutar con los privilegios más altos**.
 
-## 12. Problemas típicos
+## 12. Forza Horizon (opcional)
+
+simdash también lee Forza Horizon 4/5/6 (y Forza Motorsport) con la telemetría **Data Out** del juego. No hay que elegir nada en simdash: por defecto (`"juego": "auto"` en `simdash.json`) lee Forza mientras lleguen sus datos y, si no, Assetto Corsa.
+
+1. En el juego: *Ajustes → HUD y juego* → **Data Out**: activado, **Data Out IP Address**: `127.0.0.1`, **Data Out IP Port**: `5301`. Si el juego pide un **formato de paquete** (Forza Motorsport), elige **Dash**.
+2. Abre simdash y conduce. La consola dice `Forza: llega Data Out a 127.0.0.1:5301 …` y el móvil enseña una etiqueta **FORZA** junto al coche. Forza no manda nada en menús ni en pausa: entonces el móvil espera.
+3. **Firewall**: nada que hacer si el juego va en el mismo PC (el tráfico local a `127.0.0.1` no se filtra). Solo si Forza va en otro PC o en una Xbox: pon `"ip": "0.0.0.0"` en la sección `"forza"`, en el juego la IP del PC (paso 5), y permite el puerto en una consola de administrador:
+   `netsh advfirewall firewall add rule name="simdash forza" dir=in action=allow protocol=UDP localport=5301 profile=private`
+4. Solo **versión de Microsoft Store / Game Pass**: las apps de la Store no pueden mandar a `127.0.0.1` sin una excepción. Si la consola nunca enseña `Forza: llega Data Out…`, abre PowerShell como administrador, ejecuta `Get-AppxPackage *Forza* | Select-Object Name, PackageFamilyName` y luego `CheckNetIsolation LoopbackExempt -a -n="<ese PackageFamilyName>"`. La versión de Steam no lo necesita.
+
+Por qué `5301` y no `5300`: la documentación oficial de Forza Horizon 6 dice que se eviten los puertos 5200–5300, que el juego usa para su propio socket. Vale cualquier puerto libre si es el mismo en el juego y en `simdash.json` → `"forza"` → `"puerto"`.
+
+**Qué tienes con Forza y qué no (frente a AC)**: velocidad, marcha, RPM, luces de cambio con las RPM máximas reales del coche, acelerador/freno, freno de mano, tiempos de vuelta, vueltas, posición, gasolina **en %**, temperatura de neumáticos y medidor de G. No vienen en los datos de Forza: testigos de luces/intermitentes/limpias/TC/ABS/limitador (se ocultan), presiones de neumáticos, delta en vivo, el nombre del coche y la pista. Temas: Forza solo da un número de coche, así que sale el tema por defecto o el que elijas y **fijes** para ese coche. Los botones siguen pulsando teclas en la ventana de delante, así que pon en `simdash.json` las teclas de Forza. Tabla completa y fuentes del formato: [Forza Horizon en el README](../README.es.md#forza-horizon). El formato de FH6 sale de su documentación oficial y aún no se ha probado con el juego real: si la consola dice `paquete de N bytes, una longitud que simdash no conoce`, abre un issue con esa línea.
+
+## 13. Problemas típicos
 
 - **Windows dice «Windows protegió su PC»**: *Más información → Ejecutar de todas formas* (paso 2).
 - **El móvil no carga la página**:
@@ -174,7 +188,7 @@ simdash abrirá su consola cada vez que inicies sesión. Para quitarlo, borra el
   - El mismo router, no el Wi-Fi de invitados, sin VPN en el móvil (paso 4).
   - La red del PC es **Privada** (paso 3) y existe la regla del firewall (`simdash --firewall`).
   - Usa la IP que enseña la consola, no una vieja (paso 5).
-- **La página carga pero se queda en «Esperando a Assetto Corsa»**: aún no hay sesión. Conecta cuando estás en pista.
+- **La página carga pero se queda en «Esperando al juego»**: aún no hay sesión. Conecta cuando estás en pista. Con Forza: Data Out activado, la misma IP y puerto en el juego y en `simdash.json`, y tienes que estar conduciendo (paso 12).
 - **La página dice «Sin conexión con el PC» tras suspender el PC o caerse el Wi-Fi**: se reconecta sola en unos segundos. Si la IP del PC ha cambiado, escanea el QR nuevo.
 - **Los botones vibran pero en el juego no pasa nada**: AC no es la ventana activa; la tecla de CM no es la de `simdash.json`; o AC va como administrador y simdash no.
 - **Un botón dice «sin tecla»**: esa acción tiene `"teclas": ""` en `simdash.json`.

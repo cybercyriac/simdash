@@ -2,7 +2,7 @@
 
 [English](README.md) | **Español**
 
-Dashboard y botonera de **Assetto Corsa** en el móvil. Un programa en el PC (`simdash.exe`) lee la telemetría de AC y sirve una web en tu red de casa. Pulsa teclas cuando tocas los botones del móvil, te deja manejar la música del PC, lleva al móvil una parte de la pantalla del PC (el retrovisor) y controla **OBS** (clips, grabación, escenas, micro) sin soltar el volante.
+Dashboard y botonera de **Assetto Corsa** (y **Forza Horizon**) en el móvil. Un programa en el PC (`simdash.exe`) lee la telemetría del juego y sirve una web en tu red de casa. Pulsa teclas cuando tocas los botones del móvil, te deja manejar la música del PC, lleva al móvil una parte de la pantalla del PC (el retrovisor) y controla **OBS** (clips, grabación, escenas, micro) sin soltar el volante.
 
 | Conducción | Botonera |
 |---|---|
@@ -16,13 +16,14 @@ Dashboard y botonera de **Assetto Corsa** en el móvil. Un programa en el PC (`s
 | **OBS** (demo: grabando, replay buffer encendido) | **Clip OBS con el replay buffer apagado** |
 | ![OBS](docs/capturas/obs/1-obs.png) | ![Replay apagado](docs/capturas/obs/2-replay-apagado.png) |
 
-Hecho para **AC clásico + Content Manager + Custom Shaders Patch (CSP)**, pensando en servidores **No Hesi** (tráfico, autopista, coches de calle con luces, intermitentes y limpias). Funciona igual en cualquier sesión, online u offline.
+Hecho para **AC clásico + Content Manager + Custom Shaders Patch (CSP)**, pensando en servidores **No Hesi** (tráfico, autopista, coches de calle con luces, intermitentes y limpias). Funciona igual en cualquier sesión, online u offline. **Forza Horizon** también funciona, con su telemetría Data Out y menos detalles: mira [Forza Horizon](#forza-horizon).
 
 ---
 
 ## Qué necesitas
 
 - PC con **Windows 10/11** y Assetto Corsa con Content Manager y CSP.
+- O **Forza Horizon** (4, 5 o 6) / Forza Motorsport con **Data Out** activado (mira [Forza Horizon](#forza-horizon)).
 - Móvil **Android con Chrome**, conectado a la **misma Wi-Fi/red** que el PC.
 - Nada más: `simdash.exe` lleva todo dentro (no hay que instalar .NET).
 
@@ -53,6 +54,82 @@ La memoria compartida de AC (la que usan SimHub, CrewChief…) no dice nada de l
 - **No hace falta abrirla**: se carga sola con AC. Si quieres comprobarla, en el juego, barra de apps de CSP → *SimDash*: enseña «Enviando a simdash» y qué luces ve.
 - Si no la ves en la barra, revisa que las apps Lua de CSP estén activas (Content Manager → Ajustes → Custom Shaders Patch → GUI).
 - Sin ella todo lo demás funciona; solo se quedan apagados los testigos de luces/intermitentes/limpias, y en Ajustes (⚙) del móvil lo pone.
+
+## Forza Horizon
+
+simdash también lee **Forza Horizon** (y Forza Motorsport) con la opción **Data Out** del juego: el juego manda su telemetría por UDP a una IP y un puerto, y simdash escucha ahí. La web del móvil, los temas, los idiomas, la botonera y OBS funcionan igual que con AC. Una etiqueta **AC / FORZA** junto al nombre del coche dice qué juego se está leyendo.
+
+![Forza en el móvil (demo)](docs/capturas/forza/1-conduccion.png)
+
+> **Aún no probado con Forza Horizon 6 de verdad.** El formato del paquete sale de documentación pública (fuentes abajo), no de una captura del juego real. Por eso el lector es tolerante: elige el formato por la **longitud del paquete** (232 bytes «Sled», 311 «Dash» de Forza Motorsport 7, **324 Forza Horizon 4/5/6**, 331 «Dash» de Forza Motorsport 2023). Cualquier otra longitud se lee con el formato que tenga sentido (comprueba que velocidad, gasolina y neumáticos sean creíbles) y la consola lo dice **una vez**: `Forza: paquete de N bytes, una longitud que simdash no conoce…`. Si ves esa línea, [abre un issue](https://github.com/cybercyriac/simdash/issues/new/choose) con el número.
+
+### En el juego
+
+1. *Ajustes → HUD y juego* (en inglés *Settings → HUD and Gameplay*; en Forza Motorsport, *Gameplay & HUD → UDP Race Telemetry*).
+2. **Data Out**: activado. **Data Out IP Address**: `127.0.0.1`. **Data Out IP Port**: `5301`.
+3. **Data Out Packet Format** (solo lo pide Forza Motorsport): **Dash**. Forza Horizon tiene un único formato fijo. Con «Sled» no hay marcha, pedales, vueltas ni gasolina, y el móvil lo avisa.
+4. Conduce. Forza solo manda datos **mientras conduces**: en menús, pausa, repeticiones o rebobinado no manda nada, y el móvil enseña «Esperando al juego».
+
+La consola de simdash dice `Forza: llega Data Out a 127.0.0.1:5301 (324 bytes, formato Forza Horizon)` al llegar el primer paquete, y luego el coche (`Forza: coche S1 865 · #2187 …`).
+
+**Por qué el puerto 5301 y no el 5300 de siempre**: la documentación oficial de Forza Horizon 6 pide evitar los puertos 5200–5300, porque el juego abre su propio socket de salida en algún puerto de ese rango. Si ya usas otro puerto (SimHub, otra app…), cámbialo en los dos sitios: el juego y `simdash.json`.
+
+### En `simdash.json`
+
+```json
+"juego": "auto",
+"forza": { "activo": true, "ip": "127.0.0.1", "puerto": 5301 }
+```
+
+- `"juego"`: `"auto"` (por defecto) lee Forza mientras lleguen sus paquetes (y 5 s después de que paren) y, si no, Assetto Corsa; `"ac"` solo AC (ni siquiera abre el puerto UDP); `"forza"` solo Forza. Para una vez: `simdash --juego forza`.
+- `"forza"` → `"activo"`: `false` deja de escuchar a Forza en el modo automático.
+- `"forza"` → `"ip"`: `127.0.0.1` si el juego va en este PC. Forza en otro PC o en una Xbox: pon aquí `"0.0.0.0"`, en el juego la IP del PC, y abre el puerto en el firewall (abajo).
+- `"forza"` → `"puerto"`: el mismo puerto que en el juego.
+
+### Firewall y versión de Microsoft Store
+
+- **Mismo PC (`127.0.0.1`)**: no hace falta ninguna regla; Windows no filtra el tráfico local (loopback).
+- **Forza en otro aparato**: permite el puerto UDP en redes privadas, en una consola de administrador:
+  `netsh advfirewall firewall add rule name="simdash forza" dir=in action=allow protocol=UDP localport=5301 profile=private`
+- **Versión de Microsoft Store / Game Pass**: las apps de la Store no pueden mandar a `127.0.0.1` si no se les da una excepción. Si la consola nunca dice `Forza: llega Data Out…`, en un PowerShell de administrador:
+
+  ```powershell
+  Get-AppxPackage *Forza* | Select-Object Name, PackageFamilyName
+  CheckNetIsolation LoopbackExempt -a -n="<el PackageFamilyName de la línea anterior>"
+  ```
+
+  La versión de Steam no lo necesita.
+
+### Qué funciona con Forza, frente a AC
+
+| | Assetto Corsa | Forza |
+|---|---|---|
+| Velocidad, marcha, RPM | sí | sí |
+| Luces de cambio | limitador del coche (app de CSP) o maxRpm de AC | el máximo real del coche que trae el paquete (`EngineMaxRpm`) |
+| Barras de acelerador y freno | sí | sí |
+| Freno de mano | — | testigo |
+| Tiempo de vuelta, última, mejor, vueltas, posición | sí | sí (en carreras; en libre suelen ser 0) |
+| Delta en vivo | sí (calculado) | no: Data Out no dice por dónde vas en la vuelta |
+| Combustible | litros, L/100 km, vueltas que quedan | **% del depósito**, %/100 km y %/vuelta (si la prueba gasta gasolina) |
+| Temperatura de neumáticos | sí | sí (Forza la manda en °F; se ve en °C) |
+| Presiones de neumáticos, temperatura de frenos | sí | no (sale `--`) |
+| Medidor de G | sí | sí |
+| Testigos de luces, largas, intermitentes, warning, limpias, limitador, TC/ABS | sí (app de CSP) | no: se ocultan. En su lugar la franja enseña clase/PI, freno de mano y tracción |
+| Nombre del coche, pista, tema por coche/marca | sí | no: Data Out solo da un número de coche (`CarOrdinal`), clase y PI. simdash no tiene tabla de coches de Forza, así que el tema es el de defecto, o el que elijas; **Fijar para este coche** lo recuerda por número de coche |
+| Botonera (teclas), música, retrovisor, OBS | sí | sí, igual. Las teclas van a la ventana de delante: cambia `"teclas"` en `simdash.json` por las que uses en Forza |
+
+Para probar sin el juego: `simdash --demo-forza` (el coche de la demo, escrito como paquete de Forza Horizon de 324 bytes y leído con el mismo lector).
+
+### Fuentes del formato
+
+- [Forza Horizon 6 «Data Out» Documentation](https://support.forza.net/hc/en-us/articles/51744149102611) (oficial): 324 bytes; tras `NumCylinders` mete 12 bytes de Horizon (`CarGroup`, `SmashableVelDiff`, `SmashableMass`) y luego el bloque «Dash»; sin `TireWear`/`TrackOrdinal`; evitar los puertos 5200–5300.
+- [Forza Motorsport «Data Out» Documentation](https://support.forza.net/hc/en-us/articles/21742934024211) (oficial): formatos «Sled» y «Dash», campo a campo.
+- [geeooff/forza-data-web](https://github.com/geeooff/forza-data-web) (código abierto, Apache-2.0): longitudes 232/311/324/331, los 12 bytes de Horizon en 232–243, marcha 0 = atrás y 11 = punto muerto, clases de Horizon D…X.
+- [Foro de Forza: Data Out telemetry variables and structure](https://forums.forza.net/t/data-out-telemetry-variables-and-structure/535984): el paquete de FH4/FH5, con una variante de FH5 de 323 bytes.
+
+### Qué comprobar con Forza Horizon 6 de verdad
+
+La longitud del paquete que dice la consola; los números de marcha atrás/punto muerto; la unidad de la temperatura de neumáticos (°F); las letras de clase (la doc de FH6 dice «0 = D … 7 = X»; FH4/FH5 usaban 0–6); si la gasolina baja; tiempos y posición en una carrera; y, en la versión de la Store, la excepción de loopback.
 
 ## Las pantallas
 
@@ -378,7 +455,8 @@ No conozco ningún ajuste de servidor que bloquee apps Lua de CSP; si algún ser
 ## Problemas típicos
 
 - **El móvil no carga la página**: misma Wi-Fi que el PC (no la de invitados: muchos routers aíslan a los invitados), red del PC como *privada*, regla de firewall (`simdash --firewall`). Prueba primero en el navegador del PC con `http://localhost:8080`.
-- **La página carga pero pone «Esperando a Assetto Corsa…»**: todavía no hay sesión en marcha. Se conecta solo al entrar en pista.
+- **La página carga pero pone «Esperando al juego» (o «Esperando a Assetto Corsa» con `"juego": "ac"`)**: todavía no hay sesión en marcha. Se conecta solo al entrar en pista.
+- **Forza: la página se queda en «Esperando al juego»**: Data Out apagado, o en el juego otra IP/puerto que en `simdash.json` (`127.0.0.1`, `5301`); Forza solo manda mientras conduces. Si la consola nunca dice `Forza: llega Data Out…` y tienes la versión de Microsoft Store, mira la excepción de loopback en [Forza Horizon](#firewall-y-versión-de-microsoft-store). Si dice `no puedo escuchar en …`, otro programa usa ese puerto: cámbialo en los dos sitios.
 - **Los botones vibran pero no pasa nada en el juego**: AC no está en primer plano; o la tecla de esa acción en CM no es la de `simdash.json`; o AC va como administrador y simdash no.
 - **Botón que avisa «no tiene tecla»**: esa acción tiene `"teclas": ""` en `simdash.json`.
 - **Testigos de luces apagados**: falta la app de CSP o no está cargando (mira su ventana en el juego).
@@ -393,7 +471,7 @@ No conozco ningún ajuste de servidor que bloquee apps Lua de CSP; si algún ser
 
 Lo que no se ha podido probar sin Windows, en el orden en que conviene hacerlo:
 
-1. Abrir `simdash.exe`, aceptar el firewall en **redes privadas**, abrir el QR en el móvil: sale «Esperando a Assetto Corsa…».
+1. Abrir `simdash.exe`, aceptar el firewall en **redes privadas**, abrir el QR en el móvil: sale «Esperando al juego» («Esperando a Assetto Corsa» con `"juego": "ac"`).
 2. Entrar en pista: velocidad, marcha, RPM, luces de cambio, neumáticos y combustible se mueven con el coche. Comprobar que las presiones/temperaturas cuadran con las de las apps de AC.
 3. En la consola de simdash: «App SimDash de CSP detectada». En el juego, la ventana SimDash dice «Enviando». Encender luces, largas, intermitentes, warning y limpias en el coche y ver los testigos en el móvil (también **online en No Hesi**).
 4. Botonera con AC en primer plano: luces, largas, intermitentes, warning, limpias, claxon (mantener), cámara, retrovisor virtual, TC/ABS. La consola enseña `⌨ tecla → acs` en cada pulsación.
@@ -421,9 +499,12 @@ dotnet run --project src/SimDash -f net10.0 -- --demo --dev
 # --web con ruta absoluta: «dotnet run» arranca el programa dentro de src/SimDash.
 dotnet run --project src/SimDash -f net10.0 -- --demo --puerto 18080 --web "$PWD/src/SimDash/web"
 dotnet run --project src/SimDash -f net10.0 -- --demo-rotar 20 --puerto 18080
+# Demo de Forza: el mismo coche, pasado por el lector de Data Out de Forza (sin testigos, gasolina en %, clase/PI/freno de mano)
+dotnet run --project src/SimDash -f net10.0 -- --demo-forza --puerto 18080
 
 # Tests: estructuras de memoria compartida contra volcados hechos a mano, teclas y scancodes, acciones, delta, consumo, config,
-# detección de marca/coche con ids de Kunos y de mods, prioridad de temas y temas fijados, idiomas y campos nuevos de los temas
+# detección de marca/coche con ids de Kunos y de mods, prioridad de temas y temas fijados, idiomas y campos nuevos de los temas,
+# paquetes Data Out de Forza hechos a mano (324/331/311/232 bytes y longitudes desconocidas), UDP local y la elección AC/Forza
 dotnet test
 # Tests de los idiomas de la web (elegir idioma, inglés de reserva) con Node
 cd tools && npm test

@@ -2,7 +2,7 @@
 
 **English** | [Español](README.es.md)
 
-**Assetto Corsa** dashboard and button box on your phone. A small program on the PC (`simdash.exe`) reads AC's telemetry and serves a web page on your home network. It presses keys when you tap the phone's buttons, lets you control the PC's music, mirrors a part of the PC screen (the rear-view mirror) to the phone and drives **OBS** (clips, recording, scenes, mic) without letting go of the wheel.
+**Assetto Corsa** (and **Forza Horizon**) dashboard and button box on your phone. A small program on the PC (`simdash.exe`) reads the game's telemetry and serves a web page on your home network. It presses keys when you tap the phone's buttons, lets you control the PC's music, mirrors a part of the PC screen (the rear-view mirror) to the phone and drives **OBS** (clips, recording, scenes, mic) without letting go of the wheel.
 
 | Drive | Buttons |
 |---|---|
@@ -16,13 +16,14 @@
 | **OBS** (demo: recording, replay buffer on) | **OBS clip with the replay buffer off** |
 | ![OBS](docs/capturas/obs/1-obs.png) | ![Replay buffer off](docs/capturas/obs/2-replay-apagado.png) |
 
-Built for **classic AC + Content Manager + Custom Shaders Patch (CSP)**, with **No Hesi** servers in mind (traffic, highways, street cars with lights, indicators and wipers). It works the same in any session, online or offline.
+Built for **classic AC + Content Manager + Custom Shaders Patch (CSP)**, with **No Hesi** servers in mind (traffic, highways, street cars with lights, indicators and wipers). It works the same in any session, online or offline. **Forza Horizon** works too, through its Data Out telemetry, with fewer details: see [Forza Horizon](#forza-horizon).
 
 ---
 
 ## What you need
 
 - A PC with **Windows 10/11** and Assetto Corsa with Content Manager and CSP.
+- Or **Forza Horizon** (4, 5 or 6) / Forza Motorsport with **Data Out** turned on (see [Forza Horizon](#forza-horizon)).
 - An **Android phone with Chrome**, on the **same Wi-Fi/network** as the PC.
 - Nothing else: `simdash.exe` is self-contained (no .NET install needed).
 
@@ -53,6 +54,82 @@ AC's shared memory (the one SimHub, CrewChief and others use) says nothing about
 - **You do not need to open it**: it loads with AC. To check it, in game open CSP's app bar → *SimDash*: it shows "Sending to simdash" and which lights it sees.
 - If it is not in the bar, check that CSP Lua apps are enabled (Content Manager → Settings → Custom Shaders Patch → GUI).
 - Everything else works without it; only the light/indicator/wiper telltales stay off, and the phone's Settings (⚙) says so.
+
+## Forza Horizon
+
+simdash also reads **Forza Horizon** (and Forza Motorsport) through the game's **Data Out** option: the game sends its telemetry over UDP to an IP and port, and simdash listens there. The phone page, themes, languages, buttons and OBS work the same as with AC. A small **AC / FORZA** chip next to the car name says which game is being read.
+
+![Forza on the phone (demo)](docs/capturas/forza/1-conduccion.png)
+
+> **Not tested with the real Forza Horizon 6 yet.** The packet layout comes from public documentation (sources below), not from a capture of the real game. So the reader is tolerant: it picks the format by the **packet length** (232 bytes "Sled", 311 Forza Motorsport 7 "Dash", **324 Forza Horizon 4/5/6**, 331 Forza Motorsport 2023 "Dash"). Any other length is read with whichever layout makes sense (it checks that the speed, fuel and tyre values are plausible) and the console logs it **once**: `Forza: paquete de N bytes, una longitud que simdash no conoce…`. If you see that line, please [open an issue](https://github.com/cybercyriac/simdash/issues/new/choose) with the number.
+
+### In the game
+
+1. *Settings → HUD and Gameplay* (Forza Motorsport: *Gameplay & HUD → UDP Race Telemetry*).
+2. **Data Out**: On. **Data Out IP Address**: `127.0.0.1`. **Data Out IP Port**: `5301`.
+3. **Data Out Packet Format** (only Forza Motorsport asks): **Dash**. Forza Horizon has a single fixed format. With "Sled" there is no gear, pedals, laps or fuel, and the phone says so.
+4. Drive. Forza only sends data **while you drive**: in menus, pause, replays or rewind it sends nothing, and the phone shows "Waiting for the game".
+
+The simdash console says `Forza: llega Data Out a 127.0.0.1:5301 (324 bytes, formato Forza Horizon)` when the first packet arrives, and then the car (`Forza: coche S1 865 · #2187 …`).
+
+**Why port 5301 and not the usual 5300**: the official Forza Horizon 6 documentation asks to avoid ports 5200–5300, because the game binds its own outgoing socket somewhere in that range. If you already use another port (SimHub, another app…), change it in both places: the game and `simdash.json`.
+
+### In `simdash.json`
+
+```json
+"juego": "auto",
+"forza": { "activo": true, "ip": "127.0.0.1", "puerto": 5301 }
+```
+
+- `"juego"`: `"auto"` (default) reads Forza while its packets arrive (and for 5 s after they stop) and Assetto Corsa otherwise; `"ac"` only AC (the UDP port is not even opened); `"forza"` only Forza. For one run: `simdash --juego forza`.
+- `"forza"` → `"activo"`: `false` stops listening to Forza in automatic mode.
+- `"forza"` → `"ip"`: `127.0.0.1` when the game runs on this PC. Forza on another PC or on an Xbox: put `"0.0.0.0"` here, the PC's IP in the game, and allow the port in the firewall (below).
+- `"forza"` → `"puerto"`: the same port as in the game.
+
+### Firewall and Microsoft Store version
+
+- **Same PC (`127.0.0.1`)**: no firewall rule is needed; Windows does not filter local loopback traffic.
+- **Forza on another device**: allow the UDP port on private networks, in an administrator console:
+  `netsh advfirewall firewall add rule name="simdash forza" dir=in action=allow protocol=UDP localport=5301 profile=private`
+- **Microsoft Store / Game Pass version**: Store apps are not allowed to send to `127.0.0.1` unless they are exempted. If the console never says `Forza: llega Data Out…`, run in an administrator PowerShell:
+
+  ```powershell
+  Get-AppxPackage *Forza* | Select-Object Name, PackageFamilyName
+  CheckNetIsolation LoopbackExempt -a -n="<the PackageFamilyName from the line above>"
+  ```
+
+  The Steam version does not need this.
+
+### What works with Forza, compared with AC
+
+| | Assetto Corsa | Forza |
+|---|---|---|
+| Speed, gear, RPM | yes | yes |
+| Shift lights | car's limiter (CSP app) or AC's maxRpm | the car's real maximum from the packet (`EngineMaxRpm`) |
+| Throttle and brake bars | yes | yes |
+| Handbrake | — | telltale |
+| Lap, last and best time, laps, race position | yes | yes (in races; in free roam they are usually 0) |
+| Live delta | yes (computed) | no: Data Out does not say where you are on the lap |
+| Fuel | litres, L/100 km, laps left | **% of the tank**, %/100 km and %/lap (if the event uses fuel) |
+| Tyre temperatures | yes | yes (Forza sends °F; shown in °C) |
+| Tyre pressures, brake temperatures | yes | no (shown as `--`) |
+| G-meter | yes | yes |
+| Light, high beam, indicator, hazard, wiper, pit limiter, TC/ABS telltales | yes (CSP app) | no: hidden. Instead the strip shows class/PI, handbrake and drivetrain |
+| Car name, track, car/brand theme | yes | no: Data Out only gives a car number (`CarOrdinal`), class and PI. simdash has no table of Forza cars, so the theme is the default one, or the one you pick; **Pin to this car** remembers it per car number |
+| Buttons (keys), music, mirror, OBS | yes | yes, the same. The keys go to the window in front: change `"teclas"` in `simdash.json` to the ones you use in Forza |
+
+Try it without the game: `simdash --demo-forza` (the demo car, written as a 324-byte Forza Horizon packet and read back with the same reader).
+
+### Sources of the packet format
+
+- [Forza Horizon 6 "Data Out" Documentation](https://support.forza.net/hc/en-us/articles/51744149102611) (official): 324 bytes; after `NumCylinders` it adds 12 Horizon bytes (`CarGroup`, `SmashableVelDiff`, `SmashableMass`), then the "Dash" block; no `TireWear`/`TrackOrdinal`; avoid ports 5200–5300.
+- [Forza Motorsport "Data Out" Documentation](https://support.forza.net/hc/en-us/articles/21742934024211) (official): "Sled" and "Dash" formats, field by field.
+- [geeooff/forza-data-web](https://github.com/geeooff/forza-data-web) (open source, Apache-2.0): packet lengths 232/311/324/331, the 12 Horizon bytes at 232–243, gear 0 = reverse and 11 = neutral, Horizon classes D…X.
+- [Forza forum: Data Out telemetry variables and structure](https://forums.forza.net/t/data-out-telemetry-variables-and-structure/535984): the FH4/FH5 packet, including a 323-byte FH5 variant.
+
+### To check with the real Forza Horizon 6
+
+The packet length the console prints; gear numbers for reverse/neutral; tyre temperature unit (°F); class letters (the FH6 doc says "0 = D … 7 = X", FH4/FH5 used 0–6); whether fuel moves; lap times and position in a race; and, for the Store version, the loopback exemption.
 
 ## The screens
 
@@ -378,7 +455,8 @@ I do not know of any server setting that blocks CSP Lua apps; if a server did, y
 ## Troubleshooting
 
 - **The phone does not load the page**: same Wi-Fi as the PC (not the guest network: many routers isolate guests), PC network set to *private*, firewall rule (`simdash --firewall`). Try the PC's browser first with `http://localhost:8080`.
-- **The page loads but says "Waiting for Assetto Corsa…"**: no session running yet. It connects by itself when you get on track.
+- **The page loads but says "Waiting for the game" (or "Waiting for Assetto Corsa" with `"juego": "ac"`)**: no session running yet. It connects by itself when you get on track.
+- **Forza: the page stays on "Waiting for the game"**: Data Out off, or a different IP/port in the game than in `simdash.json` (`127.0.0.1`, `5301`); Forza only sends while you drive. If the console never says `Forza: llega Data Out…` and you have the Microsoft Store version, see the loopback exemption in [Forza Horizon](#firewall-and-microsoft-store-version). If it says `no puedo escuchar en …`, another program uses that port: change it in both places.
 - **The buttons vibrate but nothing happens in game**: AC is not in the foreground; or that action's key in CM is not the one in `simdash.json`; or AC runs as administrator and simdash does not.
 - **A button warns "no key"**: that action has `"teclas": ""` in `simdash.json`.
 - **Light telltales are off**: the CSP app is missing or not loading (check its window in game).
@@ -393,7 +471,7 @@ I do not know of any server setting that blocks CSP Lua apps; if a server did, y
 
 What could not be tested without Windows, in the order it makes sense to do it:
 
-1. Open `simdash.exe`, allow the firewall on **private networks**, open the QR on the phone: it shows "Waiting for Assetto Corsa…".
+1. Open `simdash.exe`, allow the firewall on **private networks**, open the QR on the phone: it shows "Waiting for the game" ("Waiting for Assetto Corsa" with `"juego": "ac"`).
 2. Get on track: speed, gear, RPM, shift lights, tyres and fuel move with the car. Check that pressures/temperatures match AC's apps.
 3. In the simdash console: "CSP SimDash app detected". In game, the SimDash window says "Sending". Turn on lights, high beams, indicators, hazards and wipers in the car and see the telltales on the phone (also **online on No Hesi**).
 4. Buttons with AC in the foreground: lights, high beams, indicators, hazards, wipers, horn (hold), camera, virtual mirror, TC/ABS. The console shows `⌨ key → acs` on every press.
@@ -421,9 +499,12 @@ dotnet run --project src/SimDash -f net10.0 -- --demo --dev
 # --web with an absolute path: "dotnet run" starts the program inside src/SimDash.
 dotnet run --project src/SimDash -f net10.0 -- --demo --puerto 18080 --web "$PWD/src/SimDash/web"
 dotnet run --project src/SimDash -f net10.0 -- --demo-rotar 20 --puerto 18080
+# Forza demo: the same car, sent through the Forza Data Out reader (no telltales, fuel in %, class/PI/handbrake)
+dotnet run --project src/SimDash -f net10.0 -- --demo-forza --puerto 18080
 
 # Tests: shared-memory structs against hand-made dumps, keys and scancodes, actions, delta, consumption, config,
-# brand/car detection with Kunos and mod ids, theme priority and pinned themes, languages and the new theme fields
+# brand/car detection with Kunos and mod ids, theme priority and pinned themes, languages and the new theme fields,
+# Forza Data Out packets built by hand (324/331/311/232 bytes and unknown lengths), UDP on loopback and the AC/Forza choice
 dotnet test
 # Web language tests (language choice, English fallback) with Node
 cd tools && npm test
