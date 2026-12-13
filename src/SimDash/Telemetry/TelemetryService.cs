@@ -9,8 +9,14 @@ using SimDash.Web;
 
 namespace SimDash.Telemetry;
 
-/// <summary>Bucle principal: lee el juego, calcula delta/consumo y manda un JSON compacto a los móviles.</summary>
-public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, SimDashConfig config, ActionService actions, ThemeService themes, string sourceName) : BackgroundService
+/// <summary>
+/// Bucle principal: lee el juego (AC o Forza, según dé la fuente), calcula delta/consumo y manda un JSON compacto a
+/// los móviles. Los dos juegos mandan los mismos campos; lo que Forza no tiene va a cero o vacío y "gm" dice cuál es.
+/// </summary>
+/// <param name="demo">Telemetría inventada (--demo / --demo-forza).</param>
+/// <param name="waitFor">A qué juego se espera cuando no hay ninguno (lo que enseña el móvil sin datos).</param>
+/// <param name="forzaPort">Puerto UDP de Data Out, para explicarlo en el móvil.</param>
+public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, SimDashConfig config, ActionService actions, ThemeService themes, bool demo, GameMode waitFor, int forzaPort) : BackgroundService
 {
     private readonly DeltaTracker _delta = new();
     private readonly FuelTracker _fuel = new();
@@ -22,10 +28,12 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
     private bool _cspAlive;
     private bool _cspWarned;
     private long _connectedSince;
+    private Game _game;
+    private int _forzaLap = -1;
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        hub.SetInfo(BuildInfo("", ""));
+        hub.SetInfo(BuildInfo("", "", ""));
         int hz = Math.Clamp(config.RateHz, 5, 60);
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1.0 / hz));
         long last = Stopwatch.GetTimestamp();
@@ -58,20 +66,26 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
                 if (tick % hz == 0) hub.Broadcast(Offline());
                 continue;
             }
+            if (_raw.Game == Game.Forza)
+            {
+                ForzaTick(dt);
+                continue;
+            }
 
             var g = _raw.Graphics;
             var p = _raw.Physics;
             string car = AcText.Read(_raw.Static.CarModel);
             string track = AcText.Read(_raw.Static.Track);
-            string key = car + "|" + track;
+            string key = "ac|" + car + "|" + track;
             if (key != _carKey)
             {
                 _carKey = key;
+                _game = Game.Ac;
                 _delta.Reset();
                 _fuel.Reset();
                 _observedMaxRpm = 0;
                 themes.OnCarChanged(car);
-                hub.SetInfo(BuildInfo(car, track));
+                hub.SetInfo(BuildInfo(CarName(car), car, PrettyName(track)));
                 if (car.Length > 0) Log.Ok($"Coche: {CarName(car)} · Pista: {PrettyName(track)}");
             }
 
@@ -86,6 +100,55 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
         }
     }
 
+    /// <summary>
+    /// Forza: no hay nombre de coche ni de pista (solo el número de coche de Forza, su clase y su PI). Sin tabla de
+    /// coches, el tema es el de defecto o el que elijas/fijes desde el móvil (se fija por número de coche).
+    /// </summary>
+    private void ForzaTick(double dt)
+    {
+        ref readonly var f = ref _raw.Forza;
+        string key = $"forza|{f.CarOrdinal}|{f.CarClass}|{f.CarPerformanceIndex}";
+        if (key != _carKey)
+        {
+            bool sameCar = _carKey.StartsWith($"forza|{f.CarOrdinal}|", StringComparison.Ordinal);
+            _carKey = key;
+            _game = Game.Forza;
+            if (!sameCar)
+            {
+                _delta.Reset();
+                _fuel.Reset();
+                _observedMaxRpm = 0;
+                _forzaLap = -1;
+                Log.Ok($"Forza: coche {ForzaWire.CarLabel(f)} ({ForzaWire.Describe(f)}).");
+                themes.OnCarChanged(ForzaWire.CarId(f), lookupUi: false);
+            }
+            hub.SetInfo(BuildInfo(ForzaWire.CarLabel(f), ForzaWire.CarId(f), "", f));
+        }
+
+        _observedMaxRpm = Math.Max(_observedMaxRpm, (int)Math.Clamp(f.CurrentEngineRpm, 0, 100000));
+        if (f.HasDash)
+        {
+            // Forza no da la posición en la vuelta: el consumo por vuelta cuenta desde el primer cambio de vuelta visto.
+            bool lapChanged = _forzaLap >= 0 && f.LapNumber != _forzaLap;
+            _forzaLap = f.LapNumber;
+            _fuel.Update(f.LapNumber, f.Fuel * 100, f.SpeedMs * 3.6f, dt, lapChanged);
+        }
+
+        _buffer.ResetWrittenCount();
+        using (var w = new Utf8JsonWriter(_buffer))
+            ForzaWire.WriteFrame(w, f, _observedMaxRpm, _fuel.PerLap, _fuel.Per100Km);
+        hub.Broadcast(_buffer.WrittenSpan.ToArray());
+    }
+
+    private static string GameName(Game game) => game == Game.Forza ? "Forza" : "Assetto Corsa";
+
+    private string WaitingFor() => waitFor switch
+    {
+        GameMode.Ac => "Assetto Corsa",
+        GameMode.Forza => $"Forza (Data Out al puerto {forzaPort})",
+        _ => $"Assetto Corsa o a Forza (Data Out al puerto {forzaPort})",
+    };
+
     private void ReportTransitions(bool ok)
     {
         if (ok != _connected)
@@ -95,21 +158,21 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             {
                 _connectedSince = Environment.TickCount64;
                 _cspWarned = false;
-                Log.Ok("Assetto Corsa conectado.");
+                Log.Ok($"{GameName(_raw.Game)} conectado.");
             }
             else
             {
-                Log.Info("Esperando a Assetto Corsa…");
+                Log.Info($"Esperando a {WaitingFor()}…");
                 _carKey = "";
             }
         }
-        bool csp = ok && _raw.CspAlive;
+        bool csp = ok && _raw.Game == Game.Ac && _raw.CspAlive;
         if (csp != _cspAlive)
         {
             _cspAlive = csp;
             if (csp) Log.Ok("App SimDash de CSP detectada: hay testigos de luces e intermitentes.");
         }
-        if (ok && !csp && !_cspWarned && Environment.TickCount64 - _connectedSince > 15000)
+        if (ok && _raw.Game == Game.Ac && !csp && !_cspWarned && Environment.TickCount64 - _connectedSince > 15000)
         {
             _cspWarned = true;
             Log.Warn("No llega nada de la app SimDash de CSP: sin ella no hay testigos de luces/intermitentes/limpias (lo demás funciona). Mira el README.");
@@ -148,6 +211,7 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             w.WriteStartObject();
             w.WriteString("t", "tel");
             w.WriteNumber("on", 1);
+            w.WriteString("gm", "ac");
             w.WriteNumber("st", g.Status);
             w.WriteNumber("spd", R1(p.SpeedKmh));
             w.WriteNumber("g", p.Gear - 1);
@@ -214,7 +278,8 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
         return _buffer.WrittenSpan.ToArray();
     }
 
-    private byte[] BuildInfo(string car, string track)
+    /// <param name="forza">El paquete de Forza si el coche es de Forza (null en AC o sin juego).</param>
+    private byte[] BuildInfo(string carName, string carId, string track, ForzaPacket? forza = null)
     {
         _buffer.ResetWrittenCount();
         using (var w = new Utf8JsonWriter(_buffer))
@@ -222,10 +287,15 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             w.WriteStartObject();
             w.WriteString("t", "info");
             w.WriteString("version", Program.Version);
-            w.WriteString("source", sourceName);
-            w.WriteString("car", CarName(car));
-            w.WriteString("carId", car);
-            w.WriteString("track", PrettyName(track));
+            // "source" como antes ("demo" o "ac"; ahora también "forza"); "game" es el juego de verdad, también en la demo.
+            w.WriteString("source", demo ? "demo" : _game == Game.Forza ? "forza" : "ac");
+            w.WriteString("game", carId.Length == 0 ? "" : _game == Game.Forza ? "forza" : "ac");
+            w.WriteString("wait", waitFor switch { GameMode.Ac => "ac", GameMode.Forza => "forza", _ => "auto" });
+            w.WriteNumber("forzaPort", forzaPort);
+            w.WriteString("car", carName);
+            w.WriteString("carId", carId);
+            w.WriteString("track", track);
+            if (forza is { } f) ForzaWire.WriteCar(w, f);
             w.WriteStartObject("shift");
             w.WriteNumber("start", config.ShiftLights.Start);
             w.WriteNumber("shift", config.ShiftLights.Shift);

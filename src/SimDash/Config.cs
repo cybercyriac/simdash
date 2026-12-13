@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SimDash.Telemetry;
 
 namespace SimDash;
 
@@ -37,6 +38,11 @@ public sealed class SimDashConfig
     [JsonPropertyName("temas")] public ThemesConfig Themes { get; set; } = new();
 
     [JsonPropertyName("obs")] public ObsConfig Obs { get; set; } = new();
+
+    /// <summary>Qué juego leer: "auto" (Forza si llegan sus paquetes; si no, Assetto Corsa), "ac" o "forza".</summary>
+    [JsonPropertyName("juego")] public GameMode Game { get; set; } = GameMode.Auto;
+
+    [JsonPropertyName("forza")] public ForzaConfig Forza { get; set; } = new();
 
     [JsonPropertyName("acciones")] public List<ActionConfig> Actions { get; set; } = DefaultActions();
 
@@ -86,6 +92,8 @@ public sealed class SimDashConfig
         Obs.Host ??= "127.0.0.1";
         Obs.Password ??= "";
         Obs.Mic ??= "";
+        Forza ??= new();
+        Forza.Host ??= "127.0.0.1";
         Actions ??= DefaultActions();
         Actions.RemoveAll(a => a is null);
         foreach (var a in Actions)
@@ -201,6 +209,23 @@ public sealed class ObsConfig
     [JsonPropertyName("password")] public string Password { get; set; } = "";
     /// <summary>Entrada de audio que silencia el botón Micro. Vacío = la de Mic/Aux de OBS o la primera captura de entrada de audio.</summary>
     [JsonPropertyName("micro")] public string Mic { get; set; } = "";
+}
+
+/// <summary>
+/// Forza Horizon/Motorsport: el juego manda la telemetría («Data Out») por UDP a esta IP y puerto. Hay que poner los
+/// mismos en el juego (Ajustes → HUD y juego). Ver README → Forza Horizon.
+/// </summary>
+public sealed class ForzaConfig
+{
+    /// <summary>Escuchar a Forza en el modo automático. Con "juego": "forza" se escucha siempre.</summary>
+    [JsonPropertyName("activo")] public bool Enabled { get; set; } = true;
+    /// <summary>IP local en la que escuchar. 127.0.0.1 si Forza va en este mismo PC; "0.0.0.0" para recibir de otro.</summary>
+    [JsonPropertyName("ip")] public string Host { get; set; } = "127.0.0.1";
+    /// <summary>
+    /// 5301 y no el 5300 de siempre: la documentación oficial de FH6 pide evitar del 5200 al 5300, porque el juego
+    /// abre ahí su propio socket de salida.
+    /// </summary>
+    [JsonPropertyName("puerto")] public int Port { get; set; } = 5301;
 }
 
 public sealed class VirtualPadConfig

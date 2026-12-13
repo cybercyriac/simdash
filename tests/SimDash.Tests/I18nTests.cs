@@ -82,7 +82,7 @@ public partial class I18nTests
     public void Codes_sent_by_the_pc_all_have_texts()
     {
         var en = Dict("en");
-        string[] whyCodes = [ThemeWhy.ManualCode, ThemeWhy.PinnedCode, ThemeWhy.NoCarCode, ThemeWhy.CarCode, ThemeWhy.BrandCode, ThemeWhy.UnknownBrandCode, ThemeWhy.NoBrandCode];
+        string[] whyCodes = [ThemeWhy.ManualCode, ThemeWhy.PinnedCode, ThemeWhy.NoCarCode, ThemeWhy.CarCode, ThemeWhy.BrandCode, ThemeWhy.UnknownBrandCode, ThemeWhy.NoBrandCode, ThemeWhy.ForzaCode];
         foreach (var c in whyCodes) Assert.Contains($"why.{c}", en.Keys);
         foreach (var f in new[] { ThemeWhy.FromUi, ThemeWhy.FromId }) Assert.Contains($"from.{f}", en.Keys);
         foreach (var r in new[] { ThemeResolver.Manual, ThemeResolver.Pinned, ThemeResolver.Car, ThemeResolver.Brand, ThemeResolver.Default }) Assert.Contains($"reason.{r}", en.Keys);

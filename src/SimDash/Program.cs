@@ -55,6 +55,7 @@ catch (ConfigException e)
     return Program.PauseIfDoubleClicked(1);
 }
 if (cli.Port is { } port) config.Port = port;
+if (cli.Game is { } game) config.Game = game;
 
 if (cli.Firewall) return Firewall.Install(config);
 
@@ -69,6 +70,9 @@ var (actions, actionErrors) = ActionDef.FromConfig(config.Actions);
 foreach (var err in actionErrors) Log.Warn($"simdash.json: {err}");
 
 DemoSource? demoSource = demo ? new DemoSource(cli.DemoRotateSeconds) : null;
+// Forza: se escucha su UDP con "juego": "forza", o en automático si "forza" → "activo" (por defecto sí).
+bool listenForza = !demo && (config.Game == GameMode.Forza || (config.Game == GameMode.Auto && config.Forza.Enabled));
+GameMode waitFor = demo ? (cli.DemoForza ? GameMode.Forza : GameMode.Ac) : listenForza ? config.Game : GameMode.Ac;
 ITelemetrySource source;
 IKeySender keys;
 IVirtualPad? pad = null;
@@ -78,22 +82,25 @@ IObsSource obs = demoSource is not null ? new DemoObsSource() : new ObsClient(co
 #if WINDOWS
 if (demoSource is not null)
 {
-    source = demoSource;
+    source = cli.DemoForza ? new DemoForzaSource(demoSource) : demoSource;
     keys = new ConsoleKeySender();
     music = new DemoMusicSource();
     mirror = new DemoMirrorSource();
 }
 else
 {
-    source = new AcSharedMemorySource();
+    source = new GameSelector(
+        config.Game == GameMode.Forza ? null : new AcSharedMemorySource(),
+        listenForza ? new ForzaUdpSource(config.Forza.Host, config.Forza.Port) : null,
+        config.Game);
     keys = new WindowsKeySender();
     music = new WindowsMusicSource();
     mirror = new WgcMirrorSource();
     if (config.VirtualPad.Enabled) pad = VigemPad.TryCreate();
-    if (config.InstallCspApp) CspAppInstaller.Run(config, appDir);
+    if (config.InstallCspApp && config.Game != GameMode.Forza) CspAppInstaller.Run(config, appDir);
 }
 #else
-source = demoSource!;
+source = cli.DemoForza ? new DemoForzaSource(demoSource!) : demoSource!;
 keys = new ConsoleKeySender();
 music = new DemoMusicSource();
 mirror = new DemoMirrorSource();
@@ -138,7 +145,7 @@ using var devReload = cli.Dev && webFolder is not null ? new DevReload(webFolder
 if (devReload is not null) Log.Ok($"--dev: sirviendo y vigilando {webFolder} (el móvil se recarga solo al guardar).");
 var files = new StaticFiles(webFolder);
 builder.Services.AddSingleton(hub);
-builder.Services.AddHostedService(_ => new TelemetryService(source, hub, config, actionService, themes, demo ? "demo" : "ac"));
+builder.Services.AddHostedService(_ => new TelemetryService(source, hub, config, actionService, themes, demo, waitFor, config.Forza.Port));
 builder.Services.AddHostedService(_ => new MusicService(music, hub));
 builder.Services.AddHostedService(_ => new ObsService(obs, hub));
 var mirrorService = new MirrorService(mirror, config, configPath);
@@ -208,7 +215,12 @@ catch (IOException e)
     return Program.PauseIfDoubleClicked(1);
 }
 
-Program.PrintBanner(config, lan, demo, ca is not null, configPath, files.Count);
+string reading = demo
+    ? cli.DemoForza ? "Modo DEMO de Forza: telemetría inventada como la manda Data Out; los botones no pulsan teclas." : "Modo DEMO: telemetría inventada, los botones no pulsan teclas."
+    : !listenForza ? "Leyendo la memoria compartida de Assetto Corsa."
+    : config.Game == GameMode.Forza ? $"Escuchando el Data Out de Forza (UDP) en {config.Forza.Host}:{config.Forza.Port}."
+    : $"Leyendo Assetto Corsa (memoria compartida) o Forza (Data Out por UDP en {config.Forza.Host}:{config.Forza.Port}), el que esté en marcha.";
+Program.PrintBanner(config, lan, demo, reading, ca is not null, configPath, files.Count);
 await app.WaitForShutdownAsync();
 source.Dispose();
 music.Dispose();
@@ -224,14 +236,14 @@ public partial class Program
     public static string PhoneUrl(IReadOnlyList<IPAddress> lan, int port) =>
         $"http://{(lan.Count > 0 ? lan[0] : IPAddress.Loopback)}:{port}/";
 
-    public static void PrintBanner(SimDashConfig cfg, IReadOnlyList<IPAddress> lan, bool demo, bool https, string configPath, int webFiles)
+    public static void PrintBanner(SimDashConfig cfg, IReadOnlyList<IPAddress> lan, bool demo, string reading, bool https, string configPath, int webFiles)
     {
         string url = PhoneUrl(lan, cfg.Port);
         Console.WriteLine();
         Console.ForegroundColor = ConsoleColor.Cyan;
-        Console.WriteLine($"  simdash {Version} · Assetto Corsa → móvil");
+        Console.WriteLine($"  simdash {Version} · Assetto Corsa / Forza → móvil");
         Console.ResetColor();
-        Console.WriteLine(demo ? "  Modo DEMO: telemetría inventada, los botones no pulsan teclas." : "  Leyendo la memoria compartida de Assetto Corsa.");
+        Console.WriteLine($"  {reading}");
         Console.WriteLine();
         Console.Write("  Abre en el móvil: ");
         Console.ForegroundColor = ConsoleColor.Green;
@@ -272,11 +284,12 @@ public partial class Program
     }
 }
 
-sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? ConfigPath, string? WebFolder, string? Error, double DemoRotateSeconds = 0, bool Dev = false)
+sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? ConfigPath, string? WebFolder, string? Error, double DemoRotateSeconds = 0, bool Dev = false, bool DemoForza = false, GameMode? Game = null)
 {
     public static Cli Parse(string[] args)
     {
-        bool demo = false, help = false, firewall = false, dev = false;
+        bool demo = false, help = false, firewall = false, dev = false, demoForza = false;
+        GameMode? game = null;
         int? port = null;
         double rotate = 0;
         string? config = null, web = null;
@@ -287,6 +300,11 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
             switch (a)
             {
                 case "--demo": demo = true; break;
+                case "--demo-forza": demo = true; demoForza = true; break;
+                case "--juego" or "--game":
+                    game = Next()?.ToLowerInvariant() switch { "auto" => GameMode.Auto, "ac" => GameMode.Ac, "forza" => GameMode.Forza, _ => null };
+                    if (game is null) return Fail("--juego necesita auto, ac o forza.");
+                    break;
                 case "-h" or "--help" or "/?" or "--ayuda": help = true; break;
                 case "--firewall": firewall = true; break;
                 case "--dev": dev = true; break;
@@ -304,16 +322,18 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
                 default: return Fail($"Opción desconocida: {a}");
             }
         }
-        return new Cli(demo, help, firewall, port, config, web, null, rotate, dev);
+        return new Cli(demo, help, firewall, port, config, web, null, rotate, dev, demoForza, game);
 
         static Cli Fail(string msg) => new(false, false, false, null, null, null, msg);
     }
 
     public static void PrintHelp() => Console.WriteLine("""
-        simdash: dashboard en el móvil para Assetto Corsa.
+        simdash: dashboard en el móvil para Assetto Corsa y Forza.
 
-          simdash                 Lee AC y sirve la web del móvil (puerto 8080).
+          simdash                 Lee AC (o Forza, si llega su Data Out por UDP) y sirve la web del móvil (puerto 8080).
+          simdash --juego forza   Solo Forza (también "ac" o "auto"; por defecto, "juego" de simdash.json).
           simdash --demo          Telemetría inventada, sin AC (para probar la web). Cambia de coche desde el móvil (🎨).
+          simdash --demo-forza    Demo como la vería Forza: sin testigos de luces, gasolina en %, etc.
           simdash --demo-rotar 30 Demo que cambia de coche cada 30 s (Supra, Civic Type R, M3, RS 3, Evo) para ver los temas.
           simdash --firewall      Crea la regla del Firewall de Windows (solo redes privadas). Pide administrador.
           simdash --puerto 9000   Otro puerto (también se puede poner en simdash.json).

@@ -6,9 +6,23 @@ using System.Runtime.CompilerServices;
 
 namespace SimDash.Telemetry;
 
-/// <summary>Lo que se lee del juego en cada vuelta del bucle.</summary>
+/// <summary>Juego del que viene un <see cref="RawFrame"/>.</summary>
+public enum Game
+{
+    /// <summary>Assetto Corsa (memoria compartida + app de CSP). El de siempre y el valor por defecto.</summary>
+    Ac,
+    /// <summary>Forza («Data Out» por UDP): solo se rellena <see cref="RawFrame.Forza"/>.</summary>
+    Forza,
+}
+
+/// <summary>
+/// Lo que se lee del juego en cada vuelta del bucle. Con <see cref="Game.Ac"/> valen las estructuras de AC; con
+/// <see cref="Game.Forza"/>, solo <see cref="Forza"/> (lo de AC puede quedar de una lectura anterior y no se usa).
+/// </summary>
 public struct RawFrame
 {
+    public Game Game;
+    public ForzaPacket Forza;
     public AcPhysics Physics;
     public AcGraphics Graphics;
     public AcStatic Static;
@@ -17,9 +31,10 @@ public struct RawFrame
     public bool CspAlive;
 }
 
+/// <summary>De dónde sale la telemetría: AC, Forza, el selector entre ambos o la demo.</summary>
 public interface ITelemetrySource : IDisposable
 {
-    /// <summary>Rellena <paramref name="frame"/>. Devuelve false si AC no está en marcha.</summary>
+    /// <summary>Rellena <paramref name="frame"/>. Devuelve false si el juego no está en marcha.</summary>
     bool TryRead(ref RawFrame frame);
 
     /// <summary>Solo para la demo: reaccionar a los botones del móvil.</summary>

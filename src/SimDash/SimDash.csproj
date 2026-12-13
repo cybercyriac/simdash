@@ -19,7 +19,7 @@
     <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
     <Version>0.4.0</Version>
     <Product>simdash</Product>
-    <Description>Dashboard en el móvil para Assetto Corsa</Description>
+    <Description>Dashboard en el móvil para Assetto Corsa y Forza</Description>
     <!-- La web va embebida como recursos; nada de static web assets. -->
     <EnableDefaultContentItems>false</EnableDefaultContentItems>
     <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
