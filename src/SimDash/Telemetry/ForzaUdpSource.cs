@@ -28,6 +28,7 @@ public sealed class ForzaUdpSource : ITelemetrySource
     private long _nextBindTry;
     private bool _bindWarned;
     private bool _firstPacketLogged;
+    private bool _raceOffLogged;
 
     public ForzaUdpSource(string? host, int port, Func<long>? clock = null)
     {
@@ -164,8 +165,14 @@ public sealed class ForzaUdpSource : ITelemetrySource
             Buffer.BlockCopy(_latest, 0, _copy, 0, n);
         }
         if (!ForzaPacketReader.TryRead(_copy.AsSpan(0, n), out var p)) return false;
-        // IsRaceOn = 0: menús o carrera parada (FH4/FH5 seguían mandando paquetes a cero). Como AC en el menú.
-        if (p.IsRaceOn == 0) return false;
+        // FH6 solo manda mientras conduces, pero con IsRaceOn = 0 fuera de las carreras (en libre): eso no es «parado».
+        // Solo un paquete sin motor ni movimiento (FH4/FH5 los mandaban a cero en los menús) cuenta como fuera de pista.
+        if (!p.HasLiveData) return false;
+        if (p.IsRaceOn == 0 && !_raceOffLogged)
+        {
+            _raceOffLogged = true;
+            Log.Info("Forza: llegan datos con IsRaceOn = 0 (conduciendo fuera de una carrera); se enseñan igual.");
+        }
         frame.Game = Game.Forza;
         frame.Forza = p;
         frame.CspAlive = false;

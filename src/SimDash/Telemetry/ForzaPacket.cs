@@ -83,6 +83,12 @@ public struct ForzaPacket
     public Float4 TireWear;
     public int TrackOrdinal;
 
+    /// <summary>
+    /// Hay coche en marcha: IsRaceOn = 1, o motor girando o el coche moviéndose. FH6 manda IsRaceOn = 0 mientras
+    /// conduces en libre (fuera de una carrera); FH4/FH5 mandaban paquetes con todo a cero en los menús.
+    /// </summary>
+    public readonly bool HasLiveData => IsRaceOn != 0 || CurrentEngineRpm > 1 || SpeedMs > 0.1f;
+
     /// <summary>Velocidad en m/s: la del Dash o, en Sled, el módulo de la velocidad del coche.</summary>
     public readonly float SpeedMs => HasDash ? Speed : MathF.Sqrt(VelocityX * VelocityX + VelocityY * VelocityY + VelocityZ * VelocityZ);
 
@@ -90,14 +96,16 @@ public struct ForzaPacket
     public readonly int PhoneGear => !HasDash ? 0 : Gear == 0 ? -1 : Gear >= 11 ? 0 : Gear;
 
     /// <summary>
-    /// Clase como la enseña el juego: Horizon D…X (0–6, como FH4/FH5; la doc de FH6 dice «0 D … 7 X», así que el 7
-    /// también es X), Motorsport E…X (0–8). Vacío si no se sabe.
+    /// Clase como la enseña el juego. Horizon: D C B A S1 S2 y luego, en FH6 (doc oficial «0 D … 7 X», con la clase R
+    /// nueva), R y X; en FH4/FH5 el 6 era X (solo PI 999), así que el 6 con PI 999 sigue siendo X. Motorsport: E…X (0–8).
+    /// Captura real de FH6: CarClass 3 con PI 700 = A. Vacío si no se sabe.
     /// </summary>
     public readonly string ClassLetter
     {
         get
         {
-            string[] names = Layout is ForzaLayout.Horizon ? ["D", "C", "B", "A", "S1", "S2", "X", "X"] : ["E", "D", "C", "B", "A", "S", "R", "P", "X"];
+            if (Layout is ForzaLayout.Horizon && CarClass == 6) return CarPerformanceIndex >= 999 ? "X" : "R";
+            string[] names = Layout is ForzaLayout.Horizon ? ["D", "C", "B", "A", "S1", "S2", "R", "X"] : ["E", "D", "C", "B", "A", "S", "R", "P", "X"];
             return CarClass >= 0 && CarClass < names.Length ? names[CarClass] : "";
         }
     }

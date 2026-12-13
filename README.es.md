@@ -61,7 +61,7 @@ simdash también lee **Forza Horizon** (y Forza Motorsport) con la opción **Dat
 
 ![Forza en el móvil (demo)](docs/capturas/forza/1-conduccion.png)
 
-> **Aún no probado con Forza Horizon 6 de verdad.** El formato del paquete sale de documentación pública (fuentes abajo), no de una captura del juego real. Por eso el lector es tolerante: elige el formato por la **longitud del paquete** (232 bytes «Sled», 311 «Dash» de Forza Motorsport 7, **324 Forza Horizon 4/5/6**, 331 «Dash» de Forza Motorsport 2023). Cualquier otra longitud se lee con el formato que tenga sentido (comprueba que velocidad, gasolina y neumáticos sean creíbles) y la consola lo dice **una vez**: `Forza: paquete de N bytes, una longitud que simdash no conoce…`. Si ves esa línea, [abre un issue](https://github.com/cybercyriac/simdash/issues/new/choose) con el número.
+> **Comprobado con una captura real de Forza Horizon 6** (versión Xbox/Game Pass de PC): paquetes de 324 bytes con el formato de la documentación oficial (fuentes abajo); la captura es un fixture de los tests. FH6 manda `IsRaceOn = 0` mientras conduces fuera de una carrera (en libre), así que simdash solo considera «sin conducir» un paquete con el motor parado y el coche quieto. El lector sigue siendo tolerante: elige el formato por la **longitud del paquete** (232 bytes «Sled», 311 «Dash» de Forza Motorsport 7, **324 Forza Horizon 4/5/6**, 331 «Dash» de Forza Motorsport 2023). Cualquier otra longitud se lee con el formato que tenga sentido (comprueba que velocidad, gasolina y neumáticos sean creíbles) y la consola lo dice **una vez**: `Forza: paquete de N bytes, una longitud que simdash no conoce…`. Si ves esa línea, [abre un issue](https://github.com/cybercyriac/simdash/issues/new/choose) con el número.
 
 ### En el juego
 
@@ -129,7 +129,7 @@ Para probar sin el juego: `simdash --demo-forza` (el coche de la demo, escrito c
 
 ### Qué comprobar con Forza Horizon 6 de verdad
 
-La longitud del paquete que dice la consola; los números de marcha atrás/punto muerto; la unidad de la temperatura de neumáticos (°F); las letras de clase (la doc de FH6 dice «0 = D … 7 = X»; FH4/FH5 usaban 0–6); si la gasolina baja; tiempos y posición en una carrera; y, en la versión de la Store, la excepción de loopback.
+Confirmado con la captura real: 324 bytes, el bloque Dash en el byte 244 (su velocidad cuadra con el vector velocidad), RPM máximas del motor, marchas, pedales 0–255, posición en carrera, tiempo de vuelta/carrera y clase 3 = A para PI 700 (FH6 tiene D, C, B, A, S1, S2, R y X; simdash lee el 6 como R, o X con PI 999 como en FH4/FH5). Falta comprobar: los números de marcha atrás/punto muerto (0 y 11 en FH4/FH5), la unidad de la temperatura de neumáticos (los 109–125 de la captura al salir de carrera cuadran con °F), si la gasolina baja, última/mejor vuelta tras una vuelta completa y la excepción de loopback de la versión de la Store.
 
 ## Las pantallas
 

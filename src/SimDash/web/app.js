@@ -503,7 +503,9 @@ function render() {
   setText($('tCur'), fmtLap(t.cur));
   setText($('tLast'), fmtLap(t.last));
   setText($('tBest'), fmtLap(t.best));
-  setText($('lapCount'), t.nlaps > 0 ? `${t.laps}/${t.nlaps}` : String(t.laps));
+  const laps = t.nlaps > 0 ? `${t.laps}/${t.nlaps}` : String(t.laps);
+  // Forza: la posición en la carrera junto a las vueltas (en libre es 0 y no se pone).
+  setText($('lapCount'), t.gm === 'forza' && t.pos > 0 ? `${laps} · P${t.pos}` : laps);
 
   // Combustible (Forza lo da en % del depósito: "fu":"%"; sin el formato Dash no hay dato)
   const pct = t.fu === '%';
@@ -520,7 +522,8 @@ function render() {
     const laps = (t.fuel / t.fpl).toFixed(1);
     lines.push(pct ? tr('drive.lapsLeftPct', { laps, fpl: t.fpl.toFixed(2) }) : tr('drive.lapsLeft', { laps, fpl: t.fpl.toFixed(2) }));
   }
-  setText($('fuelInfo'), lines.join('\n') || (t.fmax > 0 ? tr('drive.calc') : ''));
+  // En % (Forza) no se dice «calculando»: en muchas pruebas de Horizon la gasolina no baja nunca.
+  setText($('fuelInfo'), lines.join('\n') || (t.fmax > 0 && !pct ? tr('drive.calc') : ''));
 
   // Testigos
   const csp = !!t.csp;

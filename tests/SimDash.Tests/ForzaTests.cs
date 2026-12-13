@@ -321,12 +321,13 @@ public class ForzaSourceTests
     }
 
     [Fact]
-    public void Race_off_and_short_packets_are_not_driving()
+    public void Menu_packets_and_short_packets_are_not_driving()
     {
         var clock = new FakeClock();
         using var src = new ForzaUdpSource("127.0.0.1", 0, clock.Get);
         var frame = new RawFrame();
-        src.OnPacket(ForzaPacketTests.Build(324, 244, isRaceOn: 0));
+        var menu = new byte[324]; // FH4/FH5 en los menús: IsRaceOn = 0 y todo a cero
+        src.OnPacket(menu);
         Assert.False(src.TryRead(ref frame));
         Assert.True(src.HeardWithin(1000)); // pero Forza está ahí (para el modo automático)
 

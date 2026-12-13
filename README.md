@@ -61,7 +61,7 @@ simdash also reads **Forza Horizon** (and Forza Motorsport) through the game's *
 
 ![Forza on the phone (demo)](docs/capturas/forza/1-conduccion.png)
 
-> **Not tested with the real Forza Horizon 6 yet.** The packet layout comes from public documentation (sources below), not from a capture of the real game. So the reader is tolerant: it picks the format by the **packet length** (232 bytes "Sled", 311 Forza Motorsport 7 "Dash", **324 Forza Horizon 4/5/6**, 331 Forza Motorsport 2023 "Dash"). Any other length is read with whichever layout makes sense (it checks that the speed, fuel and tyre values are plausible) and the console logs it **once**: `Forza: paquete de N bytes, una longitud que simdash no conoce…`. If you see that line, please [open an issue](https://github.com/cybercyriac/simdash/issues/new/choose) with the number.
+> **Checked with a real capture of Forza Horizon 6** (PC Xbox/Game Pass version): 324-byte packets with the layout of the official documentation (sources below); the capture is a test fixture. FH6 sends `IsRaceOn = 0` while you drive outside a race (free roam), so simdash only treats a packet as "not driving" when the engine is stopped and the car does not move. The reader stays tolerant: it picks the format by the **packet length** (232 bytes "Sled", 311 Forza Motorsport 7 "Dash", **324 Forza Horizon 4/5/6**, 331 Forza Motorsport 2023 "Dash"). Any other length is read with whichever layout makes sense (it checks that the speed, fuel and tyre values are plausible) and the console logs it **once**: `Forza: paquete de N bytes, una longitud que simdash no conoce…`. If you see that line, please [open an issue](https://github.com/cybercyriac/simdash/issues/new/choose) with the number.
 
 ### In the game
 
@@ -129,7 +129,7 @@ Try it without the game: `simdash --demo-forza` (the demo car, written as a 324-
 
 ### To check with the real Forza Horizon 6
 
-The packet length the console prints; gear numbers for reverse/neutral; tyre temperature unit (°F); class letters (the FH6 doc says "0 = D … 7 = X", FH4/FH5 used 0–6); whether fuel moves; lap times and position in a race; and, for the Store version, the loopback exemption.
+Confirmed with the real capture: 324 bytes, the Dash block at byte 244 (its speed matches the speed vector), engine maximum RPM, gears, pedals 0–255, race position, lap/race time, and class index 3 = A for PI 700 (FH6 has D, C, B, A, S1, S2, R and X; simdash reads index 6 as R, or X with PI 999 as in FH4/FH5). Still to check: the reverse/neutral gear numbers (0 and 11 in FH4/FH5), the tyre temperature unit (the capture's 109–125 at the start of a race fits °F), whether fuel goes down, last/best lap after a full lap, and the loopback exemption for the Store version.
 
 ## The screens
 
