@@ -181,5 +181,21 @@
   "obs.micFailed": "Mikro konnte nicht stummgeschaltet werden",
   "notice.obs.clipSaved": "OBS-Clip gespeichert: {file}",
   "notice.obs.recSaved": "OBS-Aufnahme gespeichert: {file}",
-  "rotate": "Handy drehen"
+  "rotate": "Handy drehen",
+  "game.ac": "Liest Assetto Corsa",
+  "game.forza": "Liest Forza (Data Out)",
+  "off.waitTitleForza": "Warte auf Forza",
+  "off.waitTextForza": "Schalte in Forza Data Out ein (Einstellungen, HUD und Gameplay) mit IP 127.0.0.1 und Port {port}, dann losfahren: das hier startet von selbst.",
+  "off.waitTitleAuto": "Warte auf das Spiel",
+  "off.waitTextAuto": "Starte eine Session in Content Manager oder fahr in Forza mit eingeschaltetem Data Out (IP 127.0.0.1, Port {port}).",
+  "source.forza": "Forza (Data Out)",
+  "source.demoForza": "Demo-Modus (Forza)",
+  "source.auto": "Assetto Corsa oder Forza",
+  "rpmsrc.3": "das Maximum des Autos laut Forza (EngineMaxRpm)",
+  "drive.rangePct": "≈ {km} km · {p100} %/100 km",
+  "drive.lapsLeftPct": "{laps} Runden · {fpl} %/Runde",
+  "forza.sled": "Forza sendet das Format „Sled“: wähle im Spiel „Dash“, dann gibt es Gang, Pedale, Runden und Tank",
+  "install.forza": "Forza: Data Out liefert keine Licht-, Blinker-, Wischer-, TC/ABS- oder Reifendruckdaten, deshalb bleiben die ausgeblendet. Die Tasten-Seite sendet weiterhin Tastendrücke.",
+  "tt.handbrake": "Handbremse",
+  "why.forza": "Forza nennt die Marke des Autos nicht (nur seine Nummer): Standard-Theme, oder wähle eins und hefte es an dieses Auto."
 }

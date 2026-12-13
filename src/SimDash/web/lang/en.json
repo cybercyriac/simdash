@@ -181,5 +181,21 @@
   "obs.micFailed": "Couldn't mute the mic",
   "notice.obs.clipSaved": "OBS clip saved: {file}",
   "notice.obs.recSaved": "OBS recording saved: {file}",
-  "rotate": "Rotate your phone"
+  "rotate": "Rotate your phone",
+  "game.ac": "Reading Assetto Corsa",
+  "game.forza": "Reading Forza (Data Out)",
+  "off.waitTitleForza": "Waiting for Forza",
+  "off.waitTextForza": "In Forza turn on Data Out (settings, HUD and gameplay) with IP 127.0.0.1 and port {port}, then drive: this comes on by itself.",
+  "off.waitTitleAuto": "Waiting for the game",
+  "off.waitTextAuto": "Start a session in Content Manager, or drive in Forza with Data Out on (IP 127.0.0.1, port {port}).",
+  "source.forza": "Forza (Data Out)",
+  "source.demoForza": "demo mode (Forza)",
+  "source.auto": "Assetto Corsa or Forza",
+  "rpmsrc.3": "the car's maximum from Forza (EngineMaxRpm)",
+  "drive.rangePct": "≈ {km} km · {p100} %/100 km",
+  "drive.lapsLeftPct": "{laps} laps · {fpl} %/lap",
+  "forza.sled": "Forza is sending the “Sled” format: choose “Dash” in the game to get gear, pedals, laps and fuel",
+  "install.forza": "Forza: Data Out has no light, indicator, wiper, TC/ABS or tyre pressure data, so those stay hidden. The buttons still press keys.",
+  "tt.handbrake": "Handbrake",
+  "why.forza": "Forza doesn't tell the car's make (only its number): default theme, or pick one and pin it for this car."
 }

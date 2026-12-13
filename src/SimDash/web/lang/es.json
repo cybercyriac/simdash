@@ -181,5 +181,21 @@
   "obs.micFailed": "No se pudo silenciar el micro",
   "notice.obs.clipSaved": "Clip de OBS guardado: {file}",
   "notice.obs.recSaved": "Grabación de OBS guardada: {file}",
-  "rotate": "Gira el móvil"
+  "rotate": "Gira el móvil",
+  "game.ac": "Leyendo Assetto Corsa",
+  "game.forza": "Leyendo Forza (Data Out)",
+  "off.waitTitleForza": "Esperando a Forza",
+  "off.waitTextForza": "En Forza activa Data Out (ajustes, HUD y juego) con la IP 127.0.0.1 y el puerto {port}, y conduce: esto se enciende solo.",
+  "off.waitTitleAuto": "Esperando al juego",
+  "off.waitTextAuto": "Empieza una sesión en Content Manager, o conduce en Forza con Data Out activado (IP 127.0.0.1, puerto {port}).",
+  "source.forza": "Forza (Data Out)",
+  "source.demoForza": "modo demo (Forza)",
+  "source.auto": "Assetto Corsa o Forza",
+  "rpmsrc.3": "el máximo del coche que da Forza (EngineMaxRpm)",
+  "drive.rangePct": "≈ {km} km · {p100} %/100 km",
+  "drive.lapsLeftPct": "{laps} vueltas · {fpl} %/vuelta",
+  "forza.sled": "Forza manda el formato «Sled»: elige «Dash» en el juego para tener marcha, pedales, vueltas y gasolina",
+  "install.forza": "Forza: Data Out no trae luces, intermitentes, limpias, TC/ABS ni presión de neumáticos, así que eso no se ve. Los botones siguen pulsando teclas.",
+  "tt.handbrake": "Freno de mano",
+  "why.forza": "Forza no dice la marca del coche (solo su número): tema por defecto, o elige uno y fíjalo para este coche."
 }

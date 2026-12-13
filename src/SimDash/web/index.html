@@ -31,6 +31,7 @@
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 6 4 11l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h10a6 6 0 0 1 0 12h-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
     <symbol id="i-clip" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="12" r="3" fill="currentColor"/><path d="M14 10h5M14 14h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-tc" viewBox="0 0 24 24"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11v5h-2v1.5h-2.5V16h-5v1.5H7V16H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 21c1.5-1.5 3-1.5 4.5 0M14.5 21c1.5-1.5 3-1.5 4.5 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-handbrake" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.2 6.5a11 11 0 0 0 0 11M20.8 6.5a11 11 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="12" y="15.6" text-anchor="middle" font-size="10" font-weight="700" font-family="'Sofia Sans Extra Condensed', sans-serif" fill="currentColor">P</text></symbol>
     <symbol id="i-abs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 6.5a11 11 0 0 0 0 11M21 6.5a11 11 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="12" y="15" text-anchor="middle" font-size="7.5" font-weight="700" font-family="'Sofia Sans Extra Condensed', sans-serif" fill="currentColor">ABS</text></symbol>
     <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
@@ -54,6 +55,7 @@
   <header id="bar">
     <span id="link" class="dot" data-i18n-title="bar.link"></span>
     <span id="car">simdash</span>
+    <span id="game" class="game-chip" hidden></span>
     <span id="badge" hidden></span>
     <span id="mini" class="mini"><b id="miniGear">N</b><span id="miniSpeed">0</span><small data-i18n="unit.kmh">km/h</small></span>
     <span class="spacer"></span>
@@ -131,17 +133,21 @@
         </div>
       </div>
 
+      <!-- ac-only: solo con Assetto Corsa (Forza no los manda); fz-only: solo con Forza. -->
       <div class="telltales">
-        <span class="tt turn" id="ttLeft"><svg><use href="#i-left"/></svg></span>
-        <span class="tt green" id="ttLow"><svg><use href="#i-low"/></svg></span>
-        <span class="tt blue" id="ttHigh"><svg><use href="#i-high"/></svg></span>
-        <span class="tt green" id="ttFog"><svg><use href="#i-fog"/></svg></span>
-        <span class="tt red" id="ttHazard"><svg><use href="#i-hazard"/></svg></span>
-        <span class="tt white" id="ttWiper"><svg><use href="#i-wiper"/></svg><small id="wiperMode"></small></span>
-        <span class="tt amber" id="ttPit"><svg><use href="#i-pit"/></svg></span>
-        <span class="tt amber" id="ttTc"><svg><use href="#i-tc"/></svg><small id="tcMode"></small></span>
-        <span class="tt amber" id="ttAbs"><svg><use href="#i-abs"/></svg><small id="absMode"></small></span>
-        <span class="tt turn" id="ttRight"><svg><use href="#i-right"/></svg></span>
+        <span class="tt turn ac-only" id="ttLeft"><svg><use href="#i-left"/></svg></span>
+        <span class="tt green ac-only" id="ttLow"><svg><use href="#i-low"/></svg></span>
+        <span class="tt blue ac-only" id="ttHigh"><svg><use href="#i-high"/></svg></span>
+        <span class="tt green ac-only" id="ttFog"><svg><use href="#i-fog"/></svg></span>
+        <span class="tt red ac-only" id="ttHazard"><svg><use href="#i-hazard"/></svg></span>
+        <span class="tt white ac-only" id="ttWiper"><svg><use href="#i-wiper"/></svg><small id="wiperMode"></small></span>
+        <span class="tt amber ac-only" id="ttPit"><svg><use href="#i-pit"/></svg></span>
+        <span class="tt amber ac-only" id="ttTc"><svg><use href="#i-tc"/></svg><small id="tcMode"></small></span>
+        <span class="tt amber ac-only" id="ttAbs"><svg><use href="#i-abs"/></svg><small id="absMode"></small></span>
+        <span class="tt fz-only fz-class" id="ttClass"><b id="fzClass"></b><small id="fzPi"></small></span>
+        <span class="tt red fz-only" id="ttHandbrake" data-i18n-title="tt.handbrake"><svg><use href="#i-handbrake"/></svg></span>
+        <span class="tt fz-only fz-drive" id="ttDrive"><b id="fzDrive"></b></span>
+        <span class="tt turn ac-only" id="ttRight"><svg><use href="#i-right"/></svg></span>
       </div>
 
       <div class="offline" id="offline">

@@ -181,5 +181,21 @@
   "obs.micFailed": "Impossible de couper le micro",
   "notice.obs.clipSaved": "Clip OBS gardé : {file}",
   "notice.obs.recSaved": "Enregistrement OBS gardé : {file}",
-  "rotate": "Tourne ton téléphone"
+  "rotate": "Tourne ton téléphone",
+  "game.ac": "Lecture d’Assetto Corsa",
+  "game.forza": "Lecture de Forza (Data Out)",
+  "off.waitTitleForza": "En attente de Forza",
+  "off.waitTextForza": "Dans Forza, active Data Out (paramètres, HUD et gameplay) avec l’IP 127.0.0.1 et le port {port}, puis roule : tout s’allume tout seul.",
+  "off.waitTitleAuto": "En attente du jeu",
+  "off.waitTextAuto": "Lance une session dans Content Manager, ou roule dans Forza avec Data Out activé (IP 127.0.0.1, port {port}).",
+  "source.forza": "Forza (Data Out)",
+  "source.demoForza": "mode démo (Forza)",
+  "source.auto": "Assetto Corsa ou Forza",
+  "rpmsrc.3": "le maximum de la voiture donné par Forza (EngineMaxRpm)",
+  "drive.rangePct": "≈ {km} km · {p100} %/100 km",
+  "drive.lapsLeftPct": "{laps} tours · {fpl} %/tour",
+  "forza.sled": "Forza envoie le format « Sled » : choisis « Dash » dans le jeu pour avoir rapport, pédales, tours et carburant",
+  "install.forza": "Forza : Data Out ne donne ni feux, ni clignotants, ni essuie-glaces, ni TC/ABS, ni pression des pneus, donc ils restent masqués. Les boutons appuient toujours sur des touches.",
+  "tt.handbrake": "Frein à main",
+  "why.forza": "Forza ne donne pas la marque de la voiture (seulement son numéro) : thème par défaut, ou choisis-en un et épingle-le pour cette voiture."
 }

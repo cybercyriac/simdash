@@ -97,6 +97,7 @@ const state = {
   prefs: loadPrefs(),
   pressed: new Set(),
   cspHintShown: false,
+  sledHintShown: false,
   themes: new Map(), // id → tema (temas/*.json del PC)
   theme: null, // {t:"tema"}: cuál se aplica y por qué
   appliedTheme: '',
@@ -180,10 +181,32 @@ function onInfo(m) {
   state.info = m;
   setText($('car'), m.car ? `${m.car}${m.track ? ' · ' + m.track : ''}` : 'simdash');
   buildButtons(m.actions || []);
-  $('aboutInfo').textContent = tr('settings.about', { version: m.version || '', source: tr(m.source === 'demo' ? 'source.demo' : 'source.ac') });
+  $('aboutInfo').textContent = tr('settings.about', { version: m.version || '', source: sourceText(m) });
   lastMaxRpm = 0;
   schedule();
 }
+
+/** De dónde lee el PC, para «Ajustes». Los PCs con un simdash anterior solo mandan "source" ("demo" o "ac"). */
+function sourceText(m) {
+  const game = m.game || m.wait || 'ac';
+  if (m.source === 'demo') return game === 'forza' ? tr('source.demoForza') : tr('source.demo');
+  if (game === 'forza') return tr('source.forza');
+  if (game === 'auto') return tr('source.auto');
+  return tr('source.ac');
+}
+
+/** Pantalla de espera según a qué juego espera el PC ("wait": ac, forza o auto). */
+function waitTexts() {
+  const info = state.info || {};
+  const port = info.forzaPort || 5301;
+  if (info.wait === 'forza') return [tr('off.waitTitleForza'), tr('off.waitTextForza', { port })];
+  if (info.wait === 'auto') return [tr('off.waitTitleAuto'), tr('off.waitTextAuto', { port })];
+  return [tr('off.waitTitle'), tr('off.waitText')];
+}
+
+// Clases de Forza con los colores del juego (Horizon: D…X; Motorsport: E…X).
+const CLASS_COLORS = { E: '#9aa0a6', D: '#3cc3ff', C: '#ffd21f', B: '#ff8a1e', A: '#ff3b3b', S: '#b45cff', S1: '#b45cff', S2: '#3f6bff', R: '#3f6bff', P: '#2bd96b', X: '#2bd96b' };
+const DRIVETRAINS = ['FWD', 'RWD', 'AWD'];
 
 const buttons = new Map(); // id → { el, action, badge }
 
@@ -396,8 +419,20 @@ function render() {
     setText($('offlineTitle'), tr('off.linkTitle'));
     setText($('offlineText'), tr('off.linkText'));
   } else {
-    setText($('offlineTitle'), tr('off.waitTitle'));
-    setText($('offlineText'), tr('off.waitText'));
+    const [title, text] = waitTexts();
+    setText($('offlineTitle'), title);
+    setText($('offlineText'), text);
+  }
+  // Juego que se está leyendo: "gm" en cada mensaje (los PCs anteriores no lo mandan: eran siempre AC).
+  const game = on ? (t.gm === 'forza' ? 'forza' : 'ac') : '';
+  if (document.body.dataset.game !== game) document.body.dataset.game = game;
+  const chip = $('game');
+  chip.hidden = !game;
+  if (game && chip._g !== `${game}|${i18n.lang}`) {
+    chip._g = `${game}|${i18n.lang}`;
+    chip.textContent = game === 'forza' ? 'FORZA' : 'AC';
+    chip.className = `game-chip ${game}`;
+    chip.title = tr(game === 'forza' ? 'game.forza' : 'game.ac');
   }
   if (!on) { renderButtons(null); return; }
 
@@ -470,15 +505,22 @@ function render() {
   setText($('tBest'), fmtLap(t.best));
   setText($('lapCount'), t.nlaps > 0 ? `${t.laps}/${t.nlaps}` : String(t.laps));
 
-  // Combustible
-  setText($('fuel'), `${t.fuel.toFixed(1)} L`);
+  // Combustible (Forza lo da en % del depósito: "fu":"%"; sin el formato Dash no hay dato)
+  const pct = t.fu === '%';
+  setText($('fuel'), pct ? (t.fmax > 0 ? `${Math.round(t.fuel)} %` : '-- %') : `${t.fuel.toFixed(1)} L`);
   const ff = t.fmax > 0 ? t.fuel / t.fmax : 0;
   $('fuelBar').style.width = `${Math.round(ff * 100)}%`;
-  setClass($('fuelBar').parentElement, 'low', ff < 0.1);
+  setClass($('fuelBar').parentElement, 'low', t.fmax > 0 && ff < 0.1);
   const lines = [];
-  if (t.l100 > 0) lines.push(tr('drive.range', { km: Math.round(t.fuel / t.l100 * 100), l100: t.l100.toFixed(1) }));
-  if (t.fpl > 0) lines.push(tr('drive.lapsLeft', { laps: (t.fuel / t.fpl).toFixed(1), fpl: t.fpl.toFixed(2) }));
-  setText($('fuelInfo'), lines.join('\n') || tr('drive.calc'));
+  if (t.l100 > 0) {
+    const km = Math.round(t.fuel / t.l100 * 100);
+    lines.push(pct ? tr('drive.rangePct', { km, p100: t.l100.toFixed(1) }) : tr('drive.range', { km, l100: t.l100.toFixed(1) }));
+  }
+  if (t.fpl > 0) {
+    const laps = (t.fuel / t.fpl).toFixed(1);
+    lines.push(pct ? tr('drive.lapsLeftPct', { laps, fpl: t.fpl.toFixed(2) }) : tr('drive.lapsLeft', { laps, fpl: t.fpl.toFixed(2) }));
+  }
+  setText($('fuelInfo'), lines.join('\n') || (t.fmax > 0 ? tr('drive.calc') : ''));
 
   // Testigos
   const csp = !!t.csp;
@@ -496,7 +538,21 @@ function render() {
   setTelltaleAid(tt.tc, t.tc, csp && t.tci, csp && t.tcms > 0 ? t.tcm : null, $('tcMode'));
   setTelltaleAid(tt.abs, t.abs, csp && t.absi, csp && t.absms > 0 ? t.absm : null, $('absMode'));
 
-  if (!csp && !state.cspHintShown && state.info && state.info.source !== 'demo') {
+  // Forza: clase/PI, freno de mano y tracción en lugar de los testigos de AC/CSP.
+  if (game === 'forza') {
+    const fz = (state.info && state.info.forza) || {};
+    const cls = $('fzClass');
+    setText(cls, fz.cls || '');
+    cls.hidden = !fz.cls;
+    $('ttClass').style.setProperty('--cls', CLASS_COLORS[fz.cls] || 'var(--line)');
+    setText($('fzPi'), fz.pi > 0 ? String(fz.pi) : '');
+    setText($('fzDrive'), DRIVETRAINS[fz.dt] || '');
+    setClass($('ttHandbrake'), 'on', t.hbk > 0.1);
+    if (t.sled && !state.sledHintShown) {
+      state.sledHintShown = true;
+      toast(tr('forza.sled'), 7000);
+    }
+  } else if (!csp && !state.cspHintShown && state.info && state.info.source !== 'demo') {
     state.cspHintShown = true;
     toast(tr('csp.hint'), 6000);
   }
@@ -1224,7 +1280,8 @@ async function renderInstallInfo() {
   const t = state.tel;
   const parts = [];
   // [clase, html]: «ok» y «warn» pintan la raya de la izquierda en verde o ámbar (nada de emojis).
-  if (t && t.on) parts.push(t.csp ? ['ok', tr('install.cspOk')] : ['warn', tr('install.cspMissing')]);
+  if (t && t.on && t.gm === 'forza') parts.push(['', tr('install.forza')]);
+  else if (t && t.on) parts.push(t.csp ? ['ok', tr('install.cspOk')] : ['warn', tr('install.cspMissing')]);
   if (isStandalone()) {
     parts.push(['ok', tr('install.standalone')]);
   } else if (window.isSecureContext) {
