@@ -116,9 +116,50 @@ La consola de simdash dice `Forza: llega Data Out a 127.0.0.1:5301 (324 bytes, f
 | Medidor de G | sí | sí |
 | Testigos de luces, largas, intermitentes, warning, limpias, limitador, TC/ABS | sí (app de CSP) | no: se ocultan. En su lugar la franja enseña clase/PI, freno de mano y tracción |
 | Nombre del coche, pista, tema por coche/marca | sí | no: Data Out solo da un número de coche (`CarOrdinal`), clase y PI. simdash no tiene tabla de coches de Forza, así que el tema es el de defecto, o el que elijas; **Fijar para este coche** lo recuerda por número de coche |
-| Botonera (teclas), música, retrovisor, OBS | sí | sí, igual. Las teclas van a la ventana de delante: cambia `"teclas"` en `simdash.json` por las que uses en Forza |
+| Botonera (teclas), música, retrovisor, OBS | sí | sí. La botonera es **una lista aparte con las teclas de fábrica de Forza Horizon 6**: ver [Botonera de Forza](#botonera-de-forza) |
 
 Para probar sin el juego: `simdash --demo-forza` (el coche de la demo, escrito como paquete de Forza Horizon de 324 bytes y leído con el mismo lector).
+
+### Botonera de Forza
+
+Con Forza, la pantalla **Botonera** enseña su propia lista, `"accionesForza"` en `simdash.json` (mismo formato que `"acciones"`, que sigue siendo la de AC). El móvil cambia de lista solo cuando cambia el juego que se lee. Un `simdash.json` de antes de esta lista la recibe con los valores por defecto la primera vez que arranca simdash (la consola lo dice; como cuando se guarda algo desde el móvil, el fichero pierde sus comentarios).
+
+Las teclas por defecto son las **de fábrica de Forza Horizon 6 en teclado**, según [techwiser.com/forza-horizon-6-controls](https://techwiser.com/forza-horizon-6-controls/) (FH6, mayo de 2026). Compruébalas en el juego en **Ajustes → Controles → Cambiar asignación**: si has cambiado alguna, pon la tuya en `"teclas"`.
+
+| Botón | `id` | Tecla en FH6 | Modo |
+|---|---|---|---|
+| Claxon | `claxon` | `H` | mantener |
+| Rebobinar | `rebobinar` | `R` | mantener |
+| Ping / ChaseBreaker | `ping` | `R` | pulsar |
+| Cámara | `camara` | `Tab` | pulsar |
+| Mirar atrás | `mirar_atras` | `Down` (↓) | mantener |
+| Mirar izquierda / derecha | `mirar_izq`, `mirar_der` | `Left` / `Right` (← / →) | mantener |
+| Freno de mano | `freno_mano` | `Space` | mantener |
+| Modo foto | `modo_foto` | `P` | pulsar |
+| Mapa | `mapa` | `M` | pulsar |
+| Mini clasificación | `mini_clasificacion` | `L` | pulsar |
+| Telemetría | `telemetria` | `T` | pulsar |
+| Telemetría anterior / siguiente | `telemetria_ant`, `telemetria_sig` | `PageDown` / `PageUp` (AvPág / RePág) | pulsar |
+| ANNA | `anna` | `C` | pulsar |
+| Forza Link | `forza_link` | `V` | pulsar |
+| Opción 1–4 (ANNA / Forza Link) | `opcion_1` … `opcion_4` | `1` … `4` | pulsar |
+| Capota | `capota` | `G` | pulsar |
+| Radio siguiente / anterior | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-) | pulsar |
+| Activar | `activar` | `Enter` | pulsar |
+| Personalizado 1–3 | `personalizado_1` … `personalizado_3` | *(ninguna)* | pulsar |
+
+- Rebobinar y Ping comparten la `R`, como en el juego: lo que hace depende del momento.
+- FH6 no trae tecla de fábrica para **luces** ni **GPS**, así que no están en la lista. Los tres **Personalizado** no tienen tecla: asígnale una libre en el juego (F13–F24 no existen en un teclado de verdad y no chocan con nada; pincha la casilla en *Cambiar asignación* y toca el botón del móvil, como con Content Manager) y escríbela en `"teclas"`.
+- `=` y `-` se escriben `Oemplus` y `OemMinus`. simdash pulsa la tecla que escribe ese carácter con tu distribución. Si la radio no responde con un teclado que no es US, mira qué tecla enseña Forza en *Cambiar asignación* y pon esa (por ejemplo, en un teclado español las teclas que en uno US son `-` y `=` son `OemOpenBrackets` y `OemCloseBrackets`).
+- Las flechas, el espacio y el Intro pueden mover también menús o el coche según tu configuración: si un botón hace algo que no querías, cambia su tecla en los dos sitios.
+
+**¿Le llegan teclas simuladas a un juego de Microsoft Store / Game Pass?** simdash pulsa con `SendInput` y scancodes, que Windows entrega como un teclado de verdad. Microsoft no documenta que GameInput (la API de entrada de los juegos de la Store) las descarte, pero tampoco lo garantiza, así que **compruébalo una vez**: en el juego, abre el mapa con el botón **Mapa**. Límites conocidos:
+
+- Las teclas van a la **ventana de delante**: Forza tiene que tener el foco (el móvil nunca se lo quita; un Alt+Tab, sí).
+- Windows no deja que un programa normal mande teclas a otro que va **como administrador**. Los juegos de la Store no van así; si has abierto Forza elevado, abre simdash igual.
+- Algunos menús reaccionan **al soltar** la tecla: un toque dura `"pulsacionMs"` (70 ms); súbelo si algún menú se pierde toques.
+
+**Mando virtual: solo como alternativa.** El `"boton"` del [mando virtual](#mando-virtual-opcional) también vale en `"accionesForza"`, pero **no es lo de por defecto ni se recomienda con volante**: Forza cambia su dispositivo activo al mando en cuanto ve un botón de mando, y puede cambiar el perfil de controles en mitad de la conducción (ajustes del volante, zonas muertas, force feedback). El teclado convive con el volante sin ese problema. Usa el mando solo si conduces con mando de todas formas, o si de verdad una tecla no le llega a tu juego.
 
 ### Fuentes del formato
 
@@ -353,7 +394,7 @@ Si tu `simdash.json` es de antes, no trae `"obs"`: añádelo a mano (con simdash
 
 Cada botón es una acción con una combinación de teclas. simdash las pulsa con `SendInput` usando **scancodes** (como un teclado de verdad: lo ven tanto DirectInput como el resto de Windows), respetando tu distribución de teclado.
 
-Por defecto vienen las teclas **de fábrica de AC y de CSP**. Las acciones que no tienen tecla de fábrica usan **F13, F14, F15…**: son teclas que existen para Windows pero no en ningún teclado normal, así que nunca chocan con nada. Solo hay que asignarlas una vez en Content Manager (siguiente apartado).
+Por defecto vienen las teclas **de fábrica de AC y de CSP**. Las acciones que no tienen tecla de fábrica usan **F13, F14, F15…**: son teclas que existen para Windows pero no en ningún teclado normal, así que nunca chocan con nada. Solo hay que asignarlas una vez en Content Manager (siguiente apartado). Esta es la lista de AC (`"acciones"`); Forza tiene la suya, `"accionesForza"`: ver [Botonera de Forza](#botonera-de-forza).
 
 | Botón | Acción (`id`) | Tecla | De dónde sale |
 |---|---|---|---|

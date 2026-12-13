@@ -176,9 +176,35 @@ simdash also reads Forza Horizon 4/5/6 (and Forza Motorsport) through the game's
    `netsh advfirewall firewall add rule name="simdash forza" dir=in action=allow protocol=UDP localport=5301 profile=private`
 4. **Microsoft Store / Game Pass version** only: Store apps cannot send to `127.0.0.1` without an exemption. If the console never shows `Forza: llega Data Out…`, open PowerShell as administrator, run `Get-AppxPackage *Forza* | Select-Object Name, PackageFamilyName` and then `CheckNetIsolation LoopbackExempt -a -n="<that PackageFamilyName>"`. The Steam version does not need this.
 
+5. **Buttons**: with Forza the phone shows the **Forza buttons** (`"accionesForza"` in `simdash.json`), already set to the Forza Horizon 6 stock keyboard keys (source: [techwiser.com/forza-horizon-6-controls](https://techwiser.com/forza-horizon-6-controls/)). Check them once in the game in **Settings → Controls → Remap** and, with Forza in front, tap **Map** on the phone: the map should open. If you changed a key in the game, write yours in `"teclas"`. Lights and GPS have no stock key in FH6; use the three **Custom** slots for keys you bind yourself.
+
+| Button | `id` | FH6 key | Mode |
+|---|---|---|---|
+| Horn | `claxon` | `H` | hold |
+| Rewind | `rebobinar` | `R` | hold |
+| Ping / ChaseBreaker | `ping` | `R` | tap |
+| Camera | `camara` | `Tab` | tap |
+| Look back | `mirar_atras` | `Down` (↓) | hold |
+| Look left / right | `mirar_izq`, `mirar_der` | `Left` / `Right` (← / →) | hold |
+| Handbrake | `freno_mano` | `Space` | hold |
+| Photo mode | `modo_foto` | `P` | tap |
+| Map | `mapa` | `M` | tap |
+| Mini leaderboard | `mini_clasificacion` | `L` | tap |
+| Telemetry | `telemetria` | `T` | tap |
+| Previous / next telemetry | `telemetria_ant`, `telemetria_sig` | `PageDown` / `PageUp` | tap |
+| ANNA | `anna` | `C` | tap |
+| Forza Link | `forza_link` | `V` | tap |
+| Option 1–4 (ANNA / Forza Link) | `opcion_1` … `opcion_4` | `1` … `4` | tap |
+| Convertible roof | `capota` | `G` | tap |
+| Next / previous station | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-) | tap |
+| Activate | `activar` | `Enter` | tap |
+| Custom 1–3 | `personalizado_1` … `personalizado_3` | *(none)* | tap |
+
+   Keys, not the virtual gamepad: with a wheel connected, Forza switches its active device (and can switch the control profile mid-drive) as soon as it sees a gamepad button; the keyboard lives alongside the wheel. Details and limits: [Forza buttons in the README](../README.md#forza-buttons).
+
 Why `5301` and not `5300`: the official Forza Horizon 6 documentation says to avoid ports 5200–5300, which the game uses for its own socket. Any free port works if it is the same in the game and in `simdash.json` → `"forza"` → `"puerto"`.
 
-**What you get with Forza and what not (compared with AC)**: speed, gear, RPM, shift lights with the car's real maximum RPM, throttle/brake, handbrake, lap times, laps, race position, fuel **in %**, tyre temperatures and the G-meter. Not available in Forza's data: light/indicator/wiper/TC/ABS/pit telltales (hidden), tyre pressures, live delta, the car's name and track. Themes: Forza only gives a car number, so you get the default theme or the one you pick and **pin** for that car. The buttons still press keys in the window in front, so set Forza's keys in `simdash.json`. Full table and sources of the packet format: [Forza Horizon in the README](../README.md#forza-horizon). The FH6 packet layout comes from its official documentation and was checked with a real capture (Game Pass version): if the console says `paquete de N bytes, una longitud que simdash no conoce`, please open an issue with that line.
+**What you get with Forza and what not (compared with AC)**: speed, gear, RPM, shift lights with the car's real maximum RPM, throttle/brake, handbrake, lap times, laps, race position, fuel **in %**, tyre temperatures and the G-meter. Not available in Forza's data: light/indicator/wiper/TC/ABS/pit telltales (hidden), tyre pressures, live delta, the car's name and track. Themes: Forza only gives a car number, so you get the default theme or the one you pick and **pin** for that car. The buttons switch to the Forza list (step 5). Full table and sources of the packet format: [Forza Horizon in the README](../README.md#forza-horizon). The FH6 packet layout comes from its official documentation and was checked with a real capture (Game Pass version): if the console says `paquete de N bytes, una longitud que simdash no conoce`, please open an issue with that line.
 
 ## 13. Common problems
 

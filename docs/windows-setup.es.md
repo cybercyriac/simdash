@@ -176,9 +176,35 @@ simdash también lee Forza Horizon 4/5/6 (y Forza Motorsport) con la telemetría
    `netsh advfirewall firewall add rule name="simdash forza" dir=in action=allow protocol=UDP localport=5301 profile=private`
 4. Solo **versión de Microsoft Store / Game Pass**: las apps de la Store no pueden mandar a `127.0.0.1` sin una excepción. Si la consola nunca enseña `Forza: llega Data Out…`, abre PowerShell como administrador, ejecuta `Get-AppxPackage *Forza* | Select-Object Name, PackageFamilyName` y luego `CheckNetIsolation LoopbackExempt -a -n="<ese PackageFamilyName>"`. La versión de Steam no lo necesita.
 
+5. **Botonera**: con Forza el móvil enseña la **botonera de Forza** (`"accionesForza"` en `simdash.json`), ya con las teclas de fábrica de Forza Horizon 6 en teclado (fuente: [techwiser.com/forza-horizon-6-controls](https://techwiser.com/forza-horizon-6-controls/)). Compruébalas una vez en el juego en **Ajustes → Controles → Cambiar asignación** y, con Forza delante, toca **Mapa** en el móvil: se tiene que abrir el mapa. Si has cambiado una tecla en el juego, pon la tuya en `"teclas"`. Luces y GPS no tienen tecla de fábrica en FH6; usa los tres **Personalizado** para teclas que asignes tú.
+
+| Botón | `id` | Tecla en FH6 | Modo |
+|---|---|---|---|
+| Claxon | `claxon` | `H` | mantener |
+| Rebobinar | `rebobinar` | `R` | mantener |
+| Ping / ChaseBreaker | `ping` | `R` | pulsar |
+| Cámara | `camara` | `Tab` | pulsar |
+| Mirar atrás | `mirar_atras` | `Down` (↓) | mantener |
+| Mirar izquierda / derecha | `mirar_izq`, `mirar_der` | `Left` / `Right` (← / →) | mantener |
+| Freno de mano | `freno_mano` | `Space` | mantener |
+| Modo foto | `modo_foto` | `P` | pulsar |
+| Mapa | `mapa` | `M` | pulsar |
+| Mini clasificación | `mini_clasificacion` | `L` | pulsar |
+| Telemetría | `telemetria` | `T` | pulsar |
+| Telemetría anterior / siguiente | `telemetria_ant`, `telemetria_sig` | `PageDown` / `PageUp` (AvPág / RePág) | pulsar |
+| ANNA | `anna` | `C` | pulsar |
+| Forza Link | `forza_link` | `V` | pulsar |
+| Opción 1–4 (ANNA / Forza Link) | `opcion_1` … `opcion_4` | `1` … `4` | pulsar |
+| Capota | `capota` | `G` | pulsar |
+| Radio siguiente / anterior | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-) | pulsar |
+| Activar | `activar` | `Enter` | pulsar |
+| Personalizado 1–3 | `personalizado_1` … `personalizado_3` | *(ninguna)* | pulsar |
+
+   Teclas y no el mando virtual: con un volante conectado, Forza cambia de dispositivo activo (y puede cambiar el perfil de controles en mitad de la conducción) en cuanto ve un botón de mando; el teclado convive con el volante. Detalles y límites: [Botonera de Forza en el README](../README.es.md#botonera-de-forza).
+
 Por qué `5301` y no `5300`: la documentación oficial de Forza Horizon 6 dice que se eviten los puertos 5200–5300, que el juego usa para su propio socket. Vale cualquier puerto libre si es el mismo en el juego y en `simdash.json` → `"forza"` → `"puerto"`.
 
-**Qué tienes con Forza y qué no (frente a AC)**: velocidad, marcha, RPM, luces de cambio con las RPM máximas reales del coche, acelerador/freno, freno de mano, tiempos de vuelta, vueltas, posición, gasolina **en %**, temperatura de neumáticos y medidor de G. No vienen en los datos de Forza: testigos de luces/intermitentes/limpias/TC/ABS/limitador (se ocultan), presiones de neumáticos, delta en vivo, el nombre del coche y la pista. Temas: Forza solo da un número de coche, así que sale el tema por defecto o el que elijas y **fijes** para ese coche. Los botones siguen pulsando teclas en la ventana de delante, así que pon en `simdash.json` las teclas de Forza. Tabla completa y fuentes del formato: [Forza Horizon en el README](../README.es.md#forza-horizon). El formato de FH6 sale de su documentación oficial y se ha comprobado con una captura real (versión Game Pass): si la consola dice `paquete de N bytes, una longitud que simdash no conoce`, abre un issue con esa línea.
+**Qué tienes con Forza y qué no (frente a AC)**: velocidad, marcha, RPM, luces de cambio con las RPM máximas reales del coche, acelerador/freno, freno de mano, tiempos de vuelta, vueltas, posición, gasolina **en %**, temperatura de neumáticos y medidor de G. No vienen en los datos de Forza: testigos de luces/intermitentes/limpias/TC/ABS/limitador (se ocultan), presiones de neumáticos, delta en vivo, el nombre del coche y la pista. Temas: Forza solo da un número de coche, así que sale el tema por defecto o el que elijas y **fijes** para ese coche. La botonera pasa a la de Forza (paso 5). Tabla completa y fuentes del formato: [Forza Horizon en el README](../README.es.md#forza-horizon). El formato de FH6 sale de su documentación oficial y se ha comprobado con una captura real (versión Game Pass): si la consola dice `paquete de N bytes, una longitud que simdash no conoce`, abre un issue con esa línea.
 
 ## 13. Problemas típicos
 

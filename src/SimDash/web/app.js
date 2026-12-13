@@ -76,11 +76,20 @@ const ICONS = {
   limitador: 'i-pit', extra_a: 'i-fog', camara: 'i-camera', retrovisor: 'i-mirror', mirar_atras: 'i-back',
   guardar_clip: 'i-clip', tc_mas: 'i-tc', tc_menos: 'i-tc', abs_mas: 'i-abs', abs_menos: 'i-abs',
   obs_clip: 'i-clip', obs_rec: 'i-rec',
+  // Botonera de Forza (las que comparten id con AC, como claxon o camara, ya están arriba).
+  rebobinar: 'i-replay', freno_mano: 'i-handbrake', mirar_izq: 'i-left', mirar_der: 'i-right',
+  radio_sig: 'i-next', radio_ant: 'i-prev', modo_foto: 'i-camera',
 };
 const COLORS = {
   luces: 'green', largas: 'blue', rafagas: 'blue', intermitente_izq: 'green', intermitente_der: 'green', warning: 'red',
   claxon: 'cyan', limitador: 'amber', extra_a: 'green', limpias_mas: 'cyan', limpias_menos: 'cyan',
   obs_clip: 'cyan', obs_rec: 'red',
+  rebobinar: 'cyan', freno_mano: 'red', anna: 'blue', forza_link: 'blue', activar: 'green',
+};
+// Texto corto de los botones sin icono que, con las tres primeras letras, saldrían iguales (solo con el nombre de fábrica).
+const SHORT = {
+  opcion_1: '1', opcion_2: '2', opcion_3: '3', opcion_4: '4', telemetria_ant: 'T−', telemetria_sig: 'T+',
+  personalizado_1: 'P1', personalizado_2: 'P2', personalizado_3: 'P3',
 };
 // Botones de OBS al final de la botonera (no son teclas: van por obs-websocket). Nombres: action.obs_* en lang/*.json.
 const OBS_BUTTONS = [
@@ -229,7 +238,7 @@ function buildButtons(actions) {
     } else {
       const t = document.createElement('span');
       t.className = 'txt';
-      t.textContent = name.slice(0, 3).toUpperCase();
+      t.textContent = (a.builtin && SHORT[a.id]) || name.slice(0, 3).toUpperCase();
       el.append(t);
     }
     const label = document.createElement('span');

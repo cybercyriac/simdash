@@ -61,11 +61,11 @@ public partial class I18nTests
         foreach (var lang in Langs)
         {
             var d = Dict(lang);
-            foreach (var a in SimDashConfig.DefaultActions()) Assert.True(d.ContainsKey($"action.{a.Id}"), $"{lang}: falta action.{a.Id}");
+            foreach (var a in SimDashConfig.DefaultActions().Concat(SimDashConfig.DefaultForzaActions())) Assert.True(d.ContainsKey($"action.{a.Id}"), $"{lang}: falta action.{a.Id}");
         }
         // En español, el nombre traducido es el mismo de simdash.json: quien tenga el móvil en español ve lo de siempre.
         var es = Dict("es");
-        foreach (var a in SimDashConfig.DefaultActions()) Assert.Equal(a.Name, es[$"action.{a.Id}"]);
+        foreach (var a in SimDashConfig.DefaultActions().Concat(SimDashConfig.DefaultForzaActions())) Assert.Equal(a.Name, es[$"action.{a.Id}"]);
     }
 
     [Theory]

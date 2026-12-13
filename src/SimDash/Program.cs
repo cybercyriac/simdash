@@ -46,8 +46,9 @@ string configPath = Path.GetFullPath(cli.ConfigPath ?? Path.Combine(appDir, "sim
 SimDashConfig config;
 try
 {
-    config = SimDashConfig.LoadOrCreate(configPath, out bool created);
+    config = SimDashConfig.LoadOrCreate(configPath, out bool created, out bool addedForza);
     if (created) Log.Ok($"Creado {configPath} con las teclas por defecto.");
+    if (addedForza) Log.Ok($"Añadida a {configPath} la botonera de Forza (\"accionesForza\") con las teclas de fábrica de Forza Horizon 6.");
 }
 catch (ConfigException e)
 {
@@ -68,6 +69,8 @@ if (!demo && !OperatingSystem.IsWindows())
 
 var (actions, actionErrors) = ActionDef.FromConfig(config.Actions);
 foreach (var err in actionErrors) Log.Warn($"simdash.json: {err}");
+var (forzaActions, forzaErrors) = ActionDef.FromConfig(config.ForzaActions);
+foreach (var err in forzaErrors) Log.Warn($"simdash.json → accionesForza: {err}");
 
 DemoSource? demoSource = demo ? new DemoSource(cli.DemoRotateSeconds) : null;
 // Forza: se escucha su UDP con "juego": "forza", o en automático si "forza" → "activo" (por defecto sí).
@@ -106,7 +109,9 @@ music = new DemoMusicSource();
 mirror = new DemoMirrorSource();
 #endif
 
-await using var actionService = new ActionService(actions, keys, pad, config.TapMs, config.HoldMaxMs, demo ? source.OnAction : null);
+// Una botonera por juego: la de AC ("acciones") o la de Forza ("accionesForza"), según lo que se lea.
+await using var actionService = new ActionService(actions, forzaActions, waitFor == GameMode.Forza ? Game.Forza : Game.Ac,
+    keys, pad, config.TapMs, config.HoldMaxMs, demo ? source.OnAction : null);
 
 var lan = Network.LanAddresses();
 var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { Args = [], ContentRootPath = appDir });

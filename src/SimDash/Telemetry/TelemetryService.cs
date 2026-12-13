@@ -81,6 +81,7 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             {
                 _carKey = key;
                 _game = Game.Ac;
+                actions.SetGame(Game.Ac);
                 _delta.Reset();
                 _fuel.Reset();
                 _observedMaxRpm = 0;
@@ -113,6 +114,7 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             bool sameCar = _carKey.StartsWith($"forza|{f.CarOrdinal}|", StringComparison.Ordinal);
             _carKey = key;
             _game = Game.Forza;
+            actions.SetGame(Game.Forza); // la botonera de Forza (y la de AC al volver): va en el "info" de abajo
             if (!sameCar)
             {
                 _delta.Reset();

@@ -116,9 +116,50 @@ The simdash console says `Forza: llega Data Out a 127.0.0.1:5301 (324 bytes, for
 | G-meter | yes | yes |
 | Light, high beam, indicator, hazard, wiper, pit limiter, TC/ABS telltales | yes (CSP app) | no: hidden. Instead the strip shows class/PI, handbrake and drivetrain |
 | Car name, track, car/brand theme | yes | no: Data Out only gives a car number (`CarOrdinal`), class and PI. simdash has no table of Forza cars, so the theme is the default one, or the one you pick; **Pin to this car** remembers it per car number |
-| Buttons (keys), music, mirror, OBS | yes | yes, the same. The keys go to the window in front: change `"teclas"` in `simdash.json` to the ones you use in Forza |
+| Buttons (keys), music, mirror, OBS | yes | yes. The buttons are a **separate list with Forza Horizon 6's stock keys**: see [Forza buttons](#forza-buttons) |
 
 Try it without the game: `simdash --demo-forza` (the demo car, written as a 324-byte Forza Horizon packet and read back with the same reader).
+
+### Forza buttons
+
+With Forza, the **Buttons** screen shows its own list, `"accionesForza"` in `simdash.json` (same format as `"acciones"`, which stays for AC). The phone switches list by itself when the game being read changes. A `simdash.json` from before this list gets it added with the defaults the first time simdash starts (the console says so; like any save from the phone, the file loses its comments).
+
+The defaults are the **Forza Horizon 6 stock keyboard keys**, from [techwiser.com/forza-horizon-6-controls](https://techwiser.com/forza-horizon-6-controls/) (FH6, May 2026). Check them in the game in **Settings → Controls → Remap** (*Ajustes → Controles → Cambiar asignación*): if you changed one, put your key in `"teclas"`.
+
+| Button | `id` | FH6 key | Mode |
+|---|---|---|---|
+| Horn | `claxon` | `H` | hold |
+| Rewind | `rebobinar` | `R` | hold |
+| Ping / ChaseBreaker | `ping` | `R` | tap |
+| Camera | `camara` | `Tab` | tap |
+| Look back | `mirar_atras` | `Down` (↓) | hold |
+| Look left / right | `mirar_izq`, `mirar_der` | `Left` / `Right` (← / →) | hold |
+| Handbrake | `freno_mano` | `Space` | hold |
+| Photo mode | `modo_foto` | `P` | tap |
+| Map | `mapa` | `M` | tap |
+| Mini leaderboard | `mini_clasificacion` | `L` | tap |
+| Telemetry | `telemetria` | `T` | tap |
+| Previous / next telemetry | `telemetria_ant`, `telemetria_sig` | `PageDown` / `PageUp` | tap |
+| ANNA | `anna` | `C` | tap |
+| Forza Link | `forza_link` | `V` | tap |
+| Option 1–4 (ANNA / Forza Link) | `opcion_1` … `opcion_4` | `1` … `4` | tap |
+| Convertible roof | `capota` | `G` | tap |
+| Next / previous station | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-) | tap |
+| Activate | `activar` | `Enter` | tap |
+| Custom 1–3 | `personalizado_1` … `personalizado_3` | *(none)* | tap |
+
+- Rewind and Ping share `R`, as in the game: what it does depends on the moment.
+- FH6 has no stock keyboard key for **lights** or **GPS**, so they are not in the list. The three **Custom** slots have no key: bind a free key in the game (F13–F24 do not exist on a real keyboard and never clash; click the slot in *Remap* and tap the phone button, as with Content Manager) and write it in `"teclas"`.
+- `=` and `-` are written `Oemplus` and `OemMinus`. simdash presses the key that types that character with your layout. If radio does nothing on a non-US keyboard, look at which key Forza shows in *Remap* and write that one (for example, on a Spanish keyboard the keys where a US one has `-` and `=` are `OemOpenBrackets` and `OemCloseBrackets`).
+- Arrows, Space and Enter may also drive menus or the car in your setup: if a button does something you did not want, change its key in both places.
+
+**Does a Microsoft Store / Game Pass game receive simulated keys?** simdash presses keys with `SendInput` and scancodes, which Windows delivers like a real keyboard. Microsoft documents nothing that says GameInput (the input API of Store games) drops them, but it does not promise it either, so **check it once**: in the game, open the map with the **Map** button. Known limits:
+
+- Keys go to the **window in front**: Forza must have focus (the phone never takes it, but alt-tabbing does).
+- Windows does not let a normal program send keys to one running **as administrator**. Store games do not run that way; if you started Forza elevated, start simdash the same way.
+- Some menus react to the key **when released**: taps last `"pulsacionMs"` (70 ms); raise it if a menu misses taps.
+
+**Virtual gamepad: only as an alternative.** The `"boton"` of the [virtual gamepad](#virtual-gamepad-optional) also works in `"accionesForza"`, but it is **not the default and not recommended with a wheel**: Forza switches its active device to the gamepad the moment it sees a gamepad button, and can change the control profile in the middle of a drive (wheel settings, deadzones, force feedback). The keyboard lives alongside the wheel without that problem. Use the gamepad only if you drive with a gamepad anyway, or if a key really does not reach your game.
 
 ### Sources of the packet format
 
@@ -353,7 +394,7 @@ An older `simdash.json` has no `"obs"`: add it by hand (with simdash closed), ot
 
 Each button is an action with a key combination. simdash presses them with `SendInput` using **scancodes** (like a real keyboard: both DirectInput and the rest of Windows see them), respecting your keyboard layout.
 
-The defaults are the **stock AC and CSP keys**. Actions without a stock key use **F13, F14, F15…**: keys Windows knows about but no normal keyboard has, so they never clash with anything. You only need to bind them once in Content Manager (next section).
+The defaults are the **stock AC and CSP keys**. Actions without a stock key use **F13, F14, F15…**: keys Windows knows about but no normal keyboard has, so they never clash with anything. You only need to bind them once in Content Manager (next section). This is the AC list (`"acciones"`); Forza has its own, `"accionesForza"`: see [Forza buttons](#forza-buttons).
 
 | Button | Action (`id`) | Key | Source |
 |---|---|---|---|

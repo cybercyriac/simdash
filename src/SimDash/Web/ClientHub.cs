@@ -32,6 +32,9 @@ public sealed class ClientHub
 
     public void SetInfo(byte[] info) => SetSticky("info", info);
 
+    /// <summary>El último mensaje de ese tipo que recibiría un móvil al conectarse (para los tests).</summary>
+    internal byte[]? Sticky(string kind) => _sticky.TryGetValue(kind, out var m) ? m : null;
+
     public void SetSticky(string kind, byte[] message)
     {
         _sticky[kind] = message;
