@@ -17,7 +17,7 @@ namespace SimDash.Telemetry;
 //   · Hilo del foro oficial sobre el paquete de FH4/FH5 (los 12 bytes extra y un FH5 que mandaba 323 bytes):
 //     https://forums.forza.net/t/data-out-telemetry-variables-and-structure/535984
 //
-// Nada de esto se ha podido comprobar contra FH6 real: por eso el formato se elige por la longitud del paquete,
+// Comprobado con capturas reales de FH6 (324 bytes, ver tests/SimDash.Tests/Fixtures). El formato se elige por la longitud,
 // se aceptan las variantes conocidas y, si llega otra longitud, se lee lo que cuadre y se avisa una vez en la consola.
 
 /// <summary>Cómo viene organizado el paquete.</summary>
@@ -34,7 +34,7 @@ public enum ForzaLayout
 }
 
 /// <summary>
-/// Un paquete de Data Out ya leído. Solo los campos que simdash usa (los de suspensión, deslizamientos, etc. no).
+/// Un paquete de Data Out ya leído, con todos los campos del formato.
 /// Ruedas: 0 delantera izquierda, 1 delantera derecha, 2 trasera izquierda, 3 trasera derecha.
 /// </summary>
 public struct ForzaPacket
@@ -54,10 +54,38 @@ public struct ForzaPacket
     public float AccelerationX, AccelerationY, AccelerationZ;
     /// <summary>m/s en ejes del coche.</summary>
     public float VelocityX, VelocityY, VelocityZ;
+    /// <summary>rad/s en ejes del coche (X cabeceo, Y guiñada, Z balanceo).</summary>
+    public float AngularVelocityX, AngularVelocityY, AngularVelocityZ;
+    /// <summary>Orientación del coche en radianes.</summary>
+    public float Yaw, Pitch, Roll;
+    /// <summary>Recorrido de suspensión normalizado: 0 extendida del todo, 1 comprimida a tope.</summary>
+    public Float4 SuspensionTravel;
+    /// <summary>Deslizamiento longitudinal normalizado: 0 agarre total, más de 1 sin agarre.</summary>
+    public Float4 TireSlipRatio;
+    /// <summary>Giro de cada rueda en rad/s.</summary>
+    public Float4 WheelRotationSpeed;
+    /// <summary>1 si la rueda pisa un piano.</summary>
+    public Float4 WheelOnRumbleStrip;
+    /// <summary>Profundidad del charco bajo la rueda, 0–1.</summary>
+    public Float4 WheelInPuddleDepth;
+    /// <summary>Vibración de la superficie para el force feedback.</summary>
+    public Float4 SurfaceRumble;
+    /// <summary>Ángulo de deriva normalizado: 0 agarre total, más de 1 sin agarre.</summary>
+    public Float4 TireSlipAngle;
+    /// <summary>Deslizamiento combinado (longitudinal + lateral) normalizado: 0 agarre total, más de 1 sin agarre.</summary>
+    public Float4 TireCombinedSlip;
+    /// <summary>Recorrido de suspensión en metros.</summary>
+    public Float4 SuspensionTravelMeters;
     public int CarOrdinal, CarClass, CarPerformanceIndex, DrivetrainType, NumCylinders;
+
+    // ---- Solo Horizon (12 bytes entre el Sled y el Dash)
+    public int CarGroup;
+    public float SmashableVelDiff, SmashableMass;
 
     // ---- Dash (todos menos Sled)
     public bool HasDash;
+    /// <summary>Posición en el mundo, en metros.</summary>
+    public float PositionX, PositionY, PositionZ;
     /// <summary>m/s.</summary>
     public float Speed;
     /// <summary>W y N·m.</summary>
@@ -76,7 +104,9 @@ public struct ForzaPacket
     public byte Accel, Brake, Clutch, HandBrake;
     /// <summary>0 marcha atrás, 1–10 marchas, 11 punto muerto.</summary>
     public byte Gear;
+    /// <summary>−127 izquierda … 127 derecha.</summary>
     public sbyte Steer;
+    public sbyte NormalizedDrivingLine, NormalizedAIBrakeDifference;
 
     // ---- Solo Forza Motorsport (2023)
     public bool HasTireWear;
@@ -170,6 +200,24 @@ public static class ForzaPacketReader
         p.VelocityX = F32(d, 32);
         p.VelocityY = F32(d, 36);
         p.VelocityZ = F32(d, 40);
+        p.AngularVelocityX = F32(d, 44);
+        p.AngularVelocityY = F32(d, 48);
+        p.AngularVelocityZ = F32(d, 52);
+        p.Yaw = F32(d, 56);
+        p.Pitch = F32(d, 60);
+        p.Roll = F32(d, 64);
+        for (int w = 0; w < 4; w++)
+        {
+            p.SuspensionTravel[w] = F32(d, 68 + 4 * w);
+            p.TireSlipRatio[w] = F32(d, 84 + 4 * w);
+            p.WheelRotationSpeed[w] = F32(d, 100 + 4 * w);
+            p.WheelOnRumbleStrip[w] = I32(d, 116 + 4 * w);
+            p.WheelInPuddleDepth[w] = F32(d, 132 + 4 * w);
+            p.SurfaceRumble[w] = F32(d, 148 + 4 * w);
+            p.TireSlipAngle[w] = F32(d, 164 + 4 * w);
+            p.TireCombinedSlip[w] = F32(d, 180 + 4 * w);
+            p.SuspensionTravelMeters[w] = F32(d, 196 + 4 * w);
+        }
         p.CarOrdinal = I32(d, 212);
         p.CarClass = I32(d, 216);
         p.CarPerformanceIndex = I32(d, 220);
@@ -179,7 +227,16 @@ public static class ForzaPacketReader
         if (p.Layout == ForzaLayout.Sled) return true;
 
         int o = p.Layout == ForzaLayout.Horizon ? HorizonDashAt : MotorsportDashAt;
+        if (p.Layout == ForzaLayout.Horizon)
+        {
+            p.CarGroup = I32(d, 232);
+            p.SmashableVelDiff = F32(d, 236);
+            p.SmashableMass = F32(d, 240);
+        }
         p.HasDash = true;
+        p.PositionX = F32(d, o);
+        p.PositionY = F32(d, o + 4);
+        p.PositionZ = F32(d, o + 8);
         p.Speed = F32(d, o + 12);
         p.Power = F32(d, o + 16);
         p.Torque = F32(d, o + 20);
@@ -199,6 +256,8 @@ public static class ForzaPacketReader
         p.HandBrake = d[o + 74];
         p.Gear = d[o + 75];
         p.Steer = (sbyte)d[o + 76];
+        p.NormalizedDrivingLine = (sbyte)d[o + 77];
+        p.NormalizedAIBrakeDifference = (sbyte)d[o + 78];
 
         if (p.Layout == ForzaLayout.Motorsport2023 && n >= Motorsport2023Length)
         {
@@ -234,7 +293,7 @@ public static class ForzaPacketReader
 
     /// <summary>
     /// Escribe un paquete con el formato pedido (para la demo de Forza: así la demo pasa por el mismo lector que el
-    /// juego). Los campos que simdash no lee quedan a cero.
+    /// juego y en las pruebas).
     /// </summary>
     public static byte[] Write(in ForzaPacket p, ForzaLayout layout)
     {
@@ -252,6 +311,20 @@ public static class ForzaPacketReader
         W(d, 8, p.EngineMaxRpm); W(d, 12, p.EngineIdleRpm); W(d, 16, p.CurrentEngineRpm);
         W(d, 20, p.AccelerationX); W(d, 24, p.AccelerationY); W(d, 28, p.AccelerationZ);
         W(d, 32, p.VelocityX); W(d, 36, p.VelocityY); W(d, 40, p.VelocityZ);
+        W(d, 44, p.AngularVelocityX); W(d, 48, p.AngularVelocityY); W(d, 52, p.AngularVelocityZ);
+        W(d, 56, p.Yaw); W(d, 60, p.Pitch); W(d, 64, p.Roll);
+        for (int w = 0; w < 4; w++)
+        {
+            W(d, 68 + 4 * w, p.SuspensionTravel[w]);
+            W(d, 84 + 4 * w, p.TireSlipRatio[w]);
+            W(d, 100 + 4 * w, p.WheelRotationSpeed[w]);
+            BinaryPrimitives.WriteInt32LittleEndian(d[(116 + 4 * w)..], (int)p.WheelOnRumbleStrip[w]);
+            W(d, 132 + 4 * w, p.WheelInPuddleDepth[w]);
+            W(d, 148 + 4 * w, p.SurfaceRumble[w]);
+            W(d, 164 + 4 * w, p.TireSlipAngle[w]);
+            W(d, 180 + 4 * w, p.TireCombinedSlip[w]);
+            W(d, 196 + 4 * w, p.SuspensionTravelMeters[w]);
+        }
         BinaryPrimitives.WriteInt32LittleEndian(d[212..], p.CarOrdinal);
         BinaryPrimitives.WriteInt32LittleEndian(d[216..], p.CarClass);
         BinaryPrimitives.WriteInt32LittleEndian(d[220..], p.CarPerformanceIndex);
@@ -260,6 +333,12 @@ public static class ForzaPacketReader
         if (layout == ForzaLayout.Sled) return b;
 
         int o = layout == ForzaLayout.Horizon ? HorizonDashAt : MotorsportDashAt;
+        if (layout == ForzaLayout.Horizon)
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(d[232..], p.CarGroup);
+            W(d, 236, p.SmashableVelDiff); W(d, 240, p.SmashableMass);
+        }
+        W(d, o, p.PositionX); W(d, o + 4, p.PositionY); W(d, o + 8, p.PositionZ);
         W(d, o + 12, p.Speed); W(d, o + 16, p.Power); W(d, o + 20, p.Torque);
         for (int w = 0; w < 4; w++) W(d, o + 24 + 4 * w, p.TireTemp[w]);
         W(d, o + 40, p.Boost); W(d, o + 44, p.Fuel); W(d, o + 48, p.DistanceTraveled);
@@ -268,6 +347,7 @@ public static class ForzaPacketReader
         d[o + 70] = (byte)p.RacePosition;
         d[o + 71] = p.Accel; d[o + 72] = p.Brake; d[o + 73] = p.Clutch; d[o + 74] = p.HandBrake;
         d[o + 75] = p.Gear; d[o + 76] = (byte)p.Steer;
+        d[o + 77] = (byte)p.NormalizedDrivingLine; d[o + 78] = (byte)p.NormalizedAIBrakeDifference;
         if (layout == ForzaLayout.Motorsport2023)
         {
             for (int w = 0; w < 4; w++) W(d, 311 + 4 * w, p.TireWear[w]);

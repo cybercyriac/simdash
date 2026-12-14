@@ -67,6 +67,27 @@ public sealed class DemoForzaSource(DemoSource demo) : ITelemetrySource
         };
         // °C → °F, como los manda Forza.
         for (int w = 0; w < 4; w++) p.TireTemp[w] = ph.TyreCoreTemperature[w] * 9 / 5f + 32;
+
+        // Lo que la demo de AC no inventa y Forza sí manda: deslizamiento, suspensión, potencia, par y dirección.
+        // Valores de juguete sacados de las G y los pedales, en los mismos rangos que una captura real de FH6.
+        float lat = ph.AccG[0], lon = ph.AccG[2], gas = Math.Clamp(ph.Gas, 0, 1), brake = Math.Clamp(ph.Brake, 0, 1);
+        bool rearDriven = p.DrivetrainType != 0, frontDriven = p.DrivetrainType != 1;
+        for (int w = 0; w < 4; w++)
+        {
+            bool front = w < 2, left = w % 2 == 0;
+            float load = 1 + (left ? -lat : lat) * 0.35f + (front ? -lon : lon) * 0.25f;
+            float drive = (front ? frontDriven : rearDriven) ? gas * 0.35f : 0;
+            float slip = 0.04f + MathF.Abs(lat) * 0.45f / Math.Max(0.4f, load) + drive + (front ? brake * 0.5f : brake * 0.3f);
+            p.TireCombinedSlip[w] = slip;
+            p.TireSlipRatio[w] = drive + brake * 0.4f;
+            p.TireSlipAngle[w] = lat * 0.4f;
+            p.SuspensionTravel[w] = Math.Clamp(0.5f + (load - 1) * 0.6f, 0, 1);
+            p.SuspensionTravelMeters[w] = (p.SuspensionTravel[w] - 0.5f) * 0.2f;
+        }
+        float peakNm = 380 + 140 * index, rpmFrac = s.MaxRpm > 0 ? ph.Rpms / s.MaxRpm : 0;
+        p.Torque = gas > 0.02f ? peakNm * gas * (0.75f + 0.5f * rpmFrac - 0.35f * rpmFrac * rpmFrac) : -40;
+        p.Power = p.Torque * ph.Rpms * MathF.Tau / 60;
+        p.Steer = (sbyte)Math.Clamp(MathF.Round(-lat * 90), -127, 127);
         return p;
     }
 

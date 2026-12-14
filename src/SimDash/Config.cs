@@ -148,6 +148,8 @@ public sealed class SimDashConfig
         Forza ??= new();
         Log ??= new();
         Forza.Host ??= "127.0.0.1";
+        Forza.Forward ??= "";
+        Forza.DumpPackets = Math.Clamp(Forza.DumpPackets, 0, 100_000);
         Actions = NormalizedActions(Actions, DefaultActions);
         ForzaActions = NormalizedActions(ForzaActions, DefaultForzaActions);
         return this;
@@ -340,6 +342,18 @@ public sealed class ForzaConfig
     /// español. false = la tecla que escribe ese carácter con tu distribución, como en la botonera de AC.
     /// </summary>
     [JsonPropertyName("teclasPorPosicion")] public bool KeysByPosition { get; set; } = true;
+
+    /// <summary>
+    /// "IP:puerto" al que reenviar cada paquete tal cual (otra app de telemetría a la vez que simdash, porque el
+    /// juego solo manda a un sitio). Vacío = no se reenvía.
+    /// </summary>
+    [JsonPropertyName("reenviar")] public string Forward { get; set; } = "";
+
+    /// <summary>
+    /// Guardar los N primeros paquetes con el coche en marcha en simdash-datos/forza-muestras-FECHA.bin, con un
+    /// resumen de qué campos traen datos en el .txt de al lado. 0 = no (por defecto). También --volcar-forza N.
+    /// </summary>
+    [JsonPropertyName("volcarPaquetes")] public int DumpPackets { get; set; }
 }
 
 public sealed class VirtualPadConfig

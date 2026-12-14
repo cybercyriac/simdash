@@ -58,6 +58,12 @@ public sealed class ForzaUdpSource : ITelemetrySource
 
     public bool IsListening => _socket is not null;
 
+    /// <summary>Reenvío opcional de cada paquete a otra app ("forza" → "reenviar").</summary>
+    public ForzaForwarder? Forward { get; set; }
+
+    /// <summary>Volcado opcional de paquetes crudos ("forza" → "volcarPaquetes" o --volcar-forza).</summary>
+    public ForzaDump? Dump { get; set; }
+
     /// <summary>Abre el puerto si aún no lo está (reintenta cada 5 s si está ocupado). Devuelve si escucha.</summary>
     public bool Start()
     {
@@ -124,6 +130,7 @@ public sealed class ForzaUdpSource : ITelemetrySource
     /// <summary>Guarda un paquete recién llegado (público para los tests: así no hace falta red).</summary>
     public void OnPacket(ReadOnlySpan<byte> data)
     {
+        Forward?.Send(data);
         if (data.Length < ForzaPacketReader.SledLength)
         {
             CountBad(data.Length, "demasiado corto, se ignora");
@@ -135,6 +142,20 @@ public sealed class ForzaUdpSource : ITelemetrySource
             data.CopyTo(_latest);
             _latestLength = data.Length;
             _latestAt = _clock();
+        }
+        if (Dump is { Done: false } dump)
+        {
+            try
+            {
+                if (dump.Add(data))
+                    Log.Ok($"Forza: volcado completo, {dump.Saved} paquetes en {dump.BinPath} y el resumen de campos en {dump.SummaryPath}.");
+            }
+            catch (IOException e)
+            {
+                Log.Warn($"Forza: no puedo seguir guardando el volcado ({e.Message}); lo dejo.");
+                Dump = null;
+                dump.Dispose();
+            }
         }
         if (!_firstPacketLogged)
         {
@@ -209,6 +230,12 @@ public sealed class ForzaUdpSource : ITelemetrySource
     public void Dispose()
     {
         _stop.Cancel();
+        Forward?.Dispose();
+        if (Dump is { Done: false } dump)
+        {
+            dump.Dispose();
+            if (dump.Saved > 0) Log.File($"Forza: volcado cortado al cerrar, {dump.Saved} paquetes en {dump.BinPath}.");
+        }
         lock (_gate)
         {
             _socket?.Dispose();

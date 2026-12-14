@@ -42,6 +42,13 @@ if (cli.Help)
     Cli.PrintHelp();
     return 0;
 }
+if (cli.SummaryFile is { } summaryFile)
+{
+    // --forza-resumen: el resumen de un volcado (o de una captura con el mismo formato), sin arrancar nada más.
+    if (!File.Exists(summaryFile)) { Console.Error.WriteLine($"No existe {summaryFile}."); return 2; }
+    Console.WriteLine(ForzaFieldSummary.Build(ForzaDump.ReadFile(summaryFile)));
+    return 0;
+}
 
 // Carpeta del exe (en single-file, BaseDirectory es la del .exe; con «dotnet simdash.dll», la del dll).
 string appDir = AppContext.BaseDirectory;
@@ -65,6 +72,7 @@ catch (ConfigException e)
 }
 if (cli.Port is { } port) config.Port = port;
 if (cli.Game is { } game) config.Game = game;
+if (cli.DumpForza is { } dumpForza) config.Forza.DumpPackets = dumpForza;
 Program.LogStartup(config, configPath, cli);
 if (created) Log.Ok($"Creado {configPath} con las teclas por defecto.");
 if (config.AddedMenuActions > 0) Log.Ok($"Añadidos a \"accionesForza\" {config.AddedMenuActions} botones de menú de Forza (Esc, Espacio, flechas). Los que ya tenías no se duplican.");
@@ -106,7 +114,7 @@ else
 {
     source = new GameSelector(
         config.Game == GameMode.Forza ? null : new AcSharedMemorySource(),
-        listenForza ? new ForzaUdpSource(config.Forza.Host, config.Forza.Port) : null,
+        listenForza ? Program.CreateForzaSource(config.Forza, appDir) : null,
         config.Game);
     keys = new WindowsKeySender();
     music = new WindowsMusicSource();
@@ -308,6 +316,28 @@ public partial class Program
             + $"acciones {c.Actions.Count}, accionesForza {c.ForzaActions.Count}, pulsación {c.TapMs} ms, log {JsonName(c.Log.Level)}.");
     }
 
+    /// <summary>El UDP de Forza con el reenvío y el volcado opcionales de simdash.json.</summary>
+    internal static ForzaUdpSource CreateForzaSource(ForzaConfig c, string appDir)
+    {
+        var src = new ForzaUdpSource(c.Host, c.Port);
+        src.Forward = ForzaForwarder.TryCreate(c.Forward, c.Host, c.Port, out var error);
+        if (error is not null) Log.Warn($"simdash.json: {error}");
+        if (src.Forward is { } fwd) Log.Info($"Forza: reenvío cada paquete a {fwd.Target}.");
+        if (c.DumpPackets > 0)
+        {
+            try
+            {
+                src.Dump = new ForzaDump(Path.Combine(appDir, "simdash-datos"), c.DumpPackets);
+                Log.Info($"Forza: guardo los {c.DumpPackets} primeros paquetes con el coche en marcha en {src.Dump.BinPath}.");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Log.Warn($"Forza: no puedo crear el volcado en simdash-datos ({e.Message}).");
+            }
+        }
+        return src;
+    }
+
     /// <summary>Si se abrió con doble clic, que no se cierre la ventana antes de leer el error.</summary>
     public static int PauseIfDoubleClicked(int code)
     {
@@ -320,15 +350,20 @@ public partial class Program
     }
 }
 
-sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? ConfigPath, string? WebFolder, string? Error, double DemoRotateSeconds = 0, bool Dev = false, bool DemoForza = false, GameMode? Game = null)
+sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? ConfigPath, string? WebFolder, string? Error, double DemoRotateSeconds = 0, bool Dev = false, bool DemoForza = false, GameMode? Game = null,
+    int? DumpForza = null, string? SummaryFile = null)
 {
+    /// <summary>--volcar-forza sin número: unos 10 s a 60 paquetes por segundo.</summary>
+    public const int DefaultDumpPackets = 600;
+
     public static Cli Parse(string[] args)
     {
         bool demo = false, help = false, firewall = false, dev = false, demoForza = false;
         GameMode? game = null;
         int? port = null;
         double rotate = 0;
-        string? config = null, web = null;
+        string? config = null, web = null, summary = null;
+        int? dump = null;
         for (int i = 0; i < args.Length; i++)
         {
             string a = args[i];
@@ -344,6 +379,16 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
                 case "-h" or "--help" or "/?" or "--ayuda": help = true; break;
                 case "--firewall": firewall = true; break;
                 case "--dev": dev = true; break;
+                case "--volcar-forza" or "--dump-forza":
+                    if (i + 1 < args.Length && !args[i + 1].StartsWith('-'))
+                    {
+                        if (!int.TryParse(args[++i], out var nd) || nd is < 1 or > 100_000) return Fail("--volcar-forza necesita un número de paquetes (1-100000).");
+                        dump = nd;
+                    }
+                    else dump = DefaultDumpPackets;
+                    break;
+                case "--forza-resumen" or "--forza-summary":
+                    summary = Next(); if (summary is null) return Fail("--forza-resumen necesita la ruta de un .bin de volcado."); break;
                 case "--puerto" or "--port":
                     if (!int.TryParse(Next(), out var p) || p is < 1 or > 65535) return Fail("--puerto necesita un número (1-65535).");
                     port = p;
@@ -358,7 +403,7 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
                 default: return Fail($"Opción desconocida: {a}");
             }
         }
-        return new Cli(demo, help, firewall, port, config, web, null, rotate, dev, demoForza, game);
+        return new Cli(demo, help, firewall, port, config, web, null, rotate, dev, demoForza, game, dump, summary);
 
         static Cli Fail(string msg) => new(false, false, false, null, null, null, msg);
     }
@@ -371,6 +416,8 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
           simdash --demo          Telemetría inventada, sin AC (para probar la web). Cambia de coche desde el móvil (🎨).
           simdash --demo-forza    Demo como la vería Forza: sin testigos de luces, gasolina en %, etc.
           simdash --demo-rotar 30 Demo que cambia de coche cada 30 s (Supra, Civic Type R, M3, RS 3, Evo) para ver los temas.
+          simdash --volcar-forza 600  Guarda 600 paquetes de Forza (con el coche en marcha) y un resumen de sus campos en simdash-datos.
+          simdash --forza-resumen f.bin  Resumen de campos de un volcado (qué llega con datos y qué a 0).
           simdash --firewall      Crea la regla del Firewall de Windows (solo redes privadas). Pide administrador.
           simdash --puerto 9000   Otro puerto (también se puede poner en simdash.json).
           simdash --config ruta   Usar otro simdash.json.

@@ -9,6 +9,8 @@ namespace SimDash.Telemetry;
 /// va a cero, vacío o null, y "csp" es 0: el móvil ya sabe no pintar nada con eso.
 /// Extras de Forza: "gm":"forza", "hbk" (freno de mano 0–1), "fu":"%" (la gasolina es un porcentaje, no litros) y
 /// "sled":1 si el juego manda solo el formato «Sled» (sin marcha, pedales, vueltas ni gasolina).
+/// Y lo que AC no tiene y el móvil enseña con Forza: "sl" deslizamiento combinado y "su" recorrido de suspensión
+/// (0–1) por rueda; con el formato Dash, además "kw" potencia, "nm" par y "str" dirección (−1 izquierda … 1 derecha).
 /// </summary>
 public static class ForzaWire
 {
@@ -119,6 +121,19 @@ public static class ForzaWire
         w.WriteNumber("road", 0);
         w.WriteNumber("flag", 0);
         w.WriteNumber("csp", 0);
+
+        w.WriteStartArray("sl");
+        for (int i = 0; i < 4; i++) w.WriteNumberValue(R(Clamp(f.TireCombinedSlip[i], 0, 50), 2));
+        w.WriteEndArray();
+        w.WriteStartArray("su");
+        for (int i = 0; i < 4; i++) w.WriteNumberValue(R(Clamp(f.SuspensionTravel[i], 0, 1), 2));
+        w.WriteEndArray();
+        if (dash)
+        {
+            w.WriteNumber("kw", R(f.Power / 1000, 0));
+            w.WriteNumber("nm", R(f.Torque, 0));
+            w.WriteNumber("str", R(f.Steer / 127f, 2));
+        }
         w.WriteEndObject();
     }
 
