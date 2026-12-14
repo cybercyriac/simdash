@@ -227,7 +227,13 @@
   "drive.rangePct": "≈ {km} km · {p100} %/100 km",
   "drive.lapsLeftPct": "{laps} Runden · {fpl} %/Runde",
   "forza.sled": "Forza sendet das Format „Sled“: wähle im Spiel „Dash“, dann gibt es Gang, Pedale, Runden und Tank",
-  "install.forza": "Forza: Data Out liefert keine Licht-, Blinker-, Wischer-, TC/ABS- oder Reifendruckdaten, deshalb bleiben die ausgeblendet. Die Tasten-Seite sendet weiterhin Tastendrücke.",
+  "install.forza": "Forza: Data Out liefert keine Licht-, Blinker-, Wischer-, TC/ABS- oder Reifendruckdaten, deshalb bleiben die ausgeblendet; die Reifen zeigen statt des Drucks Schlupf und Federweg. Die Tasten-Seite sendet weiterhin Tastendrücke.",
   "tt.handbrake": "Handbremse",
-  "why.forza": "Forza nennt die Marke des Autos nicht (nur seine Nummer): Standard-Theme, oder wähle eins und hefte es an dieses Auto."
+  "why.forza": "Forza nennt die Marke des Autos nicht (nur seine Nummer): Standard-Theme, oder wähle eins und hefte es an dieses Auto.",
+  "drive.power": "Leistung",
+  "drive.slip": "Schlupf",
+  "unit.hp": "PS",
+  "unit.kw": "kW",
+  "tt.steer": "Lenkung und Kupplung",
+  "forza.noPressure": "Forza sendet keinen Reifendruck: unter jeder Temperatur steht stattdessen der Schlupf des Reifens (0 = Grip, 1 = am Limit) und daneben der Federweg"
 }

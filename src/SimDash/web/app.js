@@ -111,6 +111,7 @@ const state = {
   pressed: new Set(),
   cspHintShown: false,
   sledHintShown: false,
+  fzPeak: { car: '', kw: 0 },
   themes: new Map(), // id → tema (temas/*.json del PC)
   theme: null, // {t:"tema"}: cuál se aplica y por qué
   appliedTheme: '',
@@ -419,7 +420,10 @@ function tempColor(t) {
   return '#ff2d2d';
 }
 
-const tyreEls = [...document.querySelectorAll('.tyre')].map((el) => ({ el, t: el.querySelector('b'), p: el.querySelector('span') }));
+const tyreEls = [...document.querySelectorAll('.tyre')].map((el) => ({ el, t: el.querySelector('b'), p: el.querySelector('span'), su: el.querySelector('.susp') }));
+
+/** Deslizamiento combinado de Forza (0 agarre, 1 al límite, más de 1 patinando) → clase del texto. */
+function slipClass(v) { return v >= 1 ? 'slip-high' : v >= 0.6 ? 'slip-mid' : ''; }
 const tt = {
   left: $('ttLeft'), right: $('ttRight'), low: $('ttLow'), high: $('ttHigh'), fog: $('ttFog'), hazard: $('ttHazard'),
   wiper: $('ttWiper'), pit: $('ttPit'), tc: $('ttTc'), abs: $('ttAbs'),
@@ -482,13 +486,23 @@ function render() {
   $('pedThrottle').style.height = `${Math.round(t.thr * 100)}%`;
   $('pedBrake').style.height = `${Math.round(t.brk * 100)}%`;
 
-  // Neumáticos
+  // Neumáticos. Forza no manda presiones: bajo la temperatura va el deslizamiento y al lado la suspensión.
   const bar = state.prefs.bar;
-  setText($('tyreUnit'), bar ? 'bar' : 'psi');
+  const fzTyres = game === 'forza' && Array.isArray(t.sl);
+  setText($('tyreUnit'), fzTyres ? tr('drive.slip') : bar ? 'bar' : 'psi');
   for (let i = 0; i < 4; i++) {
     const temp = t.tt[i], psi = t.tp[i];
     setText(tyreEls[i].t, temp > 1 ? `${Math.round(temp)}°` : '--°');
-    setText(tyreEls[i].p, psi > 1 ? (bar ? (psi * 0.0689476).toFixed(2) : psi.toFixed(1)) : '--');
+    if (fzTyres) {
+      const sl = t.sl[i] || 0, su = Array.isArray(t.su) ? t.su[i] || 0 : 0;
+      setText(tyreEls[i].p, sl.toFixed(2));
+      tyreEls[i].p.className = slipClass(sl);
+      tyreEls[i].su.style.height = `${Math.round(su * 84)}%`;
+      setClass(tyreEls[i].su, 'bottom', su >= 0.95);
+    } else {
+      setText(tyreEls[i].p, psi > 1 ? (bar ? (psi * 0.0689476).toFixed(2) : psi.toFixed(1)) : '--');
+      if (tyreEls[i].p.className) tyreEls[i].p.className = '';
+    }
     const c = tempColor(temp);
     if (tyreEls[i].el._c !== c) { tyreEls[i].el._c = c; tyreEls[i].el.style.setProperty('--t', c); setClass(tyreEls[i].el, 'cold', !(temp > 1)); }
   }
@@ -566,6 +580,17 @@ function render() {
     setText($('fzPi'), fz.pi > 0 ? String(fz.pi) : '');
     setText($('fzDrive'), DRIVETRAINS[fz.dt] || '');
     setClass($('ttHandbrake'), 'on', t.hbk > 0.1);
+    renderForzaPower(t, fz);
+    const steer = Math.max(-1, Math.min(1, t.str || 0));
+    const sb = $('steerBar');
+    sb.style.width = `${Math.abs(steer) * 50}%`;
+    sb.style.left = steer < 0 ? `${50 + steer * 50}%` : '50%';
+    $('clutchBar').style.height = `${Math.round((t.clu || 0) * 100)}%`;
+    if (!state.prefs.fzNoPressure && Array.isArray(t.sl)) {
+      state.prefs.fzNoPressure = true;
+      savePrefs();
+      toast(tr('forza.noPressure'), 9000);
+    }
     if (t.sled && !state.sledHintShown) {
       state.sledHintShown = true;
       toast(tr('forza.sled'), 7000);
@@ -576,6 +601,27 @@ function render() {
   }
 
   renderButtons(t);
+}
+
+/** Forza: potencia (CV/hp o kW, se cambia tocando), par y turbo, con una barra sobre lo máximo visto en este coche. */
+function renderForzaPower(t, fz) {
+  if (t.kw === undefined) {
+    setText($('pwr'), '--');
+    setText($('pwrSub'), '');
+    $('pwrBar').style.width = '0';
+    return;
+  }
+  const kwUnit = !!state.prefs.kw;
+  const car = `${fz.ord || ''}|${fz.pi || ''}`;
+  if (state.fzPeak.car !== car) state.fzPeak = { car, kw: 0 };
+  const kw = Math.max(0, t.kw);
+  if (kw > state.fzPeak.kw) state.fzPeak.kw = kw;
+  setText($('pwrUnit'), kwUnit ? tr('unit.kw') : tr('unit.hp'));
+  setText($('pwr'), String(Math.round(kwUnit ? kw : kw * 1.35962)));
+  const parts = [`${Math.max(0, Math.round(t.nm || 0))} N·m`];
+  if (t.turbo > 0.05) parts.push(`${t.turbo.toFixed(2)} bar`);
+  setText($('pwrSub'), parts.join(' · '));
+  $('pwrBar').style.width = `${state.fzPeak.kw > 0 ? Math.round(kw / state.fzPeak.kw * 100) : 0}%`;
 }
 
 function setTelltaleAid(el, enabled, active, mode, modeEl) {
@@ -1320,6 +1366,7 @@ $('optBar').addEventListener('change', (e) => { state.prefs.bar = e.target.check
 $('optVibrate').addEventListener('change', (e) => { state.prefs.vibrate = e.target.checked; savePrefs(); });
 $('optWake').addEventListener('change', (e) => { state.prefs.wake = e.target.checked; savePrefs(); keepAwake(); });
 $('tyrePanel').addEventListener('click', () => { state.prefs.bar = !state.prefs.bar; savePrefs(); schedule(); });
+$('powerBox').addEventListener('click', () => { state.prefs.kw = !state.prefs.kw; savePrefs(); schedule(); });
 
 // ---------------------------------------------------------------- avisos
 let toastTimer = 0;

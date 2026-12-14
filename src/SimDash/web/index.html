@@ -80,11 +80,11 @@
         <div class="panel tyres" id="tyrePanel">
           <div class="panel-title"><span data-i18n="drive.tyres">Tyres</span><b id="tyreUnit">psi</b></div>
           <div class="tyre-grid">
-            <div class="tyre" data-w="0"><b>--°</b><span>--</span></div>
+            <div class="tyre" data-w="0"><b>--°</b><span>--</span><i class="susp fz-only"></i></div>
             <div class="car-outline"><svg viewBox="0 0 40 80"><path d="M11 4h18l4 8v56l-4 8H11l-4-8V12z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 22h16l-2 10H14zM13 56h14l1 8H12z" fill="currentColor" opacity=".35"/></svg></div>
-            <div class="tyre" data-w="1"><b>--°</b><span>--</span></div>
-            <div class="tyre" data-w="2"><b>--°</b><span>--</span></div>
-            <div class="tyre" data-w="3"><b>--°</b><span>--</span></div>
+            <div class="tyre" data-w="1"><b>--°</b><span>--</span><i class="susp fz-only"></i></div>
+            <div class="tyre" data-w="2"><b>--°</b><span>--</span><i class="susp fz-only"></i></div>
+            <div class="tyre" data-w="3"><b>--°</b><span>--</span><i class="susp fz-only"></i></div>
           </div>
           <div class="gmeter"><div class="g-ring"></div><div class="g-ring r2"></div><div class="g-cross"></div><div id="gdot"></div><span id="gval">0.0 G</span></div>
         </div>
@@ -117,7 +117,13 @@
         </div>
 
         <div class="panel laps">
-          <div class="delta-box">
+          <!-- Forza no da la posición en la vuelta (no hay delta): en su lugar, potencia, par y turbo. -->
+          <div class="power-box fz-only" id="powerBox">
+            <div class="panel-title"><span data-i18n="drive.power">Power</span><b id="pwrUnit">hp</b></div>
+            <div class="power"><b id="pwr">0</b><span id="pwrSub"></span></div>
+            <div class="power-bar"><i id="pwrBar"></i></div>
+          </div>
+          <div class="delta-box ac-only">
             <div class="panel-title"><span data-i18n="drive.delta">Delta</span></div>
             <div class="delta" id="delta">—</div>
             <div class="delta-bar"><i id="deltaBar"></i></div>
@@ -149,6 +155,7 @@
         <span class="tt amber ac-only" id="ttAbs"><svg><use href="#i-abs"/></svg><small id="absMode"></small></span>
         <span class="tt fz-only fz-class" id="ttClass"><b id="fzClass"></b><small id="fzPi"></small></span>
         <span class="tt red fz-only" id="ttHandbrake" data-i18n-title="tt.handbrake"><svg><use href="#i-handbrake"/></svg></span>
+        <span class="tt fz-only fz-steer" id="ttSteer" data-i18n-title="tt.steer"><i class="steer"><i id="steerBar"></i></i><i class="clutch"><i id="clutchBar"></i></i></span>
         <span class="tt fz-only fz-drive" id="ttDrive"><b id="fzDrive"></b></span>
         <span class="tt turn ac-only" id="ttRight"><svg><use href="#i-right"/></svg></span>
       </div>

@@ -227,7 +227,13 @@
   "drive.rangePct": "≈ {km} km · {p100} %/100 km",
   "drive.lapsLeftPct": "{laps} vueltas · {fpl} %/vuelta",
   "forza.sled": "Forza manda el formato «Sled»: elige «Dash» en el juego para tener marcha, pedales, vueltas y gasolina",
-  "install.forza": "Forza: Data Out no trae luces, intermitentes, limpias, TC/ABS ni presión de neumáticos, así que eso no se ve. Los botones siguen pulsando teclas.",
+  "install.forza": "Forza: Data Out no trae luces, intermitentes, limpias, TC/ABS ni presión de neumáticos, así que eso no se ve; en los neumáticos ves el deslizamiento y la suspensión en lugar de la presión. Los botones siguen pulsando teclas.",
   "tt.handbrake": "Freno de mano",
-  "why.forza": "Forza no dice la marca del coche (solo su número): tema por defecto, o elige uno y fíjalo para este coche."
+  "why.forza": "Forza no dice la marca del coche (solo su número): tema por defecto, o elige uno y fíjalo para este coche.",
+  "drive.power": "Potencia",
+  "drive.slip": "desliz.",
+  "unit.hp": "CV",
+  "unit.kw": "kW",
+  "tt.steer": "Dirección y embrague",
+  "forza.noPressure": "Forza no manda la presión de los neumáticos: bajo cada temperatura ves en su lugar el deslizamiento de la rueda (0 = agarre, 1 = al límite) y, al lado, el recorrido de su suspensión"
 }

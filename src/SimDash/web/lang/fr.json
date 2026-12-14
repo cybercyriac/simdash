@@ -227,7 +227,13 @@
   "drive.rangePct": "≈ {km} km · {p100} %/100 km",
   "drive.lapsLeftPct": "{laps} tours · {fpl} %/tour",
   "forza.sled": "Forza envoie le format « Sled » : choisis « Dash » dans le jeu pour avoir rapport, pédales, tours et carburant",
-  "install.forza": "Forza : Data Out ne donne ni feux, ni clignotants, ni essuie-glaces, ni TC/ABS, ni pression des pneus, donc ils restent masqués. Les boutons appuient toujours sur des touches.",
+  "install.forza": "Forza : Data Out ne donne ni feux, ni clignotants, ni essuie-glaces, ni TC/ABS, ni pression des pneus, donc ils restent masqués ; les pneus affichent la glisse et la suspension au lieu de la pression. Les boutons appuient toujours sur des touches.",
   "tt.handbrake": "Frein à main",
-  "why.forza": "Forza ne donne pas la marque de la voiture (seulement son numéro) : thème par défaut, ou choisis-en un et épingle-le pour cette voiture."
+  "why.forza": "Forza ne donne pas la marque de la voiture (seulement son numéro) : thème par défaut, ou choisis-en un et épingle-le pour cette voiture.",
+  "drive.power": "Puissance",
+  "drive.slip": "glisse",
+  "unit.hp": "ch",
+  "unit.kw": "kW",
+  "tt.steer": "Direction et embrayage",
+  "forza.noPressure": "Forza n'envoie pas la pression des pneus : sous chaque température, vous voyez à la place la glisse du pneu (0 = adhérence, 1 = à la limite) et, sur le côté, le débattement de la suspension"
 }

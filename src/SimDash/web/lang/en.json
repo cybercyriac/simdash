@@ -227,7 +227,13 @@
   "drive.rangePct": "≈ {km} km · {p100} %/100 km",
   "drive.lapsLeftPct": "{laps} laps · {fpl} %/lap",
   "forza.sled": "Forza is sending the “Sled” format: choose “Dash” in the game to get gear, pedals, laps and fuel",
-  "install.forza": "Forza: Data Out has no light, indicator, wiper, TC/ABS or tyre pressure data, so those stay hidden. The buttons still press keys.",
+  "install.forza": "Forza: Data Out has no light, indicator, wiper, TC/ABS or tyre pressure data, so those stay hidden; the tyres show slip and suspension instead of pressure. The buttons still press keys.",
   "tt.handbrake": "Handbrake",
-  "why.forza": "Forza doesn't tell the car's make (only its number): default theme, or pick one and pin it for this car."
+  "why.forza": "Forza doesn't tell the car's make (only its number): default theme, or pick one and pin it for this car.",
+  "drive.power": "Power",
+  "drive.slip": "slip",
+  "unit.hp": "hp",
+  "unit.kw": "kW",
+  "tt.steer": "Steering and clutch",
+  "forza.noPressure": "Forza doesn't send tyre pressures: under each temperature you see the tyre's slip instead (0 = grip, 1 = at the limit) and, on the side, its suspension travel"
 }

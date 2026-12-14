@@ -59,7 +59,7 @@ La memoria compartida de AC (la que usan SimHub, CrewChief…) no dice nada de l
 
 simdash también lee **Forza Horizon** (y Forza Motorsport) con la opción **Data Out** del juego: el juego manda su telemetría por UDP a una IP y un puerto, y simdash escucha ahí. La web del móvil, los temas, los idiomas, la botonera y OBS funcionan igual que con AC. Una etiqueta **AC / FORZA** junto al nombre del coche dice qué juego se está leyendo.
 
-![Forza en el móvil (demo)](docs/capturas/forza/1-conduccion.png)
+![Forza en el móvil: una captura real de FH6 reproducida](docs/capturas/forza/1-conduccion.png)
 
 > **Comprobado con una captura real de Forza Horizon 6** (versión Xbox/Game Pass de PC): paquetes de 324 bytes con el formato de la documentación oficial (fuentes abajo); la captura es un fixture de los tests. FH6 manda `IsRaceOn = 0` mientras conduces fuera de una carrera (en libre), así que simdash solo considera «sin conducir» un paquete con el motor parado y el coche quieto. El lector sigue siendo tolerante: elige el formato por la **longitud del paquete** (232 bytes «Sled», 311 «Dash» de Forza Motorsport 7, **324 Forza Horizon 4/5/6**, 331 «Dash» de Forza Motorsport 2023). Cualquier otra longitud se lee con el formato que tenga sentido (comprueba que velocidad, gasolina y neumáticos sean creíbles) y la consola lo dice **una vez**: `Forza: paquete de N bytes, una longitud que simdash no conoce…`. Si ves esa línea, [abre un issue](https://github.com/cybercyriac/simdash/issues/new/choose) con el número.
 
@@ -78,13 +78,15 @@ La consola de simdash dice `Forza: llega Data Out a 127.0.0.1:5301 (324 bytes, f
 
 ```json
 "juego": "auto",
-"forza": { "activo": true, "ip": "127.0.0.1", "puerto": 5301 }
+"forza": { "activo": true, "ip": "127.0.0.1", "puerto": 5301, "reenviar": "", "volcarPaquetes": 0 }
 ```
 
 - `"juego"`: `"auto"` (por defecto) lee Forza mientras lleguen sus paquetes (y 5 s después de que paren) y, si no, Assetto Corsa. Mientras el juego de Forza esté **abierto** (FH4/FH5/FH6, FM7, FM 2023), Forza sigue siendo el juego activo aunque no lleguen datos, en menús o en pausa: el móvil mantiene la botonera de Forza y dice que Forza está en un menú. Vuelve a AC cuando AC manda datos o Forza se cierra; cada cambio queda en el [log](#log); `"ac"` solo AC (ni siquiera abre el puerto UDP); `"forza"` solo Forza. Para una vez: `simdash --juego forza`.
 - `"forza"` → `"activo"`: `false` deja de escuchar a Forza en el modo automático.
 - `"forza"` → `"ip"`: `127.0.0.1` si el juego va en este PC. Forza en otro PC o en una Xbox: pon aquí `"0.0.0.0"`, en el juego la IP del PC, y abre el puerto en el firewall (abajo).
 - `"forza"` → `"puerto"`: el mismo puerto que en el juego.
+- `"forza"` → `"reenviar"`: `"IP:puerto"` al que reenviar cada paquete tal cual (por ejemplo `"127.0.0.1:5302"`), para usar otra app de telemetría a la vez que simdash: el juego solo manda a un sitio. Vacío (por defecto) = no se reenvía. simdash no acepta su propio puerto, que haría un bucle.
+- `"forza"` → `"volcarPaquetes"`: guarda los N primeros paquetes con el coche en marcha (ver [Volcado de muestras](#volcado-de-muestras-qué-manda-forza-de-verdad)). `0` (por defecto) = no.
 
 ### Firewall y versión de Microsoft Store
 
@@ -109,16 +111,39 @@ La consola de simdash dice `Forza: llega Data Out a 127.0.0.1:5301 (324 bytes, f
 | Barras de acelerador y freno | sí | sí |
 | Freno de mano | — | testigo |
 | Tiempo de vuelta, última, mejor, vueltas, posición | sí | sí (en carreras; en libre suelen ser 0) |
-| Delta en vivo | sí (calculado) | no: Data Out no dice por dónde vas en la vuelta |
+| Delta en vivo | sí (calculado) | no: Data Out no dice por dónde vas en la vuelta. En su lugar, el recuadro **Potencia**: potencia (CV, o kW: toca el recuadro), par, presión del turbo y una barra frente a la potencia más alta vista con ese coche |
 | Combustible | litros, L/100 km, vueltas que quedan | **% del depósito**, %/100 km y %/vuelta (si la prueba gasta gasolina) |
 | Temperatura de neumáticos | sí | sí (Forza la manda en °F; se ve en °C) |
-| Presiones de neumáticos, temperatura de frenos | sí | no (sale `--`) |
+| Presiones de neumáticos | sí | **no: Data Out no tiene campo de presión de neumáticos** (no es que llegue a 0, es que no existe). En su lugar, bajo cada temperatura: el **deslizamiento** de la rueda (`TireCombinedSlip`: 0 = agarre total, 1 = al límite; ámbar desde 0,6, rojo desde 1), y una barra en el lado de fuera con el **recorrido de su suspensión** (roja si hace tope). El móvil lo explica una vez con un mensaje |
+| Temperatura de frenos | sí | no |
+| Dirección y embrague | — | una casilla de la franja: barra de dirección desde el centro y barra de embrague |
 | Medidor de G | sí | sí |
-| Testigos de luces, largas, intermitentes, warning, limpias, limitador, TC/ABS | sí (app de CSP) | no: se ocultan. En su lugar la franja enseña clase/PI, freno de mano y tracción |
+| Testigos de luces, largas, intermitentes, warning, limpias, limitador, TC/ABS | sí (app de CSP) | no: se ocultan. En su lugar la franja enseña clase/PI, freno de mano, dirección/embrague y tracción |
 | Nombre del coche, pista, tema por coche/marca | sí | no: Data Out solo da un número de coche (`CarOrdinal`), clase y PI. simdash no tiene tabla de coches de Forza, así que el tema es el de defecto, o el que elijas; **Fijar para este coche** lo recuerda por número de coche |
 | Botonera (teclas), música, retrovisor, OBS | sí | sí. La botonera es **una lista aparte con las teclas de fábrica de Forza Horizon 6**: ver [Botonera de Forza](#botonera-de-forza) |
 
-Para probar sin el juego: `simdash --demo-forza` (el coche de la demo, escrito como paquete de Forza Horizon de 324 bytes y leído con el mismo lector).
+Para probar sin el juego: `simdash --demo-forza` (el coche de la demo, escrito como paquete de Forza Horizon de 324 bytes y leído con el mismo lector; el deslizamiento, la suspensión, la potencia y la dirección se inventan a partir de las G y los pedales de la demo).
+
+### Volcado de muestras: qué manda Forza de verdad
+
+Para ver qué manda un juego sin quitarle el puerto a simdash (solo un programa puede escuchar en él), simdash puede guardar los paquetes crudos él mismo:
+
+- `simdash --volcar-forza` guarda los **600** primeros paquetes (unos 10 s) con el coche en marcha; `simdash --volcar-forza 2000` guarda 2000. Es lo mismo que `"forza"` → `"volcarPaquetes"` en `simdash.json`. Los paquetes de menú (todo a 0) se cuentan pero no se guardan.
+- Van a `simdash-datos/forza-muestras-FECHA.bin` (por paquete: 2 bytes con su longitud, little-endian, y el paquete tal cual llegó) y, al lado, un `.txt` con el **resumen de campos**: por campo, en cuántos paquetes no venía a 0 y su mínimo y máximo. La consola avisa al terminar.
+- `simdash --forza-resumen fichero.bin` saca el resumen de un volcado sin arrancar nada más.
+- Para usar otra app a la vez, ver `"reenviar"` arriba.
+
+Lo que traía una captura real de Forza Horizon 6 (60 paquetes en la salida de una carrera, clase A 700, AWD, V8; el fixture de los tests):
+
+| Llega con valores reales | Siempre 0 en esa captura |
+|---|---|
+| `IsRaceOn`, RPM (actuales, máx. 5200, ralentí 900), aceleración y velocidad (X/Y/Z), velocidad angular, guiñada/cabeceo/balanceo | `WheelOnRumbleStrip`, `WheelInPuddleDepth`, `SurfaceRumble` (ni pianos ni charcos ahí) |
+| Por rueda: recorrido de suspensión (normalizado y en metros), deslizamiento longitudinal, ángulo de deriva, deslizamiento combinado, giro de la rueda | `SmashableVelDiff`, `SmashableMass` (nada roto) |
+| Número de coche, clase, PI, tracción, cilindros, `CarGroup` | `BestLap`, `LastLap`, `LapNumber` (primera vuelta) |
+| Posición (X/Y/Z), velocidad, potencia (634–692 kW), par (1445–2172 N·m), temperatura de neumáticos (°F), turbo (30 psi), gasolina (1,0), distancia | `Brake`, `Clutch`, `HandBrake` (sin pisar) |
+| Vuelta actual y tiempo de carrera, posición, acelerador, marcha, dirección, `NormalizedDrivingLine` | `NormalizedAIBrakeDifference` |
+
+En los menús, FH6 manda todo a 0 salvo `TimestampMS`. **Sin presión de neumáticos**: el formato no tiene ese campo en ningún Forza.
 
 ### Botonera de Forza
 
@@ -184,8 +209,8 @@ Se cambia de pantalla **deslizando** a los lados o tocando las **pestañas** de 
 
 - **Luces de cambio** arriba: verdes, ámbar y rojas según suben las RPM; todas en **azul parpadeando = cambia ya**. La marcha se pone azul a la vez (y roja si estás en el corte). El punto de cambio se ajusta en `simdash.json` → `"lucesCambio"` (`"inicio"` y `"cambio"`, en fracción de las RPM máximas). Las RPM máximas salen del limitador real del coche (vía la app de CSP) o, si no, de AC.
 - **Reloj central**: RPM, **marcha** y **velocidad**. A los lados, barras de **freno** (izquierda) y **gas** (derecha).
-- **Neumáticos**: temperatura del núcleo (color: azul frío, verde en temperatura, ámbar/rojo pasados) y **presión** (toca el panel para cambiar entre psi y bar). Debajo, un **G‑metro**.
-- **Delta** contra tu mejor vuelta, tiempo de la vuelta actual, última, mejor y número de vueltas. AC clásico no da el delta: lo calcula simdash comparando con tu mejor vuelta en el mismo punto del circuito, así que aparece tras completar **una vuelta entera desde la línea** (la de salida de boxes no cuenta). En No Hesi no hay vueltas, así que ahí verás «—»; lo útil es el combustible.
+- **Neumáticos**: temperatura del núcleo (color: azul frío, verde en temperatura, ámbar/rojo pasados) y **presión** (toca el panel para cambiar entre psi y bar). Debajo, un **G‑metro**. Con Forza, que no manda presión, en su lugar el deslizamiento y el recorrido de suspensión de cada rueda (ver [Forza](#qué-funciona-con-forza-frente-a-ac)).
+- **Delta** contra tu mejor vuelta (con Forza, en su lugar potencia, par y turbo), tiempo de la vuelta actual, última, mejor y número de vueltas. AC clásico no da el delta: lo calcula simdash comparando con tu mejor vuelta en el mismo punto del circuito, así que aparece tras completar **una vuelta entera desde la línea** (la de salida de boxes no cuenta). En No Hesi no hay vueltas, así que ahí verás «—»; lo útil es el combustible.
 - **Combustible**: litros, barra del depósito, **consumo en L/100 km y autonomía en km** (la cifra que importa en autopista) y, si das vueltas, litros por vuelta y vueltas que te quedan.
 - **Testigos** abajo: intermitentes (parpadean al ritmo del coche), cortas, largas, antinieblas/extra A, warning, limpias (con su velocidad), limitador de boxes, TC y ABS (gris = activo esperando, ámbar = actuando ahora; el número es el nivel).
 
@@ -571,7 +596,8 @@ dotnet run --project src/SimDash -f net10.0 -- --demo-forza --puerto 18080
 
 # Tests: estructuras de memoria compartida contra volcados hechos a mano, teclas y scancodes, acciones, delta, consumo, config,
 # detección de marca/coche con ids de Kunos y de mods, prioridad de temas y temas fijados, idiomas y campos nuevos de los temas,
-# paquetes Data Out de Forza hechos a mano (324/331/311/232 bytes y longitudes desconocidas), UDP local y la elección AC/Forza
+# paquetes Data Out de Forza hechos a mano (324/331/311/232 bytes y longitudes desconocidas), todos los campos contra una
+# captura real de FH6, el volcado y el reenvío, UDP local y la elección AC/Forza
 dotnet test
 # Tests de los idiomas de la web (elegir idioma, inglés de reserva) con Node
 cd tools && npm test
