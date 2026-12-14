@@ -155,6 +155,7 @@
 
     <!-- ======================= BUTTONS / BOTONERA ======================= -->
     <section class="screen" id="buttons" data-tab="tab.buttons">
+      <div class="pair-banner" id="pairBanner"><span data-i18n="pair.banner">View only: pair this phone to use the buttons</span><button class="hud-btn primary" id="btnPairBanner" data-i18n="pair.go">Pair</button></div>
       <div class="button-grid" id="buttonGrid"></div>
     </section>
 
@@ -240,6 +241,8 @@
       <label class="row"><span data-i18n="settings.vibrate">Vibrate on tap</span><input type="checkbox" class="toggle" id="optVibrate" checked></label>
       <label class="row"><span data-i18n="settings.wake">Keep the screen on</span><input type="checkbox" class="toggle" id="optWake" checked></label>
       <div class="row"><span><span data-i18n="settings.theme">Theme</span> <b id="settingsTheme">—</b></span><button class="hud-btn" id="btnOpenThemes" data-i18n="settings.change">Change</button></div>
+      <div class="row" id="pairRow" hidden><span><span data-i18n="pair.device">This phone</span> <b id="pairState">—</b></span><button class="hud-btn" id="btnPairSettings" data-i18n="pair.go">Pair</button></div>
+      <div class="row" id="modulesRow" hidden><span data-i18n="module.title">Screens</span><div class="seg" id="modules" hidden></div></div>
       <div class="install" id="installInfo"></div>
       <p class="small" id="aboutInfo"></p>
     </div>
@@ -257,6 +260,18 @@
         <button id="btnDemoCar" class="hud-btn" data-i18n="theme.demoCar" hidden>Next car (demo)</button>
       </div>
       <div class="theme-grid" id="themeGrid"></div>
+    </div>
+  </div>
+
+  <div id="pair" class="sheet" hidden>
+    <div class="sheet-card">
+      <div class="sheet-head"><h2 data-i18n="pair.title">Pair this phone</h2><button class="close" id="btnPairClose" data-i18n="settings.close">Close</button></div>
+      <p class="install" data-i18n="pair.text"></p>
+      <form id="pairForm" class="pair-form" autocomplete="off">
+        <input id="pairCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" aria-label="Code">
+        <button class="hud-btn primary" data-i18n="pair.go">Pair</button>
+      </form>
+      <p class="pair-msg" id="pairMsg" role="status"></p>
     </div>
   </div>
 

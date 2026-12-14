@@ -44,6 +44,7 @@ function applyStaticTexts() {
   renderObs();
   if (!$('settings').hidden) renderInstallInfo();
   updateMirrorInfo();
+  renderPairing();
   if (!$('mirrorMsg').hidden && mirror.msgKey) showMirrorMsg(mirror.msgKey, mirror.msgVars);
   lastMaxRpm = 0;
   schedule();
@@ -114,7 +115,7 @@ let retry = 0;
 
 function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
-  ws.onopen = () => { retry = 0; setLink(true); };
+  ws.onopen = () => { retry = 0; setLink(true); hello(ws); };
   ws.onmessage = (e) => {
     state.lastMsg = performance.now();
     let m;
@@ -128,6 +129,7 @@ function connect() {
     else if (m.t === 'dev') devReload(m.cmd);
     else if (m.t === 'obs') onObs(m);
     else if (m.t === 'obsres') onObsReply(m);
+    else if (m.t === 'acceso') onAccess(m);
   };
   ws.onclose = () => {
     setLink(false);
@@ -150,6 +152,8 @@ function devReload(cmd) {
 }
 
 function send(obj) {
+  // Sin emparejar, nada que actúe sobre el PC: se ofrece emparejar (el PC lo rechazaría igualmente).
+  if (needsPairing(obj)) { openPairing(); return true; }
   if (ws && ws.readyState === WebSocket.OPEN) { ws.send(JSON.stringify(obj)); return true; }
   return false;
 }
@@ -921,10 +925,13 @@ $('obsOffer').addEventListener('click', (e) => { if (e.target === $('obsOffer'))
 
 // ---------------------------------------------------------------- pantallas deslizables
 const screens = $('screens');
-const pages = [...screens.children];
+const allPages = [...screens.children];
+// Las pantallas que este móvil no ha apagado (ajustes → Módulos): solo esas tienen pestaña y se pueden deslizar.
+const pages = [...allPages];
 
 function buildDots() {
   const dots = $('dots');
+  dots.textContent = '';
   pages.forEach((p, i) => {
     const b = document.createElement('button');
     b.innerHTML = `<i>0${i + 1}</i><span></span>`;
@@ -955,7 +962,7 @@ window.addEventListener('resize', () => { goTo(state.page, false); drawMirror();
 // Solo se conecta (y el PC solo captura) mientras esta pantalla está a la vista.
 const mirror = {
   ws: null, wanted: false, closeTimer: 0, retryTimer: 0,
-  calib: false, zona: null, sel: null, status: '', msgKey: '', msgVars: null,
+  calib: false, zona: null, sel: null, status: '', msgKey: '', msgVars: null, denied: false,
   img: null, busy: false, pending: null, drawRect: null,
   frames: 0, fps: 0, fpsAt: performance.now(),
 };
@@ -968,19 +975,25 @@ function setMirrorVisible(visible) {
 }
 
 function openMirror() {
-  if (mirror.ws) return;
+  if (mirror.ws || mirror.denied) return;
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/retrovisor`);
   ws.binaryType = 'arraybuffer';
   mirror.ws = ws;
+  ws.onopen = () => hello(ws);
   ws.onmessage = (e) => {
-    if (typeof e.data === 'string') onMirrorStatus(JSON.parse(e.data));
+    if (typeof e.data === 'string') {
+      const m = JSON.parse(e.data);
+      if (m.t === 'acceso') { if (!m.emparejado || (m.modulosOff || []).includes('retrovisor')) mirrorDenied(m); }
+      else onMirrorStatus(m);
+    }
     else { mirror.pending = e.data; if (!mirror.busy) decodeMirror(); }
   };
   ws.onclose = () => {
     mirror.ws = null;
     if (mirror.calib) exitCalib();
-    showMirrorMsg(mirror.wanted ? 'mirror.retry' : '');
     clearTimeout(mirror.retryTimer);
+    if (mirror.denied) return; // sin emparejar: nada de reintentar hasta que se empareje
+    showMirrorMsg(mirror.wanted ? 'mirror.retry' : '');
     if (mirror.wanted) mirror.retryTimer = setTimeout(openMirror, 1500);
   };
   ws.onerror = () => ws.close();
@@ -998,6 +1011,14 @@ function onMirrorStatus(m) {
   mirror.zona = m.zona;
   mirror.status = m.status || '';
   if (m.status && m.status.startsWith('Error')) showMirrorMsg('mirror.error', { status: m.status });
+  // Sin juego abierto el PC no captura: fuera la última imagen (que no se quede el escritorio a la vista).
+  if (m.juego === false) {
+    if (mirror.img && mirror.img.close) mirror.img.close();
+    mirror.img = null;
+    const c = $('mirrorCanvas');
+    c.getContext('2d').clearRect(0, 0, c.width, c.height);
+    showMirrorMsg('mirror.noGame');
+  } else if (mirror.msgKey === 'mirror.noGame') showMirrorMsg('mirror.connecting');
   if (m.mode === 'calibrar') enterCalib(); else exitCalib();
   updateMirrorInfo();
 }
@@ -1209,12 +1230,155 @@ $('btnFull').addEventListener('click', () => {
 });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
+// ---------------------------------------------------------------- emparejamiento y módulos
+// Para que nadie más en la Wi-Fi pulse teclas en el PC: cada móvil se empareja una vez con un código de 6 cifras que
+// enseña el PC. El token que da el PC se guarda aquí y se manda al conectar ({"t":"hola"}). Sin él, solo telemetría.
+const TOKEN_KEY = 'simdash.token';
+const access = { required: false, paired: true, off: [] };
+const ACTING = new Set(['a', 'm', 'obs', 'tema', 'demo']);
+const MODULE_PAGE = { conduccion: 'drive', botonera: 'buttons', musica: 'music', retrovisor: 'mirror', obs: 'obs' };
+
+function hello(sock) {
+  try { sock.send(JSON.stringify({ t: 'hola', token: localStorage.getItem(TOKEN_KEY) || '' })); } catch { /* cerrado */ }
+}
+
+function needsPairing(obj) {
+  return access.required && !access.paired && ACTING.has(obj.t) && !(obj.t === 'a' && obj.p === 'up');
+}
+
+function onAccess(m) {
+  if (m.olvidado) localStorage.removeItem(TOKEN_KEY);
+  access.required = !!m.necesario;
+  access.paired = !!m.emparejado;
+  access.off = m.modulosOff || [];
+  document.body.classList.toggle('unpaired', !access.paired);
+  if (access.paired) {
+    $('pair').hidden = true;
+    if (mirror.denied && !access.off.includes('retrovisor')) { mirror.denied = false; showMirrorMsg('mirror.connecting'); if (mirror.wanted) openMirror(); }
+  }
+  applyModules();
+  renderPairing();
+}
+
+function mirrorDenied(m) {
+  mirror.denied = true;
+  showMirrorMsg(m.emparejado ? '' : 'pair.mirror');
+}
+
+/** Esconde las pantallas de los módulos que este móvil ha apagado (el PC ya no le manda nada de ellos). */
+function applyModules() {
+  const visible = allPages.filter((p) => !Object.entries(MODULE_PAGE).some(([mod, id]) => id === p.id && access.off.includes(mod)));
+  if (visible.length === pages.length && visible.every((p, i) => p === pages[i])) return;
+  const current = pages[state.page];
+  for (const p of allPages) p.hidden = !visible.includes(p);
+  pages.splice(0, pages.length, ...visible);
+  buildDots();
+  applyStaticTexts();
+  state.page = -1;
+  goTo(Math.max(0, pages.indexOf(current)), false);
+  onScroll();
+}
+
+function renderPairing() {
+  const row = $('pairRow');
+  row.hidden = !access.required;
+  setText($('pairState'), tr(access.paired ? 'pair.paired' : 'pair.unpaired'));
+  $('btnPairSettings').hidden = access.paired;
+  const box = $('modules');
+  box.hidden = !(access.required && access.paired);
+  $('modulesRow').hidden = box.hidden;
+  if (box.hidden) return;
+  if (!box.children.length) {
+    for (const mod of Object.keys(MODULE_PAGE)) {
+      const b = document.createElement('button');
+      b.dataset.mod = mod;
+      b.addEventListener('click', () => toggleModule(mod));
+      box.append(b);
+    }
+  }
+  for (const b of box.children) {
+    b.textContent = tr(`module.${b.dataset.mod}`);
+    b.classList.toggle('on', !access.off.includes(b.dataset.mod));
+  }
+}
+
+function toggleModule(mod) {
+  const off = new Set(access.off);
+  if (off.has(mod)) off.delete(mod);
+  else if (off.size + 1 >= Object.keys(MODULE_PAGE).length) { toast(tr('module.last')); return; }
+  else off.add(mod);
+  vibrate(12);
+  if (!ws || ws.readyState !== WebSocket.OPEN) { toast(tr('toast.noLink')); return; }
+  ws.send(JSON.stringify({ t: 'modulos', off: [...off] }));
+}
+
+async function pairApi(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  let j = {};
+  try { j = await r.json(); } catch { /* sin cuerpo */ }
+  return j;
+}
+
+function pairMsg(key, vars) { setText($('pairMsg'), key ? tr(key, vars) : ''); }
+
+async function requestCode() {
+  pairMsg('pair.asking');
+  try {
+    const j = await pairApi('/api/emparejar/codigo');
+    if (j.necesario === false) { $('pair').hidden = true; return; }
+    if (j.error === 'locked') pairMsg('pair.locked', { min: 15 });
+    else pairMsg('pair.look');
+  } catch { pairMsg('pair.noLink'); }
+}
+
+function openPairing() {
+  if (!$('pair').hidden) return;
+  $('pairCode').value = '';
+  $('pair').hidden = false;
+  requestCode();
+  setTimeout(() => $('pairCode').focus(), 50);
+}
+
+$('pairForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const code = $('pairCode').value.replace(/\D/g, '');
+  if (code.length !== 6) { pairMsg('pair.sixDigits'); return; }
+  vibrate(12);
+  let j;
+  try { j = await pairApi('/api/emparejar', { codigo: code }); } catch { pairMsg('pair.noLink'); return; }
+  if (j.token) {
+    localStorage.setItem(TOKEN_KEY, j.token);
+    $('pair').hidden = true;
+    toast(tr('pair.done'));
+    if (ws && ws.readyState === WebSocket.OPEN) hello(ws);
+    mirror.denied = false;
+    if (mirror.wanted) openMirror();
+  } else if (j.error === 'wrong') {
+    pairMsg('pair.wrong', { n: j.quedan });
+    $('pairCode').select();
+  } else if (j.error === 'locked') {
+    pairMsg('pair.locked', { min: Math.ceil((j.segundos || 900) / 60) });
+  } else if (j.error === 'expired') {
+    $('pairCode').value = '';
+    await requestCode();
+    pairMsg('pair.expired');
+  } else if (j.necesario === false) {
+    $('pair').hidden = true;
+  }
+});
+$('btnPairClose').addEventListener('click', () => { $('pair').hidden = true; });
+$('pair').addEventListener('click', (e) => { if (e.target === $('pair')) $('pair').hidden = true; });
+$('btnPairSettings').addEventListener('click', () => { $('settings').hidden = true; openPairing(); });
+$('btnPairBanner').addEventListener('click', openPairing);
+$('mirrorMsg').addEventListener('click', () => { if (mirror.denied && !access.paired) openPairing(); });
+
 // ---------------------------------------------------------------- ajustes
 function openSettings() {
   $('optBar').checked = state.prefs.bar;
   $('optVibrate').checked = state.prefs.vibrate;
   $('optWake').checked = state.prefs.wake;
   renderLangPicker();
+  renderPairing();
   renderInstallInfo();
   $('settings').hidden = false;
 }

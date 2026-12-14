@@ -106,6 +106,8 @@ On iPhone the buttons do not vibrate and Safari has no full-screen button for we
 
 **Keep `simdash-datos\` private.** It holds the certificate's private key. Do not share that folder or upload it anywhere. If you think it leaked, delete the folder, restart simdash (it makes a new one) and install the new `simdash-ca.crt` on the phone, removing the old one.
 
+**Pairing the phone.** The first time, the phone can only look: the buttons, music, OBS and the mirror need it paired. Tap **Pair** on the phone and type the 6-digit code shown in the simdash console. The list of paired phones also lives in `simdash-datos\` (`dispositivos.json`, only hashes of their keys); `simdash --dispositivos` shows it and `simdash --olvidar <id>` forgets one. Details in the README, *Pairing and security*.
+
 ## 8. CSP and the SimDash Lua app
 
 AC itself does not tell other programs whether your lights, indicators or wipers are on; CSP does. simdash ships a tiny CSP app, **SimDash**, that only reads your own car's state and passes it on.

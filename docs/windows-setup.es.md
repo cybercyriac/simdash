@@ -106,6 +106,8 @@ En iPhone los botones no vibran y Safari no deja poner las páginas web a pantal
 
 **No compartas `simdash-datos\`.** Ahí está la clave privada del certificado. No envíes esa carpeta ni la subas a ningún sitio. Si crees que se ha filtrado, borra la carpeta, vuelve a abrir simdash (crea una nueva) e instala el `simdash-ca.crt` nuevo en el móvil, quitando el viejo.
 
+**Emparejar el móvil.** La primera vez el móvil solo puede ver: los botones, la música, OBS y el retrovisor piden emparejarlo. Toca **Emparejar** en el móvil y teclea el código de 6 cifras que sale en la consola de simdash. La lista de móviles emparejados también está en `simdash-datos\` (`dispositivos.json`, solo hashes de sus claves); `simdash --dispositivos` la enseña y `simdash --olvidar <id>` olvida uno. Detalles en el README, *Emparejamiento y seguridad*.
+
 ## 8. CSP y la app Lua SimDash
 
 AC no cuenta a otros programas si llevas las luces, los intermitentes o los limpias encendidos; CSP sí. simdash trae una app de CSP diminuta, **SimDash**, que solo lee el estado de tu coche y se lo pasa.

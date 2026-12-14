@@ -75,6 +75,7 @@ public sealed class MirrorService
     private readonly Lock _gate = new();
     private int _nextId;
     private bool _calibrating;
+    private bool _gameRunning;
 
     public MirrorService(IMirrorSource source, SimDashConfig config, string configPath)
     {
@@ -84,9 +85,11 @@ public sealed class MirrorService
         _source.FrameReady += OnFrame;
     }
 
-    private sealed class Viewer(WebSocket socket)
+    internal sealed class Viewer(WebSocket socket, Func<bool>? allowed = null)
     {
         public WebSocket Socket { get; } = socket;
+        /// <summary>¿Sigue pudiendo verlo? (Emparejado y con el retrovisor encendido.) Se mira antes de cada imagen.</summary>
+        public Func<bool> Allowed { get; } = allowed ?? (() => true);
         public MirrorFrame? Latest;
         public readonly SemaphoreSlim Signal = new(0, 1);
         public readonly SemaphoreSlim SendLock = new(1, 1);
@@ -107,15 +110,61 @@ public sealed class MirrorService
         }
     }
 
-    public async Task RunViewerAsync(WebSocket socket, string remote, CancellationToken ct)
+    /// <summary>¿Está capturando? Solo con algún móvil mirando y un juego abierto.</summary>
+    public bool Capturing { get; private set; }
+
+    /// <summary>
+    /// Lo avisa la telemetría: sin juego abierto no se captura (ni se gasta CPU/GPU ni sale el escritorio en el móvil).
+    /// Al abrirse el juego empieza sola si alguien mira; al cerrarse, se para.
+    /// </summary>
+    public void SetGameRunning(bool running)
+    {
+        lock (_gate)
+        {
+            if (_gameRunning == running) return;
+            _gameRunning = running;
+            if (!running) _calibrating = false;
+            UpdateCapture();
+        }
+        _ = BroadcastStatusAsync(CancellationToken.None);
+    }
+
+    /// <summary>Arranca o para la captura según haya quien mire y juego abierto. Con <see cref="_gate"/> cogido.</summary>
+    private void UpdateCapture()
+    {
+        bool want = _gameRunning && !_viewers.IsEmpty;
+        if (want == Capturing) return;
+        Capturing = want;
+        if (want) _source.Start(Settings());
+        else _source.Stop();
+    }
+
+    internal int AddViewer(Viewer viewer)
     {
         int id = Interlocked.Increment(ref _nextId);
-        var viewer = new Viewer(socket);
         lock (_gate)
         {
             _viewers[id] = viewer;
-            if (_viewers.Count == 1) _source.Start(Settings());
+            UpdateCapture();
         }
+        return id;
+    }
+
+    internal void RemoveViewer(int id)
+    {
+        lock (_gate)
+        {
+            _viewers.TryRemove(id, out _);
+            if (_viewers.IsEmpty) _calibrating = false;
+            UpdateCapture();
+        }
+    }
+
+    /// <param name="allowed">Se mira antes de cada imagen: si deja de valer (móvil olvidado o retrovisor apagado), se corta.</param>
+    public async Task RunViewerAsync(WebSocket socket, string remote, CancellationToken ct, Func<bool>? allowed = null)
+    {
+        var viewer = new Viewer(socket, allowed);
+        int id = AddViewer(viewer);
         Log.Info($"Retrovisor abierto en {remote}.");
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -130,15 +179,7 @@ public sealed class MirrorService
         {
             cts.Cancel();
             try { await sender; } catch { /* cerrado */ }
-            lock (_gate)
-            {
-                _viewers.TryRemove(id, out _);
-                if (_viewers.IsEmpty)
-                {
-                    _calibrating = false;
-                    _source.Stop();
-                }
-            }
+            RemoveViewer(id);
             Log.Info($"Retrovisor cerrado en {remote}.");
         }
     }
@@ -152,6 +193,14 @@ public sealed class MirrorService
                 await v.Signal.WaitAsync(ct);
                 var frame = Interlocked.Exchange(ref v.Latest, null);
                 if (frame is null) continue;
+                if (!v.Allowed())
+                {
+                    // Olvidado o con el retrovisor apagado mientras miraba: ni una imagen más.
+                    await v.SendLock.WaitAsync(ct);
+                    try { await v.Socket.CloseOutputAsync(WebSocketCloseStatus.PolicyViolation, "not allowed", ct); }
+                    finally { v.SendLock.Release(); }
+                    break;
+                }
                 await v.SendLock.WaitAsync(ct);
                 try { await v.Socket.SendAsync(frame.Wire, WebSocketMessageType.Binary, true, ct); }
                 finally { v.SendLock.Release(); }
@@ -233,7 +282,7 @@ public sealed class MirrorService
                 default:
                     return false;
             }
-            if (!_viewers.IsEmpty) _source.Update(Settings());
+            if (Capturing) _source.Update(Settings());
         }
         return true;
     }
@@ -252,10 +301,11 @@ public sealed class MirrorService
             ["mode"] = s.FullScreen ? "calibrar" : "normal",
             ["zona"] = new Dictionary<string, double> { ["x"] = s.Region.X, ["y"] = s.Region.Y, ["w"] = s.Region.W, ["h"] = s.Region.H },
             ["status"] = _source.Status,
+            ["juego"] = _gameRunning,
         });
         await v.SendLock.WaitAsync(ct);
         try { await v.Socket.SendAsync(json, WebSocketMessageType.Text, true, ct); }
-        catch (Exception e) when (e is WebSocketException or ObjectDisposedException) { }
+        catch (Exception e) when (e is WebSocketException or ObjectDisposedException or InvalidOperationException) { }
         finally { v.SendLock.Release(); }
     }
 }

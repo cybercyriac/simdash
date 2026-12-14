@@ -14,6 +14,12 @@ public sealed class ClientHub
     private readonly ConcurrentDictionary<int, Channel<byte[]>> _clients = new();
     // Últimos mensajes de cada tipo que un móvil recién conectado necesita sin esperar a que cambien.
     private readonly ConcurrentDictionary<string, byte[]> _sticky = new();
+    // Quién es cada móvil (el token que mandó en {"t":"hola"}, si es de uno emparejado) y qué tipos de mensaje no hay
+    // que mandarle porque ha apagado su módulo. Local = el navegador del propio PC: ese no necesita emparejarse (lo que
+    // corre en el PC ya puede pulsar teclas por su cuenta).
+    private readonly ConcurrentDictionary<int, ClientAccess> _access = new();
+    private sealed record ClientAccess(string? Token, IReadOnlySet<string> Muted, bool Local = false);
+    private static readonly IReadOnlySet<string> NoMuted = new HashSet<string>();
     private int _nextId;
 
     public int Count => _clients.Count;
@@ -30,6 +36,35 @@ public sealed class ClientHub
     /// <summary>Solo en modo demo: cambiar de coche (id, o null = el siguiente).</summary>
     public Action<string?>? DemoCar { get; set; }
 
+    /// <summary>
+    /// Emparejamiento: sin él (o desactivado) cualquier móvil puede con todo. Con él, un móvil sin emparejar solo
+    /// recibe la telemetría: el servidor rechaza sus botones, música, OBS y temas. Uno emparejado puede además apagar
+    /// módulos para sí mismo: no se le manda nada de ellos ni se le aceptan sus órdenes.
+    /// </summary>
+    public DevicePairing? Pairing
+    {
+        get => _pairing;
+        set
+        {
+            if (_pairing is not null) _pairing.Changed -= RefreshAccess;
+            _pairing = value;
+            if (_pairing is not null) _pairing.Changed += RefreshAccess;
+        }
+    }
+    private DevicePairing? _pairing;
+
+    /// <summary>¿Hay un juego abierto (llega telemetría)? El retrovisor solo captura entonces.</summary>
+    public bool GameRunning { get; private set; }
+
+    public event Action<bool>? GameRunningChanged;
+
+    public void SetGameRunning(bool running)
+    {
+        if (GameRunning == running) return;
+        GameRunning = running;
+        GameRunningChanged?.Invoke(running);
+    }
+
     public void SetInfo(byte[] info) => SetSticky("info", info);
 
     public void SetSticky(string kind, byte[] message)
@@ -40,16 +75,58 @@ public sealed class ClientHub
 
     public void Broadcast(byte[] message)
     {
-        foreach (var ch in _clients.Values) ch.Writer.TryWrite(message);
+        string? kind = null;
+        bool kindRead = false;
+        foreach (var (id, ch) in _clients)
+        {
+            if (_access.TryGetValue(id, out var a) && a.Muted.Count > 0)
+            {
+                if (!kindRead) { kind = KindOf(message); kindRead = true; }
+                if (kind is not null && a.Muted.Contains(kind)) continue;
+            }
+            ch.Writer.TryWrite(message);
+        }
     }
 
-    public async Task RunAsync(WebSocket socket, string remote, ActionService actions, CancellationToken ct)
+    /// <summary>El "t" de un mensaje JSON nuestro ("tel", "music"…), o null.</summary>
+    internal static string? KindOf(ReadOnlySpan<byte> json)
+    {
+        try
+        {
+            var r = new Utf8JsonReader(json);
+            if (!r.Read() || r.TokenType != JsonTokenType.StartObject) return null;
+            while (r.Read() && r.TokenType == JsonTokenType.PropertyName)
+            {
+                bool isType = r.ValueTextEquals("t"u8);
+                r.Read();
+                if (isType) return r.TokenType == JsonTokenType.String ? r.GetString() : null;
+                r.Skip();
+            }
+        }
+        catch (JsonException) { }
+        return null;
+    }
+
+    /// <summary>Qué tipos de mensaje deja de recibir un móvil por cada módulo que apaga.</summary>
+    internal static IReadOnlySet<string> MutedKinds(IReadOnlySet<string> disabledModules)
+    {
+        var muted = new HashSet<string>(StringComparer.Ordinal);
+        if (disabledModules.Contains("conduccion")) muted.Add("tel");
+        if (disabledModules.Contains("musica")) muted.Add("music");
+        if (disabledModules.Contains("obs")) { muted.Add("obs"); muted.Add("obsres"); }
+        return muted;
+    }
+
+    /// <param name="local">Conexión desde el propio PC (localhost): puede actuar sin emparejarse.</param>
+    public async Task RunAsync(WebSocket socket, string remote, ActionService actions, CancellationToken ct, bool local = false)
     {
         int id = Interlocked.Increment(ref _nextId);
         // Un móvil lento no debe frenar a nadie: si se le acumulan mensajes, se tiran los más viejos.
         var outbox = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(8) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
         if (_sticky.TryGetValue("info", out var info)) outbox.Writer.TryWrite(info);
         foreach (var (kind, msg) in _sticky) if (kind != "info") outbox.Writer.TryWrite(msg);
+        _access[id] = new ClientAccess(null, NoMuted, local);
+        outbox.Writer.TryWrite(AccessMessage(null, local));
         _clients[id] = outbox;
         Log.Ok($"Móvil conectado ({remote}). Conectados: {_clients.Count}.");
 
@@ -63,6 +140,7 @@ public sealed class ClientHub
         finally
         {
             _clients.TryRemove(id, out _);
+            _access.TryRemove(id, out _);
             actions.ReleaseClient(id);
             cts.Cancel();
             try { await sender; } catch { /* ya cerrado */ }
@@ -104,8 +182,74 @@ public sealed class ClientHub
             bool skip = oversized || !result.EndOfMessage;
             oversized = !result.EndOfMessage;
             if (skip || result.MessageType != WebSocketMessageType.Text) continue;
-            var reply = HandleMessage(buffer.AsSpan(0, result.Count), id, actions, Music, Theme, DemoCar, Obs, SendTo);
+            var span = buffer.AsSpan(0, result.Count);
+            if (PairingProtocol.ReadHello(span) is { } hello)
+            {
+                // {"t":"hola","token":"…"}: el móvil dice quién es (o se lo quita: token vacío).
+                bool isLocal = IsLocal(id);
+                _access[id] = AccessFor(hello, isLocal);
+                SendTo(id, AccessMessage(hello, isLocal));
+                continue;
+            }
+            if (PairingProtocol.ReadModules(span) is { } off)
+            {
+                // {"t":"modulos","off":[…]}: el móvil apaga o enciende módulos para sí mismo (solo si está emparejado).
+                string? token = _access.GetValueOrDefault(id)?.Token;
+                if (Pairing?.SetDisabledModules(token, off) != true) SendTo(id, AccessMessage(token, IsLocal(id)));
+                continue;
+            }
+            var reply = HandleMessage(span, id, actions, Music, Theme, DemoCar, Obs, SendTo, type => Gate(id, type));
             if (reply is not null && _clients.TryGetValue(id, out var ch)) ch.Writer.TryWrite(reply);
+        }
+    }
+
+    /// <summary>
+    /// ¿Puede este móvil mandar un mensaje de ese tipo? Null = sí; si no, el aviso para él. Se mira en cada mensaje:
+    /// olvidarlo o apagar un módulo surte efecto al momento.
+    /// </summary>
+    internal byte[]? Gate(int client, string type)
+    {
+        if (Pairing is not { } p) return null;
+        var access = _access.GetValueOrDefault(client);
+        string? token = access?.Token;
+        if (access?.Local == true && token is null) return null;
+        if (!p.IsPaired(token)) return Notice("Este móvil no está emparejado: solo puede ver la telemetría", "notPaired");
+        string? module = type switch { "a" => "botonera", "m" => "musica", "obs" => "obs", _ => null };
+        if (module is not null && p.DisabledModules(token).Contains(module)) return Notice("Ese módulo está apagado en este móvil", "moduleOff");
+        return null;
+    }
+
+    private bool IsLocal(int client) => _access.GetValueOrDefault(client)?.Local == true;
+
+    private ClientAccess AccessFor(string? token, bool local) =>
+        Pairing?.Find(token) is null ? new ClientAccess(null, NoMuted, local) : new ClientAccess(token, MutedKinds(Pairing.DisabledModules(token)), local);
+
+    /// <summary>
+    /// {"t":"acceso","emparejado":…,"necesario":…,"olvidado":…,"modulosOff":[…]}: si el móvil puede actuar, si su token
+    /// ya no vale y qué módulos ha apagado.
+    /// </summary>
+    private byte[] AccessMessage(string? sentToken, bool local)
+    {
+        bool required = Pairing is { Enabled: true };
+        bool valid = sentToken is { Length: > 0 } && Pairing!.IsPaired(sentToken);
+        bool paired = !required || local || valid;
+        var off = Pairing?.DisabledModules(sentToken) ?? NoMuted;
+        // En el PC no hace falta emparejar: no se le ofrece (necesario = false), salvo para sus módulos si ya lo está.
+        return PairingProtocol.Access(paired, required && !(local && !valid), forgotten: required && !valid && sentToken is { Length: > 0 }, off);
+    }
+
+    /// <summary>
+    /// Tras emparejar, olvidar o cambiar módulos: cada conexión recibe su estado actualizado (una olvidada deja de poder
+    /// actuar; un módulo apagado deja de llegar).
+    /// </summary>
+    private void RefreshAccess()
+    {
+        foreach (var id in _clients.Keys)
+        {
+            string? token = _access.GetValueOrDefault(id)?.Token;
+            bool isLocal = IsLocal(id);
+            _access[id] = AccessFor(token, isLocal);
+            SendTo(id, AccessMessage(token, isLocal));
         }
     }
 
@@ -113,11 +257,12 @@ public sealed class ClientHub
     /// {"t":"a","id":"luces","p":"tap"|"down"|"up"} → acción; {"t":"m","cmd":"toggle"|"next"|…} → música;
     /// {"t":"tema","cmd":"elegir"|"auto"|"fijar"|"soltar","id":…} → temas; {"t":"demo","cmd":"coche","id":…} → coche de la demo;
     /// {"t":"obs","cmd":"clip"|"grabar"|"replay"|"replay_on"|"escena"|"micro","id":…} → OBS (la respuesta llega luego por <paramref name="later"/>).
-    /// Devuelve un aviso para el móvil, si hace falta.
+    /// Devuelve un aviso para el móvil, si hace falta. Si <paramref name="gate"/> pone pegas (móvil sin emparejar, o
+    /// con ese módulo apagado), no se hace nada: solo se devuelve su aviso.
     /// </summary>
     internal static byte[]? HandleMessage(ReadOnlySpan<byte> json, int client, ActionService actions, Func<MusicCommand, Task<bool>>? music = null,
         Func<string?, string?, byte[]?>? theme = null, Action<string?>? demoCar = null,
-        Func<string?, string?, Task<ObsReply>>? obs = null, Action<int, byte[]>? later = null)
+        Func<string?, string?, Task<ObsReply>>? obs = null, Action<int, byte[]>? later = null, Func<string, byte[]?>? gate = null)
     {
         string? type = null, actionId = null, phase = null, command = null;
         try
@@ -140,6 +285,10 @@ public sealed class ClientHub
             }
         }
         catch (JsonException) { return null; }
+
+        // Soltar una tecla mantenida siempre se deja: si olvidan el móvil con el claxon pulsado, que no se quede pegado.
+        bool release = type == "a" && phase == "up";
+        if (gate is not null && !release && (type is "a" or "m" or "obs" or "tema" or "demo") && gate(type!) is { } refused) return refused;
 
         if (type == "m")
         {

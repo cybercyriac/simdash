@@ -37,6 +37,7 @@ Hecho para **AC clásico + Content Manager + Custom Shaders Patch (CSP)**, pensa
    - Si no te lo preguntó o el móvil no conecta, abre una consola en la carpeta y ejecuta `simdash --firewall`. Pide permiso de administrador y crea **una** regla: *entrada, TCP, puertos 8080 y 8443, solo perfil privado, solo para este simdash.exe*. No abre nada en redes públicas ni para otros programas. Para quitarla: `netsh advfirewall firewall delete rule name="simdash"`.
    - La red del PC tiene que estar como **privada**: *Configuración → Red e Internet → (tu Wi-Fi o Ethernet) → Propiedades → Tipo de perfil de red: Privada*.
 4. **Escanea el QR** que sale en la consola con la cámara del móvil (o escribe la dirección `http://192.168.x.x:8080/`). En el PC tienes el QR en grande en `http://localhost:8080/qr`.
+   La primera vez, el móvil **solo puede ver** hasta que lo emparejes: toca **Emparejar** y teclea el código de 6 cifras que sale en la consola (ver [Emparejamiento y seguridad](#emparejamiento-y-seguridad)).
 5. **Ponlo en horizontal** y toca la pantalla una vez: se pone a pantalla completa y deja de apagarse.
 6. **Añádelo a la pantalla de inicio**: menú ⋮ de Chrome → *Añadir a pantalla de inicio*. Mira [Instalarla como app](#instalarla-como-app-de-verdad) para que se abra sin barra del navegador.
 7. **Arranca una sesión** en Content Manager. El móvil se enciende solo.
@@ -94,6 +95,8 @@ Una **zona de la pantalla del PC en directo en el móvil**, pensada para el retr
 
 Cómo funciona: simdash captura la pantalla con **Windows Graphics Capture** (la API de Windows que usa OBS), la tarjeta gráfica recorta solo la zona, se pasa a **JPEG** y va al móvil por su propio WebSocket, siempre la imagen más reciente (si la Wi-Fi se atasca se saltan imágenes en lugar de acumular retraso). **Solo captura mientras tienes abierta la pantalla Retrovisor** en el móvil; el resto del tiempo no gasta nada.
 
+Solo captura **con un juego abierto** (a simdash le llega la telemetría del juego): sin juego el móvil lo dice y no se captura nada, y al cerrar el juego se para. Solo lo ven los móviles [emparejados](#emparejamiento-y-seguridad).
+
 Opciones en `simdash.json` → `"retrovisor"`: `"fps"` (30), `"calidad"` JPEG (70), `"anchoMax"` (960 px; si la zona es más ancha se reduce) y `"monitor"` (-1 = el monitor donde está AC; 0, 1… para elegir otro).
 
 Cosas a saber:
@@ -115,7 +118,7 @@ La última pantalla: **Clip OBS** en grande, **Grabar/Parar** con el tiempo, **R
 
 ### Ajustes (⚙)
 
-**Idioma** (English, Español, Deutsch, Français), presión en bar o psi, vibración, pantalla siempre encendida, el tema (y botón para cambiarlo), estado de la app de CSP y cómo instalar la web como app.
+**Idioma** (English, Español, Deutsch, Français), presión en bar o psi, vibración, pantalla siempre encendida, el tema (y botón para cambiarlo), si este móvil está emparejado, qué **pantallas** enseña (ver [Emparejamiento y seguridad](#emparejamiento-y-seguridad)), estado de la app de CSP y cómo instalar la web como app.
 
 ![Ajustes en español](docs/capturas/idiomas/es-ajustes.png)
 
@@ -311,6 +314,8 @@ Cada acción en `simdash.json` es así:
 
 Otras opciones: `"obs"` (ver [OBS](#obs)), `"puerto"` (8080), `"https"` y `"puertoHttps"` (8443), `"frecuenciaHz"` (envíos por segundo al móvil, 30), `"pulsacionMs"` (cuánto se mantiene una tecla al tocar, 70 ms: AC lee el teclado una vez por fotograma y menos puede perderse), `"mantenerMaxMs"` (seguro: un claxon «atascado» se suelta solo a los 8 s), `"instalarAppCsp"` y `"carpetaAC"`.
 
+Opciones de seguridad: `"emparejamiento"` (true; ver [Emparejamiento y seguridad](#emparejamiento-y-seguridad)) y `"hostsPermitidos"` (otros nombres con los que abres simdash).
+
 Tras editar `simdash.json`, cierra y abre simdash. Si algo está mal escrito, la consola dice qué y en qué línea.
 
 Detalles que ya resuelve simdash: las teclas del teclado numérico funcionan aunque tengas **Bloq Num** apagado; y las teclas `Oem…` se pulsan en la tecla física correcta aunque tu teclado sea español.
@@ -341,6 +346,30 @@ En vez de teclas, simdash puede pulsar botones de un **mando de Xbox virtual** (
 ```
 
 Botones: `A B X Y LB RB Back Start LS RS Arriba Abajo Izquierda Derecha`. Las acciones con `boton` usan el mando; las demás, teclas. En Content Manager se asignan igual que antes: clic en el hueco y toca el botón en el móvil.
+
+## Emparejamiento y seguridad
+
+Cualquiera en tu Wi-Fi puede abrir la dirección de simdash, así que los botones solo funcionan en **móviles emparejados**. Emparejar lleva unos segundos y se hace una vez por móvil:
+
+1. En un móvil nuevo la web funciona **solo para ver**: la pantalla de conducción, el estado de la música y de OBS, nada que actúe sobre el PC. La botonera lo dice, con un botón **Emparejar** (tocar cualquier botón también lo abre).
+2. Toca **Emparejar**. El PC enseña un **código de 6 cifras** en la consola de simdash (y en `http://localhost:8080/qr`, solo si se abre en el propio PC).
+3. Tecléalo en el móvil. Listo: el móvil guarda una clave larga y aleatoria (en el almacenamiento del navegador) y la manda cada vez que se conecta.
+
+Sin emparejar, el PC rechaza las pulsaciones, la música, OBS, los cambios de tema y el retrovisor **por su lado**, no solo escondiendo botones. El navegador del propio PC (`localhost`) no necesita emparejarse.
+
+Cómo se protege:
+
+- El código es **de un solo uso**, caduca a los **2 minutos** y se gasta tras **5 intentos fallidos**. Tras **15 códigos equivocados** en 15 minutos, el emparejamiento se bloquea 15 minutos. Pedir el código otra vez reutiliza el vigente, así que no da más intentos.
+- El PC solo guarda un **hash** de la clave de cada móvil, en `simdash-datos\dispositivos.json`. Sobreviven a los reinicios.
+- **Comprobación de Origin y Host**: el WebSocket y la API solo atienden a la propia web de simdash, y solo si al PC se le llama por su IP, su nombre (también `nombre.local`) o `localhost`. Eso impide que otra web abierta en tu navegador pulse teclas, también con el truco del «DNS rebinding». Si abres simdash con otro nombre tuyo (una entrada en el fichero hosts, el DNS del router), añádelo a `"hostsPermitidos"`: `"hostsPermitidos": ["simdash.casa"]`.
+
+**Ver y olvidar móviles**: `simdash --dispositivos` los lista (id, nombre tipo «Android · Chrome», cuándo se emparejó y cuándo se vio por última vez). `simdash --olvidar <id>` olvida uno y `simdash --olvidar todos`, todos. Funciona con simdash abierto: el cambio se aplica al momento y ese móvil vuelve a solo ver. La página `/qr` abierta en el PC también los lista, con un botón **Olvidar**.
+
+**Pantallas por móvil**: ya emparejado, cada móvil puede apagar las pantallas que no usa en *Ajustes → Pantallas* (Conducción, Botonera, Música, Retrovisor, OBS). Se guarda en el PC para ese móvil. Una pantalla apagada no solo se esconde: el PC deja de mandarle sus datos a ese móvil y rechaza sus órdenes (con el retrovisor apagado no le llega ni una imagen).
+
+**Desactivar el emparejamiento** (cualquier dispositivo de la red puede con todo, como en versiones anteriores): `"emparejamiento": false` en `simdash.json`. No recomendado.
+
+Si vienes de una versión anterior: los móviles que ya usabas solo tienen que emparejarse una vez.
 
 ## Instalarla como app de verdad
 
