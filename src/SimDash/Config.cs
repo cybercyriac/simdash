@@ -44,6 +44,9 @@ public sealed class SimDashConfig
 
     [JsonPropertyName("forza")] public ForzaConfig Forza { get; set; } = new();
 
+    /// <summary>Log a fichero (simdash-datos/simdash.log junto al exe): eventos, nunca telemetría. Ver README → Log.</summary>
+    [JsonPropertyName("log")] public LogConfig Log { get; set; } = new();
+
     [JsonPropertyName("acciones")] public List<ActionConfig> Actions { get; set; } = DefaultActions();
 
     /// <summary>
@@ -124,6 +127,7 @@ public sealed class SimDashConfig
         Obs.Password ??= "";
         Obs.Mic ??= "";
         Forza ??= new();
+        Log ??= new();
         Forza.Host ??= "127.0.0.1";
         Actions = NormalizedActions(Actions, DefaultActions);
         ForzaActions = NormalizedActions(ForzaActions, DefaultForzaActions);
@@ -303,6 +307,13 @@ public sealed class ForzaConfig
     /// abre ahí su propio socket de salida.
     /// </summary>
     [JsonPropertyName("puerto")] public int Port { get; set; } = 5301;
+
+    /// <summary>
+    /// Las teclas de "accionesForza" se pulsan por posición, como en un teclado US: Forza lee scancodes (la tecla
+    /// física), no el carácter. Así su «=» de fábrica es la tecla a la izquierda de Retroceso también en un teclado
+    /// español. false = la tecla que escribe ese carácter con tu distribución, como en la botonera de AC.
+    /// </summary>
+    [JsonPropertyName("teclasPorPosicion")] public bool KeysByPosition { get; set; } = true;
 }
 
 public sealed class VirtualPadConfig

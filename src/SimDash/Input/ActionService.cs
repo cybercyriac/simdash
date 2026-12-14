@@ -8,7 +8,8 @@ public enum ActionPhase { Tap, Down, Up }
 /// <summary>Una acción de simdash.json ya validada.</summary>
 public sealed record ActionDef(string Id, string Name, ActionMode Mode, KeyCombo? Combo, string? PadButton, bool Visible, string? Note)
 {
-    public static (List<ActionDef> Actions, List<string> Errors) FromConfig(IEnumerable<ActionConfig> configs)
+    /// <param name="byPosition">Teclas por posición en un teclado US (<see cref="KeyCombo.AtUsPositions"/>): la botonera de Forza.</param>
+    public static (List<ActionDef> Actions, List<string> Errors) FromConfig(IEnumerable<ActionConfig> configs, bool byPosition = false)
     {
         var list = new List<ActionDef>();
         var errors = new List<string>();
@@ -20,7 +21,11 @@ public sealed record ActionDef(string Id, string Name, ActionMode Mode, KeyCombo
             KeyCombo? combo = null;
             if (!string.IsNullOrWhiteSpace(c.Keys))
             {
-                try { combo = KeyCombo.Parse(c.Keys); }
+                try
+                {
+                    combo = KeyCombo.Parse(c.Keys);
+                    if (byPosition) combo = combo.AtUsPositions();
+                }
                 catch (FormatException e) { errors.Add($"Acción «{c.Id}»: {e.Message}"); }
             }
             string? pad = string.IsNullOrWhiteSpace(c.PadButton) ? null : c.PadButton.Trim();
@@ -115,12 +120,13 @@ public sealed class ActionService : IAsyncDisposable
             lock (_heldGate)
             {
                 if (_held.Remove((client, id), out var held)) action = held.Action;
-                else return _active.ById.ContainsKey(id) ? Result.Ok : Result.Unknown;
+                else if (_active.ById.ContainsKey(id)) return Result.Ok;
+                else return Unknown(id, phase);
             }
         }
         else
         {
-            if (!_active.ById.TryGetValue(id, out action)) return Result.Unknown;
+            if (!_active.ById.TryGetValue(id, out action)) return Unknown(id, phase);
 
             // Una acción de «pulsar» siempre es un toque; una de «mantener» usa down/up (y un tap suelto es un toque).
             if (action.Mode == ActionMode.Tap) phase = ActionPhase.Tap;
@@ -132,10 +138,32 @@ public sealed class ActionService : IAsyncDisposable
         }
 
         _observer?.Invoke(action.Id, phase);
-        if (action.Combo is null && UsablePad(action) is null) return Result.NoBinding;
+        if (action.Combo is null && UsablePad(action) is null)
+        {
+            if (phase != ActionPhase.Up) Log.File($"Botón «{action.Id}» [{GameLabel}] {PhaseLabel(phase)}: sin tecla en simdash.json.", FileLogLevel.Warn);
+            return Result.NoBinding;
+        }
+        Log.File($"Botón «{action.Id}» [{GameLabel}] {PhaseLabel(phase)}: {Binding(action)}.");
         _queue.Writer.TryWrite((action, phase));
         return Result.Ok;
     }
+
+    private Result Unknown(string id, ActionPhase phase)
+    {
+        Log.File($"Botón «{Log.Safe(id)}» [{GameLabel}] {PhaseLabel(phase)}: no existe en esta botonera.", FileLogLevel.Warn);
+        return Result.Unknown;
+    }
+
+    private string GameLabel => _active.Game == Game.Forza ? "Forza" : "AC";
+
+    private static string PhaseLabel(ActionPhase phase) => phase switch
+    {
+        ActionPhase.Down => "apretado",
+        ActionPhase.Up => "soltado",
+        _ => "toque",
+    };
+
+    private string Binding(ActionDef a) => UsablePad(a) is { } button ? $"mando {button}" : a.Combo is { } c ? c.Key.Physical ? $"{c} (posición US)" : c.ToString() : "";
 
     /// <summary>Suelta todo lo que tenga apretado un móvil que se ha desconectado.</summary>
     public void ReleaseClient(int client)
@@ -173,14 +201,21 @@ public sealed class ActionService : IAsyncDisposable
                 }
                 else if (action.Combo is { } combo)
                 {
-                    if (phase != ActionPhase.Up) _keys.Send(combo.Press());
-                    if (phase == ActionPhase.Tap) await Task.Delay(_tapMs);
-                    if (phase != ActionPhase.Down) _keys.Send(combo.Release());
+                    try
+                    {
+                        if (phase != ActionPhase.Up) _keys.Send(combo.Press());
+                        if (phase == ActionPhase.Tap) await Task.Delay(_tapMs);
+                    }
+                    finally
+                    {
+                        // Aunque la pulsación falle a medias, se suelta: que no se quede un Alt apretado.
+                        if (phase != ActionPhase.Down) _keys.Send(combo.Release());
+                    }
                 }
             }
             catch (Exception e)
             {
-                Log.Error($"Error ejecutando «{action.Id}»: {e.Message}");
+                Log.Error($"Error ejecutando «{action.Id}» ({Binding(action)}): {e.Message}");
             }
         }
     }

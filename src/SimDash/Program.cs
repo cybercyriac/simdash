@@ -20,9 +20,13 @@ using SimDash.Web;
 Console.OutputEncoding = Encoding.UTF8;
 AppDomain.CurrentDomain.UnhandledException += (_, e) =>
 {
-    Log.Error($"Error inesperado: {e.ExceptionObject}");
+    if (e.ExceptionObject is Exception ex) Log.Exception("Error inesperado", ex);
+    else Log.Error($"Error inesperado: {e.ExceptionObject}");
+    Log.StopFile(); // que llegue al disco antes de que se cierre el proceso
     Program.PauseIfDoubleClicked(1);
 };
+// Una tarea que falló sin que nadie mirase su error: no tumba simdash, pero queda en el log.
+TaskScheduler.UnobservedTaskException += (_, e) => Log.File($"Error en segundo plano: {e.Exception.GetBaseException()}", FileLogLevel.Error);
 ConsoleSetup.DisableQuickEdit();
 
 var cli = Cli.Parse(args);
@@ -43,20 +47,27 @@ if (cli.Help)
 string appDir = AppContext.BaseDirectory;
 string configPath = Path.GetFullPath(cli.ConfigPath ?? Path.Combine(appDir, "simdash.json"));
 
+string logPath = Path.Combine(appDir, "simdash-datos", "simdash.log");
 SimDashConfig config;
+bool created, addedForza;
 try
 {
-    config = SimDashConfig.LoadOrCreate(configPath, out bool created, out bool addedForza);
-    if (created) Log.Ok($"Creado {configPath} con las teclas por defecto.");
-    if (addedForza) Log.Ok($"Añadida a {configPath} la botonera de Forza (\"accionesForza\") con las teclas de fábrica de Forza Horizon 6.");
+    config = SimDashConfig.LoadOrCreate(configPath, out created, out addedForza);
+    Log.StartFile(logPath, config.Log);
 }
 catch (ConfigException e)
 {
+    // Sin config no hay "log" que leer: el error se guarda con las opciones por defecto.
+    Log.StartFile(logPath, new LogConfig());
     Log.Error(e.Message);
+    Log.StopFile();
     return Program.PauseIfDoubleClicked(1);
 }
 if (cli.Port is { } port) config.Port = port;
 if (cli.Game is { } game) config.Game = game;
+Program.LogStartup(config, configPath, cli);
+if (created) Log.Ok($"Creado {configPath} con las teclas por defecto.");
+if (addedForza) Log.Ok($"Añadida a {configPath} la botonera de Forza (\"accionesForza\") con las teclas de fábrica de Forza Horizon 6.");
 
 if (cli.Firewall) return Firewall.Install(config);
 
@@ -69,7 +80,7 @@ if (!demo && !OperatingSystem.IsWindows())
 
 var (actions, actionErrors) = ActionDef.FromConfig(config.Actions);
 foreach (var err in actionErrors) Log.Warn($"simdash.json: {err}");
-var (forzaActions, forzaErrors) = ActionDef.FromConfig(config.ForzaActions);
+var (forzaActions, forzaErrors) = ActionDef.FromConfig(config.ForzaActions, byPosition: config.Forza.KeysByPosition);
 foreach (var err in forzaErrors) Log.Warn($"simdash.json → accionesForza: {err}");
 
 DemoSource? demoSource = demo ? new DemoSource(cli.DemoRotateSeconds) : null;
@@ -119,6 +130,7 @@ builder.WebHost.UseKestrelHttpsConfiguration();
 builder.Logging.ClearProviders();
 builder.Logging.AddSimpleConsole(o => { o.SingleLine = true; o.TimestampFormat = "HH:mm:ss "; });
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
+builder.Logging.AddProvider(new FileLoggerProvider()); // avisos y errores de Kestrel/ASP.NET también al log
 
 System.Security.Cryptography.X509Certificates.X509Certificate2? ca = null;
 if (config.Https)
@@ -217,8 +229,11 @@ try
 catch (IOException e)
 {
     Log.Error($"No se pudo abrir el puerto {config.Port}: {e.Message}. ¿Hay otro simdash abierto? Cambia \"puerto\" en simdash.json.");
+    Log.StopFile();
     return Program.PauseIfDoubleClicked(1);
 }
+Log.File($"Web escuchando: http en el puerto {config.Port}{(ca is not null ? $", https en el {config.HttpsPort}" : ", sin https")}; {lan.Count} IP de red local. "
+    + (demo ? "Modo demo." : listenForza ? $"Forza: UDP en {config.Forza.Host}:{config.Forza.Port}." : "Forza: no se escucha."));
 
 string reading = demo
     ? cli.DemoForza ? "Modo DEMO de Forza: telemetría inventada como la manda Data Out; los botones no pulsan teclas." : "Modo DEMO: telemetría inventada, los botones no pulsan teclas."
@@ -227,10 +242,12 @@ string reading = demo
     : $"Leyendo Assetto Corsa (memoria compartida) o Forza (Data Out por UDP en {config.Forza.Host}:{config.Forza.Port}), el que esté en marcha.";
 Program.PrintBanner(config, lan, demo, reading, ca is not null, configPath, files.Count);
 await app.WaitForShutdownAsync();
+Log.File("simdash se cierra.");
 source.Dispose();
 music.Dispose();
 mirror.Dispose();
 obs.Dispose();
+Log.StopFile();
 return 0;
 
 public partial class Program
@@ -275,6 +292,19 @@ public partial class Program
         if (webFiles == 0) Log.Warn("Este exe no lleva la web dentro (¿compilado sin la carpeta web?).");
         Console.WriteLine("  Ctrl+C para salir.");
         Console.WriteLine();
+    }
+
+    private static string JsonName<T>(T value) => System.Text.Json.JsonSerializer.Serialize(value, SimDashConfig.JsonOptions).Trim('"');
+
+    /// <summary>Primeras líneas del log: versión, sistema y un resumen de simdash.json (sin la contraseña de OBS).</summary>
+    internal static void LogStartup(SimDashConfig c, string configPath, Cli cli)
+    {
+        Log.File($"simdash {Version} arranca · {System.Runtime.InteropServices.RuntimeInformation.OSDescription} · .NET {Environment.Version}"
+            + (cli.Demo ? (cli.DemoForza ? " · demo de Forza" : " · demo") : ""));
+        Log.File($"Config: {configPath} · puerto {c.Port}, https {(c.Https ? $"sí ({c.HttpsPort})" : "no")}, {c.RateHz} Hz, juego {JsonName(c.Game)}, "
+            + $"forza {(c.Forza.Enabled ? "sí" : "no")} {c.Forza.Host}:{c.Forza.Port}, obs {(c.Obs.Enabled ? "sí" : "no")} {c.Obs.Host}:{c.Obs.Port} "
+            + $"({(c.Obs.Password.Length > 0 ? "con" : "sin")} contraseña), mando virtual {(c.VirtualPad.Enabled ? "sí" : "no")}, "
+            + $"acciones {c.Actions.Count}, accionesForza {c.ForzaActions.Count}, pulsación {c.TapMs} ms, log {JsonName(c.Log.Level)}.");
     }
 
     /// <summary>Si se abrió con doble clic, que no se cierre la ventana antes de leer el error.</summary>

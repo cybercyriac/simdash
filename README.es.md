@@ -144,16 +144,16 @@ Las teclas por defecto son las **de fábrica de Forza Horizon 6 en teclado**, se
 | Forza Link | `forza_link` | `V` | pulsar |
 | Opción 1–4 (ANNA / Forza Link) | `opcion_1` … `opcion_4` | `1` … `4` | pulsar |
 | Capota | `capota` | `G` | pulsar |
-| Radio siguiente / anterior | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-) | pulsar |
+| Radio siguiente / anterior | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-): las dos teclas a la izquierda de Retroceso | pulsar |
 | Activar | `activar` | `Enter` | pulsar |
 | Personalizado 1–3 | `personalizado_1` … `personalizado_3` | *(ninguna)* | pulsar |
 
 - Rebobinar y Ping comparten la `R`, como en el juego: lo que hace depende del momento.
 - FH6 no trae tecla de fábrica para **luces** ni **GPS**, así que no están en la lista. Los tres **Personalizado** no tienen tecla: asígnale una libre en el juego (F13–F24 no existen en un teclado de verdad y no chocan con nada; pincha la casilla en *Cambiar asignación* y toca el botón del móvil, como con Content Manager) y escríbela en `"teclas"`.
-- `=` y `-` se escriben `Oemplus` y `OemMinus`. simdash pulsa la tecla que escribe ese carácter con tu distribución. Si la radio no responde con un teclado que no es US, mira qué tecla enseña Forza en *Cambiar asignación* y pon esa (por ejemplo, en un teclado español las teclas que en uno US son `-` y `=` son `OemOpenBrackets` y `OemCloseBrackets`).
+- **Teclas por posición.** Forza lee la tecla física (el scancode), no el carácter que escribe. Por eso la botonera de Forza pulsa cada tecla **donde está en un teclado US**, sea cual sea tu distribución: `Oemplus` (`=`) y `OemMinus` (`-`) son las dos teclas a la izquierda de Retroceso, también en un teclado español, donde escriben `¡` y `'`. Es `"forza"` → `"teclasPorPosicion": true` (por defecto). Con `false`, cada tecla es la que escribe ese carácter con tu distribución, como en la botonera de AC.
 - Las flechas, el espacio y el Intro pueden mover también menús o el coche según tu configuración: si un botón hace algo que no querías, cambia su tecla en los dos sitios.
 
-**¿Le llegan teclas simuladas a un juego de Microsoft Store / Game Pass?** simdash pulsa con `SendInput` y scancodes, que Windows entrega como un teclado de verdad. Microsoft no documenta que GameInput (la API de entrada de los juegos de la Store) las descarte, pero tampoco lo garantiza, así que **compruébalo una vez**: en el juego, abre el mapa con el botón **Mapa**. Límites conocidos:
+**¿Le llegan teclas simuladas a un juego de Microsoft Store / Game Pass?** simdash pulsa con `SendInput` y **scancodes**, que Windows entrega como un teclado de verdad. Comprobado en Windows 11 con una ventana de prueba que lee el teclado con **GameInput** (la API de entrada de los juegos de la Store y Game Pass) y con Raw Input: todas las teclas de la botonera de Forza llegan con su scancode (las flechas y RePág/AvPág con su prefijo `E0`), igual que con un teclado de verdad. Eso demuestra que llegan a GameInput; que FH6 haga caso se comprueba en el juego: abre el mapa con el botón **Mapa**. Cada pulsación queda en el [log](#log) con la ventana a la que fue, así que si un botón «no hace nada», el log dice si la tecla salió de simdash y adónde. Límites conocidos:
 
 - Las teclas van a la **ventana de delante**: Forza tiene que tener el foco (el móvil nunca se lo quita; un Alt+Tab, sí).
 - Windows no deja que un programa normal mande teclas a otro que va **como administrador**. Los juegos de la Store no van así; si has abierto Forza elevado, abre simdash igual.
@@ -493,12 +493,34 @@ No conozco ningún ajuste de servidor que bloquee apps Lua de CSP; si algún ser
 - **Las teclas van a la ventana activa**: AC tiene que estar en primer plano. Si ejecutas AC/Content Manager **como administrador**, Windows no deja que un programa normal le pulse teclas: ejecuta simdash también como administrador (la consola avisa si pasa).
 - **Ráfagas/limitador/mirar atrás** no tienen tecla de fábrica: hay que asignarlas una vez (ver arriba).
 
+## Log
+
+simdash escribe un log pequeño junto al exe: `simdash-datos/simdash.log`. Lleva los eventos que sirven para encontrar un problema, nunca la telemetría de cada fotograma:
+
+- el arranque: versión, Windows, un resumen de `simdash.json` (la contraseña de OBS nunca se escribe, solo si hay una) y los puertos en los que escucha;
+- móviles que se conectan y desconectan, el juego encontrado o perdido (AC, Forza), el primer paquete de Forza, los cambios de `IsRaceOn` de Forza y los paquetes que no son Data Out (contados, unas pocas líneas como mucho);
+- **cada botón pulsado**: la acción, la botonera (AC o Forza), la tecla y el resultado (enviada, sin tecla, desconocida o el error de Windows), y la ventana que recibió la tecla;
+- OBS conectado o fallando, avisos y errores (con la traza de los errores inesperados).
+
+Cada línea lleva fecha, hora y nivel: `2026-05-20 21:04:13.120 INFO  Botón «mapa» [Forza] toque: M (posición US).` Antes de escribir se quita lo personal: tu usuario de Windows en las rutas pasa a `<usuario>`, las IP de la red solo conservan su último número (`x.x.x.37`) y lo que parezca `password=…` o `token=…` pasa a `***`. Si abres un issue, puedes adjuntarlo.
+
+Escribe en un búfer en memoria que pasa al disco cada segundo (los avisos y errores, en el acto). Al llegar a 2 MB se renombra a `simdash.1.log` y empieza otro; se guardan dos antiguos. En `simdash.json`:
+
+```json
+"log": { "activo": true, "nivel": "info", "maxMB": 2, "antiguos": 2 }
+```
+
+- `"activo"`: `false` no escribe nada.
+- `"nivel"`: `"error"`, `"aviso"` (avisos y errores), `"info"` (por defecto) o `"detalle"` (más detalle, para cuando persigues un problema).
+- `"maxMB"`, `"antiguos"`: tamaño antes de rotar y cuántos logs antiguos se guardan.
+
 ## Problemas típicos
 
 - **El móvil no carga la página**: misma Wi-Fi que el PC (no la de invitados: muchos routers aíslan a los invitados), red del PC como *privada*, regla de firewall (`simdash --firewall`). Prueba primero en el navegador del PC con `http://localhost:8080`.
 - **La página carga pero pone «Esperando al juego» (o «Esperando a Assetto Corsa» con `"juego": "ac"`)**: todavía no hay sesión en marcha. Se conecta solo al entrar en pista.
 - **Forza: la página se queda en «Esperando al juego»**: Data Out apagado, o en el juego otra IP/puerto que en `simdash.json` (`127.0.0.1`, `5301`); Forza solo manda mientras conduces. Si la consola nunca dice `Forza: llega Data Out…` y tienes la versión de Microsoft Store, mira la excepción de loopback en [Forza Horizon](#firewall-y-versión-de-microsoft-store). Si dice `no puedo escuchar en …`, otro programa usa ese puerto: cámbialo en los dos sitios.
 - **Los botones vibran pero no pasa nada en el juego**: AC no está en primer plano; o la tecla de esa acción en CM no es la de `simdash.json`; o AC va como administrador y simdash no.
+- **¿Qué ha hecho un botón?** Mira `simdash-datos/simdash.log` ([Log](#log)): cada pulsación tiene una línea con la acción y su tecla, y otra con la ventana que la recibió (`⌨  M → ForzaHorizon6`). Si esa ventana no es el juego, el juego no tenía el foco.
 - **Botón que avisa «no tiene tecla»**: esa acción tiene `"teclas": ""` en `simdash.json`.
 - **Testigos de luces apagados**: falta la app de CSP o no está cargando (mira su ventana en el juego).
 - **La pantalla del móvil se apaga**: toca la pantalla una vez al abrirla (Chrome necesita un toque para activar el modo «siempre encendida»); con HTTPS va mejor.

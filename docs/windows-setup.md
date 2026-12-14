@@ -196,7 +196,7 @@ simdash also reads Forza Horizon 4/5/6 (and Forza Motorsport) through the game's
 | Forza Link | `forza_link` | `V` | tap |
 | Option 1–4 (ANNA / Forza Link) | `opcion_1` … `opcion_4` | `1` … `4` | tap |
 | Convertible roof | `capota` | `G` | tap |
-| Next / previous station | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-) | tap |
+| Next / previous station | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-): the two keys left of Backspace, by position | tap |
 | Activate | `activar` | `Enter` | tap |
 | Custom 1–3 | `personalizado_1` … `personalizado_3` | *(none)* | tap |
 

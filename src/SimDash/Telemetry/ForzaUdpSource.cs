@@ -29,6 +29,10 @@ public sealed class ForzaUdpSource : ITelemetrySource
     private bool _bindWarned;
     private bool _firstPacketLogged;
     private bool _raceOffLogged;
+    private int _lastRaceOn = -1;
+    private long _badPackets;
+    private readonly LogThrottle _badLog;
+    private readonly LogThrottle _raceOnLog;
 
     public ForzaUdpSource(string? host, int port, Func<long>? clock = null)
     {
@@ -40,7 +44,12 @@ public sealed class ForzaUdpSource : ITelemetrySource
         _address = address;
         _port = port;
         _clock = clock ?? (() => Environment.TickCount64);
+        _badLog = new LogThrottle(5, 10 * 60_000, _clock);
+        _raceOnLog = new LogThrottle(20, 60_000, _clock);
     }
+
+    /// <summary>Paquetes que no son un Data Out que simdash conozca (demasiado cortos o de longitud rara), desde el arranque.</summary>
+    public long BadPackets => Interlocked.Read(ref _badPackets);
 
     /// <summary>Puerto en el que escucha (el real si se pidió el 0, como en los tests).</summary>
     public int Port => (_socket?.LocalEndPoint as IPEndPoint)?.Port ?? _port;
@@ -117,6 +126,7 @@ public sealed class ForzaUdpSource : ITelemetrySource
     {
         if (data.Length < ForzaPacketReader.SledLength)
         {
+            CountBad(data.Length, "demasiado corto, se ignora");
             ReportLength(data.Length, $"Forza: llegan paquetes UDP de {data.Length} bytes al puerto {Port}; son demasiado cortos para Data Out (mínimo {ForzaPacketReader.SledLength}) y se ignoran. ¿Es otro programa?");
             return;
         }
@@ -135,8 +145,18 @@ public sealed class ForzaUdpSource : ITelemetrySource
         if (!ForzaPacketReader.IsKnownLength(data.Length))
         {
             ForzaPacketReader.TryRead(data, out var p);
+            CountBad(data.Length, $"longitud desconocida, leído como «{ForzaPacketReader.Describe(p.Layout)}»");
             ReportLength(data.Length, $"Forza: paquete de {data.Length} bytes, una longitud que simdash no conoce (232, 311, 324 o 331). Lo leo como «{ForzaPacketReader.Describe(p.Layout)}»; si algo sale raro en el móvil, abre un issue con este número.");
         }
+    }
+
+    /// <summary>Al log, con límite: un programa que mande basura a este puerto a 60 Hz no debe llenar el disco.</summary>
+    private void CountBad(int length, string why)
+    {
+        long total = Interlocked.Increment(ref _badPackets);
+        if (!_badLog.Allow(out int quiet)) return;
+        Log.File($"Forza: paquete raro de {length} bytes ({why}). Van {total} desde el arranque"
+            + (quiet > 0 ? $"; {quiet} sin apuntar desde la línea anterior." : "."), FileLogLevel.Warn);
     }
 
     private void ReportLength(int length, string message)
@@ -165,6 +185,13 @@ public sealed class ForzaUdpSource : ITelemetrySource
             Buffer.BlockCopy(_latest, 0, _copy, 0, n);
         }
         if (!ForzaPacketReader.TryRead(_copy.AsSpan(0, n), out var p)) return false;
+        if (p.IsRaceOn != _lastRaceOn)
+        {
+            if (_raceOnLog.Allow(out int quiet))
+                Log.File(_lastRaceOn < 0 ? $"Forza: IsRaceOn = {p.IsRaceOn} en el primer paquete leído."
+                    : $"Forza: IsRaceOn {_lastRaceOn} → {p.IsRaceOn}{(quiet > 0 ? $" ({quiet} cambios más sin apuntar)" : "")}.");
+            _lastRaceOn = p.IsRaceOn;
+        }
         // FH6 solo manda mientras conduces, pero con IsRaceOn = 0 fuera de las carreras (en libre): eso no es «parado».
         // Solo un paquete sin motor ni movimiento (FH4/FH5 los mandaban a cero en los menús) cuenta como fuera de pista.
         if (!p.HasLiveData) return false;

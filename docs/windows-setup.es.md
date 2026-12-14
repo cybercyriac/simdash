@@ -196,7 +196,7 @@ simdash también lee Forza Horizon 4/5/6 (y Forza Motorsport) con la telemetría
 | Forza Link | `forza_link` | `V` | pulsar |
 | Opción 1–4 (ANNA / Forza Link) | `opcion_1` … `opcion_4` | `1` … `4` | pulsar |
 | Capota | `capota` | `G` | pulsar |
-| Radio siguiente / anterior | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-) | pulsar |
+| Radio siguiente / anterior | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-): las dos teclas a la izquierda de Retroceso, por posición | pulsar |
 | Activar | `activar` | `Enter` | pulsar |
 | Personalizado 1–3 | `personalizado_1` … `personalizado_3` | *(ninguna)* | pulsar |
 

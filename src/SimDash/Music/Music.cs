@@ -70,7 +70,7 @@ public sealed class MusicService(IMusicSource source, ClientHub hub) : Backgroun
             var now = source.Current;
             hub.SetSticky("music", Serialize(now, source.Artwork));
             string line = now is null ? "" : $"{now.Artist} — {now.Title}";
-            if (line != _lastLogged && line.Length > 0) Log.Info($"♪  {line} ({now!.App})");
+            if (line != _lastLogged && line.Length > 0) Log.ConsoleOnly($"♪  {line} ({now!.App})"); // lo que escuchas no va al log
             _lastLogged = line;
         }
     }

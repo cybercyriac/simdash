@@ -6,9 +6,10 @@ namespace SimDash.Input;
 /// Una tecla física. <see cref="Scan"/> es el scancode del set 1 en un teclado US (el que usa
 /// DirectInput/raw input); las teclas con prefijo E0 llevan <see cref="Extended"/>. <see cref="Vk"/>
 /// es el virtual-key de Windows, que es lo que guardan AC (controls.ini, KEY=0x4C) y CSP ("NumPad7").
-/// En Windows el scancode real se recalcula con la distribución de teclado activa (ver WindowsKeySender).
+/// En Windows el scancode real se recalcula con la distribución de teclado activa (ver WindowsKeySender), salvo
+/// con <see cref="Physical"/>: entonces se manda <see cref="Scan"/> tal cual, la posición en un teclado US.
 /// </summary>
-public readonly record struct Key(string Name, ushort Vk, ushort Scan, bool Extended = false)
+public readonly record struct Key(string Name, ushort Vk, ushort Scan, bool Extended = false, bool Physical = false)
 {
     public bool IsModifier => Vk is Keys.VkShift or Keys.VkControl or Keys.VkMenu;
     public bool IsNumPad => Vk is >= 0x60 and <= 0x69 or 0x6E;
@@ -167,6 +168,13 @@ public sealed record KeyCombo(IReadOnlyList<Key> Modifiers, Key Key)
     }
 
     public override string ToString() => string.Join("+", Modifiers.Select(m => m.Name).Append(Key.Name));
+
+    /// <summary>
+    /// La misma combinación, pero por posición: cada tecla se pulsa donde está en un teclado US, sea cual sea la
+    /// distribución. Para juegos que leen scancodes (Forza): su «=» es la tecla a la izquierda de Retroceso también
+    /// en un teclado español, donde esa tecla escribe «¡».
+    /// </summary>
+    public KeyCombo AtUsPositions() => new([.. Modifiers.Select(m => m with { Physical = true })], Key with { Physical = true });
 }
 
 public readonly record struct KeyStroke(Key Key, bool Up);

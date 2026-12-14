@@ -124,7 +124,7 @@ Try it without the game: `simdash --demo-forza` (the demo car, written as a 324-
 
 With Forza, the **Buttons** screen shows its own list, `"accionesForza"` in `simdash.json` (same format as `"acciones"`, which stays for AC). The phone switches list by itself when the game being read changes. A `simdash.json` from before this list gets it added with the defaults the first time simdash starts (the console says so; like any save from the phone, the file loses its comments).
 
-The defaults are the **Forza Horizon 6 stock keyboard keys**, from [techwiser.com/forza-horizon-6-controls](https://techwiser.com/forza-horizon-6-controls/) (FH6, May 2026). Check them in the game in **Settings → Controls → Remap** (*Ajustes → Controles → Cambiar asignación*): if you changed one, put your key in `"teclas"`.
+The defaults are the **Forza Horizon 6 stock keyboard keys**, from [techwiser.com/forza-horizon-6-controls](https://techwiser.com/forza-horizon-6-controls/) (FH6, May 2026). Check them in the game in **Settings → Controls → Remap**: if you changed one, put your key in `"teclas"`.
 
 | Button | `id` | FH6 key | Mode |
 |---|---|---|---|
@@ -144,16 +144,16 @@ The defaults are the **Forza Horizon 6 stock keyboard keys**, from [techwiser.co
 | Forza Link | `forza_link` | `V` | tap |
 | Option 1–4 (ANNA / Forza Link) | `opcion_1` … `opcion_4` | `1` … `4` | tap |
 | Convertible roof | `capota` | `G` | tap |
-| Next / previous station | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-) | tap |
+| Next / previous station | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-): the two keys left of Backspace | tap |
 | Activate | `activar` | `Enter` | tap |
 | Custom 1–3 | `personalizado_1` … `personalizado_3` | *(none)* | tap |
 
 - Rewind and Ping share `R`, as in the game: what it does depends on the moment.
 - FH6 has no stock keyboard key for **lights** or **GPS**, so they are not in the list. The three **Custom** slots have no key: bind a free key in the game (F13–F24 do not exist on a real keyboard and never clash; click the slot in *Remap* and tap the phone button, as with Content Manager) and write it in `"teclas"`.
-- `=` and `-` are written `Oemplus` and `OemMinus`. simdash presses the key that types that character with your layout. If radio does nothing on a non-US keyboard, look at which key Forza shows in *Remap* and write that one (for example, on a Spanish keyboard the keys where a US one has `-` and `=` are `OemOpenBrackets` and `OemCloseBrackets`).
+- **Keys by position.** Forza reads the physical key (the scancode), not the character it types. So the Forza list presses each key **where it sits on a US keyboard**, whatever your layout: `Oemplus` (`=`) and `OemMinus` (`-`) are the two keys left of Backspace, also on a Spanish keyboard, where they type `¡` and `'`. That is `"forza"` → `"teclasPorPosicion": true` (default). With `false`, each key is the one that types that character with your layout, as in the AC list.
 - Arrows, Space and Enter may also drive menus or the car in your setup: if a button does something you did not want, change its key in both places.
 
-**Does a Microsoft Store / Game Pass game receive simulated keys?** simdash presses keys with `SendInput` and scancodes, which Windows delivers like a real keyboard. Microsoft documents nothing that says GameInput (the input API of Store games) drops them, but it does not promise it either, so **check it once**: in the game, open the map with the **Map** button. Known limits:
+**Does a Microsoft Store / Game Pass game receive simulated keys?** simdash presses keys with `SendInput` and **scancodes**, which Windows delivers like a real keyboard. Checked on Windows 11 with a test window that reads the keyboard through **GameInput** (the input API of Store/Game Pass games) and through Raw Input: every key of the Forza list arrives with its scancode (arrows and Page Up/Down with their `E0` prefix), the same as a real keyboard. That proves the keys reach GameInput; that FH6 acts on them is checked in the game: open the map with the **Map** button. Every press is written to the [log](#log) with the window it went to, so if a button "does nothing", the log says whether the key left simdash and where it went. Known limits:
 
 - Keys go to the **window in front**: Forza must have focus (the phone never takes it, but alt-tabbing does).
 - Windows does not let a normal program send keys to one running **as administrator**. Store games do not run that way; if you started Forza elevated, start simdash the same way.
@@ -493,12 +493,34 @@ I do not know of any server setting that blocks CSP Lua apps; if a server did, y
 - **Keys go to the active window**: AC has to be in the foreground. If you run AC/Content Manager **as administrator**, Windows does not let a normal program send it keys: run simdash as administrator too (the console warns you if this happens).
 - **Flash/pit limiter/look back** have no stock key: they need binding once (see above).
 
+## Log
+
+simdash writes a small log next to the exe: `simdash-datos/simdash.log`. It has the events that help to find a problem, never the telemetry of each frame:
+
+- start: version, Windows, a summary of `simdash.json` (the OBS password is never written, only whether there is one), the ports it listens on;
+- phones connecting and disconnecting, the game found or lost (AC, Forza), the first Forza packet, Forza's `IsRaceOn` changes, packets that are not Data Out (counted, a few lines at most);
+- **every button press**: the action, the list (AC or Forza), the key and the result (sent, no key, unknown, or the Windows error), plus the window that got the key;
+- OBS connected or failing, warnings and errors (with the stack trace of unexpected errors).
+
+Each line has date, time and level: `2026-05-20 21:04:13.120 INFO  Botón «mapa» [Forza] toque: M (posición US).` The messages are the same as in the console, in Spanish. Personal data is removed before writing: your Windows user name in paths becomes `<usuario>`, network IPs keep only their last number (`x.x.x.37`), and anything that looks like `password=…` or `token=…` becomes `***`. If you open an issue, you can attach it.
+
+It writes into a memory buffer that goes to disk every second (warnings and errors at once). At 2 MB it is renamed `simdash.1.log` and a new one starts; two old ones are kept. In `simdash.json`:
+
+```json
+"log": { "activo": true, "nivel": "info", "maxMB": 2, "antiguos": 2 }
+```
+
+- `"activo"`: `false` writes nothing.
+- `"nivel"`: `"error"`, `"aviso"` (warnings and errors), `"info"` (default) or `"detalle"` (more detail, for when you are chasing a problem).
+- `"maxMB"`, `"antiguos"`: size before rotating and how many old logs are kept.
+
 ## Troubleshooting
 
 - **The phone does not load the page**: same Wi-Fi as the PC (not the guest network: many routers isolate guests), PC network set to *private*, firewall rule (`simdash --firewall`). Try the PC's browser first with `http://localhost:8080`.
 - **The page loads but says "Waiting for the game" (or "Waiting for Assetto Corsa" with `"juego": "ac"`)**: no session running yet. It connects by itself when you get on track.
 - **Forza: the page stays on "Waiting for the game"**: Data Out off, or a different IP/port in the game than in `simdash.json` (`127.0.0.1`, `5301`); Forza only sends while you drive. If the console never says `Forza: llega Data Out…` and you have the Microsoft Store version, see the loopback exemption in [Forza Horizon](#firewall-and-microsoft-store-version). If it says `no puedo escuchar en …`, another program uses that port: change it in both places.
 - **The buttons vibrate but nothing happens in game**: AC is not in the foreground; or that action's key in CM is not the one in `simdash.json`; or AC runs as administrator and simdash does not.
+- **What did a button do?** Look in `simdash-datos/simdash.log` ([Log](#log)): each press has a line with the action and its key, and another with the window that got it (`⌨  M → ForzaHorizon6`). If that window is not the game, the game did not have focus.
 - **A button warns "no key"**: that action has `"teclas": ""` in `simdash.json`.
 - **Light telltales are off**: the CSP app is missing or not loading (check its window in game).
 - **The phone screen turns off**: tap the screen once after opening it (Chrome needs a tap to enable "keep screen on"); HTTPS works better.
