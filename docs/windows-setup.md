@@ -171,7 +171,7 @@ simdash will open its console at every login. To stop it, delete the shortcut. I
 simdash also reads Forza Horizon 4/5/6 (and Forza Motorsport) through the game's **Data Out** telemetry. You do not have to choose anything in simdash: by default (`"juego": "auto"` in `simdash.json`) it reads Forza while its data arrives and Assetto Corsa otherwise.
 
 1. In the game: *Settings → HUD and Gameplay* → **Data Out**: On, **Data Out IP Address**: `127.0.0.1`, **Data Out IP Port**: `5301`. If the game asks for a **packet format** (Forza Motorsport), choose **Dash**.
-2. Start simdash and drive. The console says `Forza: llega Data Out a 127.0.0.1:5301 …` and the phone shows a **FORZA** chip next to the car. Forza sends nothing in menus or in pause: the phone waits then.
+2. Start simdash and drive. The console says `Forza: llega Data Out a 127.0.0.1:5301 …` and the phone shows a **FORZA** chip next to the car. Forza sends nothing in menus or in pause: the phone then says Forza is in a menu and keeps the Forza buttons (with Esc, Space and arrows for the menus) while the game is open.
 3. **Firewall**: nothing to do when the game runs on the same PC (local traffic to `127.0.0.1` is not filtered). Only if Forza runs on another PC or an Xbox, set `"ip": "0.0.0.0"` in the `"forza"` section, put the PC's IP (step 5) in the game, and allow the port in an administrator console:
    `netsh advfirewall firewall add rule name="simdash forza" dir=in action=allow protocol=UDP localport=5301 profile=private`
 4. **Microsoft Store / Game Pass version** only: Store apps cannot send to `127.0.0.1` without an exemption. If the console never shows `Forza: llega Data Out…`, open PowerShell as administrator, run `Get-AppxPackage *Forza* | Select-Object Name, PackageFamilyName` and then `CheckNetIsolation LoopbackExempt -a -n="<that PackageFamilyName>"`. The Steam version does not need this.
@@ -198,6 +198,9 @@ simdash also reads Forza Horizon 4/5/6 (and Forza Motorsport) through the game's
 | Convertible roof | `capota` | `G` | tap |
 | Next / previous station | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-): the two keys left of Backspace, by position | tap |
 | Activate | `activar` | `Enter` | tap |
+| Back / Pause (menus) | `menu_esc` | `Escape` | tap |
+| Space (menus) | `menu_espacio` | `Space` | tap |
+| Up / Down / Left / Right (menus) | `menu_arriba`, `menu_abajo`, `menu_izq`, `menu_der` | `Up`, `Down`, `Left`, `Right` | tap |
 | Custom 1–3 | `personalizado_1` … `personalizado_3` | *(none)* | tap |
 
    Keys, not the virtual gamepad: with a wheel connected, Forza switches its active device (and can switch the control profile mid-drive) as soon as it sees a gamepad button; the keyboard lives alongside the wheel. Details and limits: [Forza buttons in the README](../README.md#forza-buttons).

@@ -228,48 +228,127 @@ public enum GameMode
 }
 
 /// <summary>
-/// Elige el juego en cada lectura. En automático manda Forza en cuanto llegan paquetes suyos (los últimos 5 s);
-/// si no, Assetto Corsa. AC sigue siendo lo de siempre: sin Forza, todo se comporta como antes.
+/// Elige el juego en cada lectura. En automático:
+/// 1. Llegan paquetes de Forza (los últimos 5 s): Forza.
+/// 2. Si no, AC manda datos: AC.
+/// 3. Si no, el proceso de Forza (FH4/FH5/FH6/FM) está abierto: Forza sigue siendo el juego activo, sin datos.
+///    En menús y en pausa Forza no manda Data Out, y es justo cuando hacen falta sus teclas de menú en la botonera.
+/// 4. Si no: AC (esperando).
+/// Sin Forza abierto, todo se comporta como antes.
 /// </summary>
-public sealed class GameSelector(ITelemetrySource? ac, ForzaUdpSource? forza, GameMode mode) : ITelemetrySource
+public sealed class GameSelector : ITelemetrySource
 {
     /// <summary>Tiempo sin paquetes de Forza tras el que, en automático, se vuelve a mirar AC.</summary>
     public const int ForzaHoldMs = 5000;
 
-    private Game? _active;
+    /// <summary>Cada cuánto se mira si el proceso de Forza sigue abierto (listar procesos no es gratis).</summary>
+    public const int ProcessCheckMs = 2000;
 
-    public GameMode Mode => mode;
+    private readonly ITelemetrySource? _ac;
+    private readonly ForzaUdpSource? _forza;
+    private readonly GameMode _mode;
+    private readonly Func<string?> _findForza;
+    private readonly Func<long> _clock;
+    private long _nextProcessCheck = long.MinValue;
+    private string? _forzaProcess;
+    private Game? _active;
+    private string _why = "";
+
+    /// <param name="findForza">Nombre del proceso de Forza abierto, o null (por defecto <see cref="ForzaProcess.Find"/>).</param>
+    public GameSelector(ITelemetrySource? ac, ForzaUdpSource? forza, GameMode mode, Func<string?>? findForza = null, Func<long>? clock = null)
+    {
+        _ac = ac;
+        _forza = forza;
+        _mode = mode;
+        _findForza = findForza ?? ForzaProcess.Find;
+        _clock = clock ?? (() => Environment.TickCount64);
+    }
+
+    public GameMode Mode => _mode;
+
+    /// <summary>El juego activo aunque no lleguen datos (su botonera es la que enseña el móvil).</summary>
+    public Game? ActiveGame => _active;
+
+    /// <summary>El proceso de Forza abierto la última vez que se miró (null si no hay o no se mira).</summary>
+    public string? ForzaProcessName => _forzaProcess;
 
     public bool TryRead(ref RawFrame frame)
     {
-        if (forza is not null && (mode == GameMode.Forza || ac is null || forza.HeardWithin(ForzaHoldMs)))
+        if (_forza is not null && (_mode == GameMode.Forza || _ac is null || _forza.HeardWithin(ForzaHoldMs)))
         {
-            Switch(Game.Forza);
-            return forza.TryRead(ref frame);
+            bool ok = _forza.TryRead(ref frame);
+            Switch(Game.Forza, _mode == GameMode.Forza ? "\"juego\": \"forza\" en simdash.json" : "llega su Data Out");
+            return ok;
         }
         // En automático hay que seguir abriendo el puerto aunque se esté leyendo AC.
-        forza?.Start();
-        if (ac is null) return false;
-        Switch(Game.Ac);
-        bool ok = ac.TryRead(ref frame);
-        if (ok) frame.Game = Game.Ac;
-        return ok;
+        _forza?.Start();
+        if (_ac is null) return false;
+        if (_ac.TryRead(ref frame))
+        {
+            frame.Game = Game.Ac;
+            Switch(Game.Ac, "llegan sus datos");
+            return true;
+        }
+        if (_forza is not null && FindForza() is { } process)
+        {
+            Switch(Game.Forza, $"{process} abierto; en menús o en pausa no manda datos");
+            return false;
+        }
+        Switch(Game.Ac, _active == Game.Forza ? "Forza se ha cerrado" : "esperando");
+        return false;
     }
 
-    private void Switch(Game game)
+    private string? FindForza()
     {
-        if (_active == game) return;
-        bool first = _active is null;
-        _active = game;
-        if (!first && mode == GameMode.Auto)
-            Log.Info(game == Game.Forza ? "Llegan datos de Forza: leo Forza." : "Forza ya no manda datos: vuelvo a mirar Assetto Corsa.");
+        long now = _clock();
+        if (now >= _nextProcessCheck)
+        {
+            _nextProcessCheck = now + ProcessCheckMs;
+            try { _forzaProcess = _findForza(); }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { _forzaProcess = null; }
+        }
+        return _forzaProcess;
     }
 
-    public void OnAction(string id, Input.ActionPhase phase) => ac?.OnAction(id, phase);
+    private void Switch(Game game, string why)
+    {
+        if (_active == game && _why == why) return;
+        bool first = _active is null, changed = _active != game;
+        _active = game;
+        _why = why;
+        string name = game == Game.Forza ? "Forza" : "Assetto Corsa";
+        // Cambio de juego: consola y log. Mismo juego por otro motivo (Forza entra en un menú): solo al log.
+        if (changed && !first && _mode == GameMode.Auto) Log.Info($"Juego activo: {name} ({why}).");
+        else Log.File($"Juego activo: {name} ({why}).");
+    }
+
+    public void OnAction(string id, Input.ActionPhase phase) => _ac?.OnAction(id, phase);
 
     public void Dispose()
     {
-        ac?.Dispose();
-        forza?.Dispose();
+        _ac?.Dispose();
+        _forza?.Dispose();
+    }
+}
+
+/// <summary>¿Hay un Forza abierto? Por nombre de proceso: FH4/FH5/FH6 (ForzaHorizon6…), FM7 (ForzaMotorsport7) y FM 2023 (forza_*).</summary>
+public static class ForzaProcess
+{
+    public static bool IsForzaName(string processName) =>
+        processName.StartsWith("forzahorizon", StringComparison.OrdinalIgnoreCase)
+        || processName.StartsWith("forzamotorsport", StringComparison.OrdinalIgnoreCase)
+        || processName.StartsWith("forza_", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>El nombre del primer proceso de Forza que esté abierto, o null.</summary>
+    public static string? Find()
+    {
+        string? found = null;
+        foreach (var p in System.Diagnostics.Process.GetProcesses())
+        {
+            try { if (found is null && IsForzaName(p.ProcessName)) found = p.ProcessName; }
+            catch (InvalidOperationException) { } // se ha cerrado mientras se miraba
+            finally { p.Dispose(); }
+        }
+        return found;
     }
 }

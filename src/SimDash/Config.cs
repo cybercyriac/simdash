@@ -55,6 +55,24 @@ public sealed class SimDashConfig
     /// </summary>
     [JsonPropertyName("accionesForza")] public List<ActionConfig> ForzaActions { get; set; } = DefaultForzaActions();
 
+    /// <summary>
+    /// Botones de menú de Forza (Esc, Espacio, flechas), nuevos en la botonera: se añaden al final de un
+    /// "accionesForza" que ya existía y no los tenía. Los que ya estén (por id, p. ej. añadidos a mano) no se duplican.
+    /// Para no verlos, "visible": false (si se borran, vuelven al arrancar). Devuelve cuántos se han añadido.
+    /// </summary>
+    public int AddMissingMenuActions()
+    {
+        var have = new HashSet<string>(ForzaActions.Select(a => a.Id), StringComparer.OrdinalIgnoreCase);
+        var missing = DefaultForzaActions().Where(a => MenuActionIds.Contains(a.Id) && !have.Contains(a.Id)).ToList();
+        ForzaActions.AddRange(missing);
+        return missing.Count;
+    }
+
+    /// <summary>Cuántos botones de menú añadió <see cref="LoadOrCreate(string, out bool, out bool)"/> (para decirlo en consola).</summary>
+    [JsonIgnore] public int AddedMenuActions { get; private set; }
+
+    public static readonly string[] MenuActionIds = ["menu_esc", "menu_espacio", "menu_arriba", "menu_abajo", "menu_izq", "menu_der"];
+
     /// <summary>La botonera del juego que se está leyendo.</summary>
     public List<ActionConfig> ActionsFor(Telemetry.Game game) => game == Telemetry.Game.Forza ? ForzaActions : Actions;
 
@@ -100,6 +118,7 @@ public sealed class SimDashConfig
             config.Save(path);
             addedForza = true;
         }
+        else if ((config.AddedMenuActions = config.AddMissingMenuActions()) > 0) config.Save(path);
         return config;
     }
 
@@ -235,6 +254,13 @@ public sealed class SimDashConfig
         new("radio_sig", "Radio siguiente", "Oemplus", note: "FH6 · Next radio station (=)"),
         new("radio_ant", "Radio anterior", "OemMinus", note: "FH6 · Previous radio station (-)"),
         new("activar", "Activar", "Enter", note: "FH6 · Activate (Intro)"),
+        // Menús: Forza no manda datos en ellos, pero su botonera sigue activa mientras el juego esté abierto.
+        new("menu_esc", "Atrás / Pausa", "Escape", note: "Menús · Atrás y menú de pausa (Esc)"),
+        new("menu_espacio", "Espacio", "Space", note: "Menús · Espacio (en carrera es el freno de mano)"),
+        new("menu_arriba", "Arriba", "Up", note: "Menús · Flecha arriba"),
+        new("menu_abajo", "Abajo", "Down", note: "Menús · Flecha abajo (en carrera, mirar atrás)"),
+        new("menu_izq", "Izquierda", "Left", note: "Menús · Flecha izquierda (en carrera, mirar a la izquierda)"),
+        new("menu_der", "Derecha", "Right", note: "Menús · Flecha derecha (en carrera, mirar a la derecha)"),
         new("personalizado_1", "Personalizado 1", "", note: "Sin tecla: pon aquí una que hayas asignado en el juego"),
         new("personalizado_2", "Personalizado 2", "", note: "Sin tecla: pon aquí una que hayas asignado en el juego"),
         new("personalizado_3", "Personalizado 3", "", note: "Sin tecla: pon aquí una que hayas asignado en el juego"),

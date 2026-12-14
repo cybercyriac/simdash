@@ -56,6 +56,12 @@ public class ForzaButtonsTests
             ["radio_sig"] = ("Oemplus", ActionMode.Tap),
             ["radio_ant"] = ("OemMinus", ActionMode.Tap),
             ["activar"] = ("Enter", ActionMode.Tap),
+            ["menu_esc"] = ("Escape", ActionMode.Tap),
+            ["menu_espacio"] = ("Space", ActionMode.Tap),
+            ["menu_arriba"] = ("Up", ActionMode.Tap),
+            ["menu_abajo"] = ("Down", ActionMode.Tap),
+            ["menu_izq"] = ("Left", ActionMode.Tap),
+            ["menu_der"] = ("Right", ActionMode.Tap),
             ["personalizado_1"] = ("", ActionMode.Tap),
             ["personalizado_2"] = ("", ActionMode.Tap),
             ["personalizado_3"] = ("", ActionMode.Tap),
@@ -142,13 +148,47 @@ public class ForzaButtonsTests
                 """);
             var cfg = SimDashConfig.LoadOrCreate(path, out _, out bool added);
             Assert.False(added);
-            Assert.Equal(["luces_fh", "x"], cfg.ForzaActions.Select(a => a.Id));
+            // Lo suyo se queda tal cual; detrás, los botones de menú que le faltaban.
+            Assert.Equal(["luces_fh", "x", .. SimDashConfig.MenuActionIds], cfg.ForzaActions.Select(a => a.Id));
             Assert.Equal("", cfg.ForzaActions[1].Keys);
-            Assert.Contains("// mi botonera de Forza", File.ReadAllText(path)); // no se ha reescrito
+            Assert.Equal(6, cfg.AddedMenuActions);
             Assert.Equal(SimDashConfig.DefaultActions().Count, cfg.Actions.Count);
 
             File.WriteAllText(path, """{ "accionesForza": null }""");
             Assert.Equal(SimDashConfig.DefaultForzaActions().Count, SimDashConfig.LoadOrCreate(path, out _).ForzaActions.Count);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void Menu_buttons_are_added_to_an_old_forza_list_without_duplicating_hand_made_ones()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"simdash-{Guid.NewGuid():N}.json");
+        try
+        {
+            // Como el simdash.json de quien ya se los había puesto a mano (con sus nombres y sus teclas).
+            File.WriteAllText(path, """
+                { "accionesForza": [
+                    { "id": "mapa", "nombre": "Mapa", "teclas": "M" },
+                    { "id": "menu_esc", "nombre": "ESC", "teclas": "Escape" },
+                    { "id": "MENU_ARRIBA", "nombre": "↑", "teclas": "Up" },
+                    { "id": "menu_der", "nombre": "→", "teclas": "Right", "visible": false } ] }
+                """);
+            var cfg = SimDashConfig.LoadOrCreate(path, out _, out bool added);
+            Assert.False(added);
+            Assert.Equal(3, cfg.AddedMenuActions);
+            Assert.Equal(["mapa", "menu_esc", "MENU_ARRIBA", "menu_der", "menu_espacio", "menu_abajo", "menu_izq"], cfg.ForzaActions.Select(a => a.Id));
+            Assert.Equal("ESC", cfg.ForzaActions[1].Name);
+            Assert.False(cfg.ForzaActions[3].Visible);
+            var (parsed, errors) = ActionDef.FromConfig(cfg.ForzaActions);
+            Assert.Empty(errors); // ningún id repetido
+
+            // Ya están todos: la próxima vez no se añade nada ni se reescribe.
+            File.AppendAllText(path, Environment.NewLine + "// marca" + Environment.NewLine);
+            var again = SimDashConfig.LoadOrCreate(path, out _, out _);
+            Assert.Equal(0, again.AddedMenuActions);
+            Assert.EndsWith("// marca", File.ReadAllText(path).TrimEnd());
+            Assert.Equal(7, again.ForzaActions.Count);
         }
         finally { File.Delete(path); }
     }
@@ -230,6 +270,62 @@ public class ForzaButtonsTests
 
     private static Dictionary<string, string> Buttons(JsonElement info) =>
         info.GetProperty("actions").EnumerateArray().ToDictionary(a => a.GetProperty("id").GetString()!, a => a.GetProperty("keys").GetString()!);
+
+    /// <summary>Forza abierto en un menú: no hay datos, pero la fuente dice que el juego activo es Forza.</summary>
+    private sealed class ForzaInMenu : ITelemetrySource
+    {
+        public volatile bool Open = true;
+        public bool TryRead(ref RawFrame frame) => false;
+        public Game? ActiveGame => Open ? Game.Forza : Game.Ac;
+        public string? ForzaProcessName => Open ? "forzahorizon6" : null;
+        public void Dispose() { }
+    }
+
+    [Fact]
+    public async Task With_forza_open_in_a_menu_the_phone_keeps_the_forza_buttons()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"simdash-{Guid.NewGuid():N}.json");
+        var source = new ForzaInMenu();
+        try
+        {
+            var config = SimDashConfig.LoadOrCreate(path, out _);
+            var hub = new ClientHub();
+            await using var actions = new ActionService(Parse(config.Actions), Parse(config.ForzaActions), Game.Ac, new Recorder(), null, 20, 1000);
+            var themes = new ThemeService(ThemeCatalogTests.Builtin(), new DemoSource(), config, path, hub, demo: false);
+            var telemetry = new TelemetryService(source, hub, config, actions, themes, demo: false, GameMode.Auto, 5301);
+            await telemetry.StartAsync(TestContext.Current.CancellationToken);
+            try
+            {
+                var info = await WaitFor(hub, i => i.TryGetProperty("forzaOpen", out _));
+                Assert.Equal("forzahorizon6", info.GetProperty("forzaOpen").GetString());
+                Assert.Equal("forza", info.GetProperty("source").GetString());
+                Assert.Equal("forza", info.GetProperty("wait").GetString());
+                var buttons = Buttons(info);
+                Assert.Equal("Escape", buttons["menu_esc"]);
+                Assert.Equal("Up", buttons["menu_arriba"]);
+                Assert.Equal(Game.Forza, actions.Game);
+
+                source.Open = false; // Forza cerrado: vuelta a la botonera de AC
+                info = await WaitFor(hub, i => !i.TryGetProperty("forzaOpen", out _));
+                Assert.Equal("ac", info.GetProperty("source").GetString());
+                Assert.Contains("luces", Buttons(info).Keys);
+                Assert.Equal(Game.Ac, actions.Game);
+            }
+            finally { await telemetry.StopAsync(CancellationToken.None); }
+        }
+        finally { File.Delete(path); }
+    }
+
+    private static async Task<JsonElement> WaitFor(ClientHub hub, Func<JsonElement, bool> match)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        for (int i = 0; i < 200; i++)
+        {
+            if (hub.Sticky("info") is { } bytes && JsonDocument.Parse(bytes).RootElement is var root && match(root)) return root;
+            await Task.Delay(25, ct);
+        }
+        throw new TimeoutException("No llegó el info esperado.");
+    }
 
     [Fact]
     public async Task The_phone_gets_the_buttons_of_the_game_being_read()

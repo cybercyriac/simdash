@@ -171,7 +171,7 @@ simdash abrirá su consola cada vez que inicies sesión. Para quitarlo, borra el
 simdash también lee Forza Horizon 4/5/6 (y Forza Motorsport) con la telemetría **Data Out** del juego. No hay que elegir nada en simdash: por defecto (`"juego": "auto"` en `simdash.json`) lee Forza mientras lleguen sus datos y, si no, Assetto Corsa.
 
 1. En el juego: *Ajustes → HUD y juego* → **Data Out**: activado, **Data Out IP Address**: `127.0.0.1`, **Data Out IP Port**: `5301`. Si el juego pide un **formato de paquete** (Forza Motorsport), elige **Dash**.
-2. Abre simdash y conduce. La consola dice `Forza: llega Data Out a 127.0.0.1:5301 …` y el móvil enseña una etiqueta **FORZA** junto al coche. Forza no manda nada en menús ni en pausa: entonces el móvil espera.
+2. Abre simdash y conduce. La consola dice `Forza: llega Data Out a 127.0.0.1:5301 …` y el móvil enseña una etiqueta **FORZA** junto al coche. Forza no manda nada en menús ni en pausa: entonces el móvil dice que Forza está en un menú y mantiene la botonera de Forza (con Esc, Espacio y flechas para los menús) mientras el juego esté abierto.
 3. **Firewall**: nada que hacer si el juego va en el mismo PC (el tráfico local a `127.0.0.1` no se filtra). Solo si Forza va en otro PC o en una Xbox: pon `"ip": "0.0.0.0"` en la sección `"forza"`, en el juego la IP del PC (paso 5), y permite el puerto en una consola de administrador:
    `netsh advfirewall firewall add rule name="simdash forza" dir=in action=allow protocol=UDP localport=5301 profile=private`
 4. Solo **versión de Microsoft Store / Game Pass**: las apps de la Store no pueden mandar a `127.0.0.1` sin una excepción. Si la consola nunca enseña `Forza: llega Data Out…`, abre PowerShell como administrador, ejecuta `Get-AppxPackage *Forza* | Select-Object Name, PackageFamilyName` y luego `CheckNetIsolation LoopbackExempt -a -n="<ese PackageFamilyName>"`. La versión de Steam no lo necesita.
@@ -198,6 +198,9 @@ simdash también lee Forza Horizon 4/5/6 (y Forza Motorsport) con la telemetría
 | Capota | `capota` | `G` | pulsar |
 | Radio siguiente / anterior | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-): las dos teclas a la izquierda de Retroceso, por posición | pulsar |
 | Activar | `activar` | `Enter` | pulsar |
+| Atrás / Pausa (menús) | `menu_esc` | `Escape` | pulsar |
+| Espacio (menús) | `menu_espacio` | `Space` | pulsar |
+| Arriba / Abajo / Izquierda / Derecha (menús) | `menu_arriba`, `menu_abajo`, `menu_izq`, `menu_der` | `Up`, `Down`, `Left`, `Right` | pulsar |
 | Personalizado 1–3 | `personalizado_1` … `personalizado_3` | *(ninguna)* | pulsar |
 
    Teclas y no el mando virtual: con un volante conectado, Forza cambia de dispositivo activo (y puede cambiar el perfil de controles en mitad de la conducción) en cuanto ve un botón de mando; el teclado convive con el volante. Detalles y límites: [Botonera de Forza en el README](../README.es.md#botonera-de-forza).

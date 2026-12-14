@@ -39,6 +39,12 @@ public interface ITelemetrySource : IDisposable
 
     /// <summary>Solo para la demo: reaccionar a los botones del móvil.</summary>
     void OnAction(string id, ActionPhase phase) { }
+
+    /// <summary>El juego activo aunque no lleguen datos (Forza en un menú), si la fuente lo sabe; si no, null.</summary>
+    Game? ActiveGame => null;
+
+    /// <summary>El proceso de Forza abierto, si la fuente lo mira.</summary>
+    string? ForzaProcessName => null;
 }
 
 #if WINDOWS

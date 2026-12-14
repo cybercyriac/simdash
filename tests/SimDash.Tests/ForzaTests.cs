@@ -424,6 +424,69 @@ public class ForzaSourceTests
     }
 
     [Fact]
+    public void Forza_open_in_a_menu_stays_the_active_game_until_it_closes_or_ac_sends()
+    {
+        var clock = new FakeClock();
+        var ac = new FakeAc { Running = false };
+        string? process = null;
+        int looks = 0;
+        using var forza = new ForzaUdpSource("127.0.0.1", 0, clock.Get);
+        using var sel = new GameSelector(ac, forza, GameMode.Auto, () => { looks++; return process; }, clock.Get);
+        var frame = new RawFrame();
+
+        Assert.False(sel.TryRead(ref frame));
+        Assert.Equal(Game.Ac, sel.ActiveGame); // nada abierto: esperando a AC, como siempre
+
+        // Conduciendo en FH6: llegan paquetes.
+        process = "forzahorizon6";
+        clock.Now += GameSelector.ProcessCheckMs;
+        forza.OnPacket(ForzaPacketTests.Build(324, 244));
+        Assert.True(sel.TryRead(ref frame));
+        Assert.Equal(Game.Forza, sel.ActiveGame);
+
+        // Menú o pausa: sin paquetes mucho rato, pero el juego sigue abierto → Forza sigue activo (su botonera).
+        clock.Now += GameSelector.ForzaHoldMs + 60_000;
+        Assert.False(sel.TryRead(ref frame));
+        Assert.Equal(Game.Forza, sel.ActiveGame);
+        Assert.Equal("forzahorizon6", sel.ForzaProcessName);
+
+        // El proceso no se busca en cada lectura (30 por segundo), solo cada ProcessCheckMs.
+        int before = looks;
+        for (int i = 0; i < 30; i++) { clock.Now += 33; sel.TryRead(ref frame); }
+        Assert.True(looks - before <= 1, $"{looks - before} búsquedas");
+
+        // AC manda datos: gana AC aunque Forza siga abierto.
+        ac.Running = true;
+        Assert.True(sel.TryRead(ref frame));
+        Assert.Equal(Game.Ac, frame.Game);
+        Assert.Equal(Game.Ac, sel.ActiveGame);
+
+        // AC se cierra con Forza aún abierto: vuelve a Forza.
+        ac.Running = false;
+        Assert.False(sel.TryRead(ref frame));
+        Assert.Equal(Game.Forza, sel.ActiveGame);
+
+        // Forza se cierra: AC (esperando).
+        process = null;
+        clock.Now += GameSelector.ProcessCheckMs;
+        Assert.False(sel.TryRead(ref frame));
+        Assert.Equal(Game.Ac, sel.ActiveGame);
+    }
+
+    [Theory]
+    [InlineData("forzahorizon6", true)]
+    [InlineData("ForzaHorizon5", true)]
+    [InlineData("ForzaHorizon4", true)]
+    [InlineData("ForzaMotorsport7", true)]
+    [InlineData("forza_steamworks_release_final", true)]
+    [InlineData("forza_gaming.desktop.x64_release_final", true)]
+    [InlineData("simdash", false)]
+    [InlineData("SimHub", false)]
+    [InlineData("forzatelemetry", false)]
+    public void Forza_processes_are_recognised_by_name(string name, bool forza) =>
+        Assert.Equal(forza, ForzaProcess.IsForzaName(name));
+
+    [Fact]
     public void Forced_modes_ignore_the_other_game()
     {
         var clock = new FakeClock();

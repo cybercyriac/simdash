@@ -67,6 +67,7 @@ if (cli.Port is { } port) config.Port = port;
 if (cli.Game is { } game) config.Game = game;
 Program.LogStartup(config, configPath, cli);
 if (created) Log.Ok($"Creado {configPath} con las teclas por defecto.");
+if (config.AddedMenuActions > 0) Log.Ok($"Añadidos a \"accionesForza\" {config.AddedMenuActions} botones de menú de Forza (Esc, Espacio, flechas). Los que ya tenías no se duplican.");
 if (addedForza) Log.Ok($"Añadida a {configPath} la botonera de Forza (\"accionesForza\") con las teclas de fábrica de Forza Horizon 6.");
 
 if (cli.Firewall) return Firewall.Install(config);

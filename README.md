@@ -68,7 +68,7 @@ simdash also reads **Forza Horizon** (and Forza Motorsport) through the game's *
 1. *Settings → HUD and Gameplay* (Forza Motorsport: *Gameplay & HUD → UDP Race Telemetry*).
 2. **Data Out**: On. **Data Out IP Address**: `127.0.0.1`. **Data Out IP Port**: `5301`.
 3. **Data Out Packet Format** (only Forza Motorsport asks): **Dash**. Forza Horizon has a single fixed format. With "Sled" there is no gear, pedals, laps or fuel, and the phone says so.
-4. Drive. Forza only sends data **while you drive**: in menus, pause, replays or rewind it sends nothing, and the phone shows "Waiting for the game".
+4. Drive. Forza only sends data **while you drive**: in menus, pause, replays or rewind it sends nothing. The phone then says Forza is in a menu, and the Forza buttons stay on screen for moving through the menus.
 
 The simdash console says `Forza: llega Data Out a 127.0.0.1:5301 (324 bytes, formato Forza Horizon)` when the first packet arrives, and then the car (`Forza: coche S1 865 · #2187 …`).
 
@@ -81,7 +81,7 @@ The simdash console says `Forza: llega Data Out a 127.0.0.1:5301 (324 bytes, for
 "forza": { "activo": true, "ip": "127.0.0.1", "puerto": 5301 }
 ```
 
-- `"juego"`: `"auto"` (default) reads Forza while its packets arrive (and for 5 s after they stop) and Assetto Corsa otherwise; `"ac"` only AC (the UDP port is not even opened); `"forza"` only Forza. For one run: `simdash --juego forza`.
+- `"juego"`: `"auto"` (default) reads Forza while its packets arrive (and for 5 s after they stop) and Assetto Corsa otherwise. While the Forza game is **open** (FH4/FH5/FH6, FM7, FM 2023) Forza stays the active game even with no data, in menus or pause: the phone keeps the Forza buttons and says Forza is in a menu. It goes back to AC when AC sends data or Forza is closed; each change is written to the [log](#log); `"ac"` only AC (the UDP port is not even opened); `"forza"` only Forza. For one run: `simdash --juego forza`.
 - `"forza"` → `"activo"`: `false` stops listening to Forza in automatic mode.
 - `"forza"` → `"ip"`: `127.0.0.1` when the game runs on this PC. Forza on another PC or on an Xbox: put `"0.0.0.0"` here, the PC's IP in the game, and allow the port in the firewall (below).
 - `"forza"` → `"puerto"`: the same port as in the game.
@@ -146,8 +146,12 @@ The defaults are the **Forza Horizon 6 stock keyboard keys**, from [techwiser.co
 | Convertible roof | `capota` | `G` | tap |
 | Next / previous station | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-): the two keys left of Backspace | tap |
 | Activate | `activar` | `Enter` | tap |
+| Back / Pause (menus) | `menu_esc` | `Escape` | tap |
+| Space (menus) | `menu_espacio` | `Space` | tap |
+| Up / Down / Left / Right (menus) | `menu_arriba`, `menu_abajo`, `menu_izq`, `menu_der` | `Up`, `Down`, `Left`, `Right` | tap |
 | Custom 1–3 | `personalizado_1` … `personalizado_3` | *(none)* | tap |
 
+- **Menu buttons** (Esc, Space and the four arrows, shown as `ESC`, `␣` and arrows) move through Forza's menus, where it sends no telemetry. While the Forza game is open, the phone keeps the Forza buttons even with no data (see `"juego"` above). A `"accionesForza"` from an earlier version gets the ones it is missing added at the end when simdash starts; the ones you already have (same `id`) are not duplicated. To hide one, use `"visible": false`: a deleted one comes back.
 - Rewind and Ping share `R`, as in the game: what it does depends on the moment.
 - FH6 has no stock keyboard key for **lights** or **GPS**, so they are not in the list. The three **Custom** slots have no key: bind a free key in the game (F13–F24 do not exist on a real keyboard and never clash; click the slot in *Remap* and tap the phone button, as with Content Manager) and write it in `"teclas"`.
 - **Keys by position.** Forza reads the physical key (the scancode), not the character it types. So the Forza list presses each key **where it sits on a US keyboard**, whatever your layout: `Oemplus` (`=`) and `OemMinus` (`-`) are the two keys left of Backspace, also on a Spanish keyboard, where they type `¡` and `'`. That is `"forza"` → `"teclasPorPosicion": true` (default). With `false`, each key is the one that types that character with your layout, as in the AC list.

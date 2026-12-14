@@ -79,6 +79,8 @@ const ICONS = {
   // Botonera de Forza (las que comparten id con AC, como claxon o camara, ya están arriba).
   rebobinar: 'i-replay', freno_mano: 'i-handbrake', mirar_izq: 'i-left', mirar_der: 'i-right',
   radio_sig: 'i-next', radio_ant: 'i-prev', modo_foto: 'i-camera',
+  // Menús de Forza: por id, así salen igual en los añadidos a mano con otro nombre.
+  menu_arriba: 'i-up', menu_abajo: 'i-down', menu_izq: 'i-left', menu_der: 'i-right', menu_espacio: 'i-space',
 };
 const COLORS = {
   luces: 'green', largas: 'blue', rafagas: 'blue', intermitente_izq: 'green', intermitente_der: 'green', warning: 'red',
@@ -87,6 +89,8 @@ const COLORS = {
   rebobinar: 'cyan', freno_mano: 'red', anna: 'blue', forza_link: 'blue', activar: 'green',
 };
 // Texto corto de los botones sin icono que, con las tres primeras letras, saldrían iguales (solo con el nombre de fábrica).
+// Esc de los menús de Forza: se lee igual con cualquier nombre (también el añadido a mano con ese id). Flechas y espacio: ICONS.
+const SHORT_ALWAYS = { menu_esc: 'ESC' };
 const SHORT = {
   opcion_1: '1', opcion_2: '2', opcion_3: '3', opcion_4: '4', telemetria_ant: 'T−', telemetria_sig: 'T+',
   personalizado_1: 'P1', personalizado_2: 'P2', personalizado_3: 'P3',
@@ -208,6 +212,8 @@ function sourceText(m) {
 function waitTexts() {
   const info = state.info || {};
   const port = info.forzaPort || 5301;
+  // Forza abierto pero en un menú o en pausa: no manda datos, pero su botonera sigue activa.
+  if (info.forzaOpen) return [tr('off.forzaMenuTitle'), tr('off.forzaMenuText')];
   if (info.wait === 'forza') return [tr('off.waitTitleForza'), tr('off.waitTextForza', { port })];
   if (info.wait === 'auto') return [tr('off.waitTitleAuto'), tr('off.waitTextAuto', { port })];
   return [tr('off.waitTitle'), tr('off.waitText')];
@@ -238,7 +244,7 @@ function buildButtons(actions) {
     } else {
       const t = document.createElement('span');
       t.className = 'txt';
-      t.textContent = (a.builtin && SHORT[a.id]) || name.slice(0, 3).toUpperCase();
+      t.textContent = SHORT_ALWAYS[a.id] || (a.builtin && SHORT[a.id]) || name.slice(0, 3).toUpperCase();
       el.append(t);
     }
     const label = document.createElement('span');

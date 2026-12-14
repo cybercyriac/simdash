@@ -68,7 +68,7 @@ simdash también lee **Forza Horizon** (y Forza Motorsport) con la opción **Dat
 1. *Ajustes → HUD y juego* (en inglés *Settings → HUD and Gameplay*; en Forza Motorsport, *Gameplay & HUD → UDP Race Telemetry*).
 2. **Data Out**: activado. **Data Out IP Address**: `127.0.0.1`. **Data Out IP Port**: `5301`.
 3. **Data Out Packet Format** (solo lo pide Forza Motorsport): **Dash**. Forza Horizon tiene un único formato fijo. Con «Sled» no hay marcha, pedales, vueltas ni gasolina, y el móvil lo avisa.
-4. Conduce. Forza solo manda datos **mientras conduces**: en menús, pausa, repeticiones o rebobinado no manda nada, y el móvil enseña «Esperando al juego».
+4. Conduce. Forza solo manda datos **mientras conduces**: en menús, pausa, repeticiones o rebobinado no manda nada. Entonces el móvil dice que Forza está en un menú, y la botonera de Forza sigue en pantalla para moverte por los menús.
 
 La consola de simdash dice `Forza: llega Data Out a 127.0.0.1:5301 (324 bytes, formato Forza Horizon)` al llegar el primer paquete, y luego el coche (`Forza: coche S1 865 · #2187 …`).
 
@@ -81,7 +81,7 @@ La consola de simdash dice `Forza: llega Data Out a 127.0.0.1:5301 (324 bytes, f
 "forza": { "activo": true, "ip": "127.0.0.1", "puerto": 5301 }
 ```
 
-- `"juego"`: `"auto"` (por defecto) lee Forza mientras lleguen sus paquetes (y 5 s después de que paren) y, si no, Assetto Corsa; `"ac"` solo AC (ni siquiera abre el puerto UDP); `"forza"` solo Forza. Para una vez: `simdash --juego forza`.
+- `"juego"`: `"auto"` (por defecto) lee Forza mientras lleguen sus paquetes (y 5 s después de que paren) y, si no, Assetto Corsa. Mientras el juego de Forza esté **abierto** (FH4/FH5/FH6, FM7, FM 2023), Forza sigue siendo el juego activo aunque no lleguen datos, en menús o en pausa: el móvil mantiene la botonera de Forza y dice que Forza está en un menú. Vuelve a AC cuando AC manda datos o Forza se cierra; cada cambio queda en el [log](#log); `"ac"` solo AC (ni siquiera abre el puerto UDP); `"forza"` solo Forza. Para una vez: `simdash --juego forza`.
 - `"forza"` → `"activo"`: `false` deja de escuchar a Forza en el modo automático.
 - `"forza"` → `"ip"`: `127.0.0.1` si el juego va en este PC. Forza en otro PC o en una Xbox: pon aquí `"0.0.0.0"`, en el juego la IP del PC, y abre el puerto en el firewall (abajo).
 - `"forza"` → `"puerto"`: el mismo puerto que en el juego.
@@ -146,8 +146,12 @@ Las teclas por defecto son las **de fábrica de Forza Horizon 6 en teclado**, se
 | Capota | `capota` | `G` | pulsar |
 | Radio siguiente / anterior | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-): las dos teclas a la izquierda de Retroceso | pulsar |
 | Activar | `activar` | `Enter` | pulsar |
+| Atrás / Pausa (menús) | `menu_esc` | `Escape` | pulsar |
+| Espacio (menús) | `menu_espacio` | `Space` | pulsar |
+| Arriba / Abajo / Izquierda / Derecha (menús) | `menu_arriba`, `menu_abajo`, `menu_izq`, `menu_der` | `Up`, `Down`, `Left`, `Right` | pulsar |
 | Personalizado 1–3 | `personalizado_1` … `personalizado_3` | *(ninguna)* | pulsar |
 
+- **Botones de menú** (Esc, Espacio y las cuatro flechas, que salen como `ESC`, `␣` y flechas) sirven para moverse por los menús de Forza, donde no manda telemetría. Mientras el juego de Forza esté abierto, el móvil mantiene la botonera de Forza aunque no lleguen datos (ver `"juego"` arriba). A un `"accionesForza"` de una versión anterior se le añaden al final los que le falten al arrancar simdash; los que ya tengas (mismo `id`) no se duplican. Para ocultar uno, `"visible": false`: si lo borras, vuelve.
 - Rebobinar y Ping comparten la `R`, como en el juego: lo que hace depende del momento.
 - FH6 no trae tecla de fábrica para **luces** ni **GPS**, así que no están en la lista. Los tres **Personalizado** no tienen tecla: asígnale una libre en el juego (F13–F24 no existen en un teclado de verdad y no chocan con nada; pincha la casilla en *Cambiar asignación* y toca el botón del móvil, como con Content Manager) y escríbela en `"teclas"`.
 - **Teclas por posición.** Forza lee la tecla física (el scancode), no el carácter que escribe. Por eso la botonera de Forza pulsa cada tecla **donde está en un teclado US**, sea cual sea tu distribución: `Oemplus` (`=`) y `OemMinus` (`-`) son las dos teclas a la izquierda de Retroceso, también en un teclado español, donde escriben `¡` y `'`. Es `"forza"` → `"teclasPorPosicion": true` (por defecto). Con `false`, cada tecla es la que escribe ese carácter con tu distribución, como en la botonera de AC.

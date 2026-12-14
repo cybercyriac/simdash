@@ -28,7 +28,8 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
     private bool _cspAlive;
     private bool _cspWarned;
     private long _connectedSince;
-    private Game _game;
+    private Game _game = waitFor == GameMode.Forza ? Game.Forza : Game.Ac;
+    private (Game Game, string? Process) _waiting;
     private int _forzaLap = -1;
 
     protected override async Task ExecuteAsync(CancellationToken ct)
@@ -63,6 +64,7 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             ReportTransitions(ok);
             if (!ok)
             {
+                FollowActiveGame();
                 if (tick % hz == 0) hub.Broadcast(Offline());
                 continue;
             }
@@ -166,6 +168,7 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             {
                 Log.Info($"Esperando a {WaitingFor()}…");
                 _carKey = "";
+                _waiting = default; // que FollowActiveGame mande el "info" de la espera
             }
         }
         bool csp = ok && _raw.Game == Game.Ac && _raw.CspAlive;
@@ -179,6 +182,22 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             _cspWarned = true;
             Log.Warn("No llega nada de la app SimDash de CSP: sin ella no hay testigos de luces/intermitentes/limpias (lo demás funciona). Mira el README.");
         }
+    }
+
+    /// <summary>
+    /// Sin datos, el juego activo lo dice la fuente: con Forza abierto en un menú sigue siendo Forza, y el móvil tiene
+    /// que enseñar su botonera (y no la de AC) justo cuando hacen falta las teclas de menú.
+    /// </summary>
+    private void FollowActiveGame()
+    {
+        if (source.ActiveGame is not { } active) return;
+        var now = (active, active == Game.Forza ? source.ForzaProcessName : null);
+        if (now == _waiting && active == _game) return;
+        _waiting = now;
+        _game = active;
+        _carKey = "";
+        actions.SetGame(active);
+        hub.SetInfo(BuildInfo("", "", ""));
     }
 
     private byte[] Offline()
@@ -292,7 +311,9 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             // "source" como antes ("demo" o "ac"; ahora también "forza"); "game" es el juego de verdad, también en la demo.
             w.WriteString("source", demo ? "demo" : _game == Game.Forza ? "forza" : "ac");
             w.WriteString("game", carId.Length == 0 ? "" : _game == Game.Forza ? "forza" : "ac");
-            w.WriteString("wait", waitFor switch { GameMode.Ac => "ac", GameMode.Forza => "forza", _ => "auto" });
+            // Esperando: a lo de simdash.json, salvo que en automático Forza sea el juego activo (abierto, en un menú).
+            w.WriteString("wait", waitFor switch { GameMode.Ac => "ac", GameMode.Forza => "forza", _ => _game == Game.Forza ? "forza" : "auto" });
+            if (_game == Game.Forza && source.ForzaProcessName is { } process) w.WriteString("forzaOpen", process);
             w.WriteNumber("forzaPort", forzaPort);
             w.WriteString("car", carName);
             w.WriteString("carId", carId);
