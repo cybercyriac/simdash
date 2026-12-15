@@ -4,11 +4,11 @@
 
 This guide assumes you have never done any of this before. It takes about 15 minutes the first time. You need:
 
-- A PC with **Windows 10 or 11**, **Assetto Corsa**, **Content Manager** and **Custom Shaders Patch (CSP)**.
+- A PC with **Windows 10 or 11**, **Assetto Corsa**, **Content Manager** and **Custom Shaders Patch (CSP)**. Or **Forza Horizon** (step 12): then the CSP and Content Manager steps do not apply.
 - A phone (**Android with Chrome** works best; an **iPhone with Safari** also works, see the notes in each step).
 - The phone and the PC on the **same home network** (same router).
 
-If something goes wrong, jump to [Common problems](#12-common-problems).
+If something goes wrong, jump to [Common problems](#13-common-problems).
 
 ---
 
@@ -81,7 +81,7 @@ Tip: the IP can change when the router restarts. In the router's settings, give 
 1. Point the phone's camera at the **QR code** in the simdash console and open the link. On the PC there is also a big QR at `http://localhost:8080/qr` (open it in the PC's browser).
 2. Or type the address from step 5 in the phone's browser, for example `http://192.168.1.50:8080/`.
 3. Turn the phone **sideways** and tap the screen once: it goes full screen and keeps the screen on.
-4. If it says **"Waiting for Assetto Corsa"**, the connection works. It comes to life when you get on track.
+4. If it says **"Waiting for the game"** (or "Waiting for Assetto Corsa"), the connection works. It comes to life when you get on track.
 
 Before going further, you can test on the PC: open `http://localhost:8080` in the PC's browser. If that works but the phone does not, the problem is the firewall or the network (steps 3 and 4).
 
@@ -166,7 +166,50 @@ OBS does not need any firewall rule when it runs on the same PC. More details: [
 
 simdash will open its console at every login. To stop it, delete the shortcut. If you need it to run as administrator (see step 9), use the *Task Scheduler* instead: *Create Task → Triggers: At log on → Actions: start `simdash.exe`* and tick **Run with highest privileges**.
 
-## 12. Common problems
+## 12. Forza Horizon (optional)
+
+simdash also reads Forza Horizon 4/5/6 (and Forza Motorsport) through the game's **Data Out** telemetry. You do not have to choose anything in simdash: by default (`"juego": "auto"` in `simdash.json`) it reads Forza while its data arrives and Assetto Corsa otherwise.
+
+1. In the game: *Settings → HUD and Gameplay* → **Data Out**: On, **Data Out IP Address**: `127.0.0.1`, **Data Out IP Port**: `5301`. If the game asks for a **packet format** (Forza Motorsport), choose **Dash**.
+2. Start simdash and drive. The console says `Forza: llega Data Out a 127.0.0.1:5301 …` and the phone shows a **FORZA** chip next to the car. Forza sends nothing in menus or in pause: the phone then says Forza is in a menu and keeps the Forza buttons (with Esc, Space and arrows for the menus) while the game is open.
+3. **Firewall**: nothing to do when the game runs on the same PC (local traffic to `127.0.0.1` is not filtered). Only if Forza runs on another PC or an Xbox, set `"ip": "0.0.0.0"` in the `"forza"` section, put the PC's IP (step 5) in the game, and allow the port in an administrator console:
+   `netsh advfirewall firewall add rule name="simdash forza" dir=in action=allow protocol=UDP localport=5301 profile=private`
+4. **Microsoft Store / Game Pass version** only: Store apps cannot send to `127.0.0.1` without an exemption. If the console never shows `Forza: llega Data Out…`, open PowerShell as administrator, run `Get-AppxPackage *Forza* | Select-Object Name, PackageFamilyName` and then `CheckNetIsolation LoopbackExempt -a -n="<that PackageFamilyName>"`. The Steam version does not need this.
+
+5. **Buttons**: with Forza the phone shows the **Forza buttons** (`"accionesForza"` in `simdash.json`), already set to the Forza Horizon 6 stock keyboard keys (source: [techwiser.com/forza-horizon-6-controls](https://techwiser.com/forza-horizon-6-controls/)). Check them once in the game in **Settings → Controls → Remap** and, with Forza in front, tap **Map** on the phone: the map should open. If you changed a key in the game, write yours in `"teclas"`. Lights and GPS have no stock key in FH6; use the three **Custom** slots for keys you bind yourself.
+
+| Button | `id` | FH6 key | Mode |
+|---|---|---|---|
+| Horn | `claxon` | `H` | hold |
+| Rewind | `rebobinar` | `R` | hold |
+| Ping / ChaseBreaker | `ping` | `R` | tap |
+| Camera | `camara` | `Tab` | tap |
+| Look back | `mirar_atras` | `Down` (↓) | hold |
+| Look left / right | `mirar_izq`, `mirar_der` | `Left` / `Right` (← / →) | hold |
+| Handbrake | `freno_mano` | `Space` | hold |
+| Photo mode | `modo_foto` | `P` | tap |
+| Map | `mapa` | `M` | tap |
+| Mini leaderboard | `mini_clasificacion` | `L` | tap |
+| Telemetry | `telemetria` | `T` | tap |
+| Previous / next telemetry | `telemetria_ant`, `telemetria_sig` | `PageDown` / `PageUp` | tap |
+| ANNA | `anna` | `C` | tap |
+| Forza Link | `forza_link` | `V` | tap |
+| Option 1–4 (ANNA / Forza Link) | `opcion_1` … `opcion_4` | `1` … `4` | tap |
+| Convertible roof | `capota` | `G` | tap |
+| Next / previous station | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-): the two keys left of Backspace, by position | tap |
+| Activate | `activar` | `Enter` | tap |
+| Back / Pause (menus) | `menu_esc` | `Escape` | tap |
+| Space (menus) | `menu_espacio` | `Space` | tap |
+| Up / Down / Left / Right (menus) | `menu_arriba`, `menu_abajo`, `menu_izq`, `menu_der` | `Up`, `Down`, `Left`, `Right` | tap |
+| Custom 1–3 | `personalizado_1` … `personalizado_3` | *(none)* | tap |
+
+   Keys, not the virtual gamepad: with a wheel connected, Forza switches its active device (and can switch the control profile mid-drive) as soon as it sees a gamepad button; the keyboard lives alongside the wheel. Details and limits: [Forza buttons in the README](../README.md#forza-buttons).
+
+Why `5301` and not `5300`: the official Forza Horizon 6 documentation says to avoid ports 5200–5300, which the game uses for its own socket. Any free port works if it is the same in the game and in `simdash.json` → `"forza"` → `"puerto"`.
+
+**What you get with Forza and what not (compared with AC)**: speed, gear, RPM, shift lights with the car's real maximum RPM, throttle/brake, handbrake, lap times, laps, race position, fuel **in %**, tyre temperatures and the G-meter; plus what AC does not show: each tyre's slip and suspension travel (where AC shows the pressure), power, torque and boost (where AC shows the delta), and steering and clutch. Not available in Forza's data: light/indicator/wiper/TC/ABS/pit telltales (hidden), live delta, the car's name and track, and **tyre pressures**: Data Out has no such field, so simdash neither shows nor invents them. Themes: Forza only gives a car number, so you get the default theme or the one you pick and **pin** for that car. The buttons switch to the Forza list (step 5). Full table and sources of the packet format: [Forza Horizon in the README](../README.md#forza-horizon). The FH6 packet layout comes from its official documentation and was checked with a real capture (Game Pass version): if the console says `paquete de N bytes, una longitud que simdash no conoce`, please open an issue with that line. To see what your game sends field by field, start `simdash --volcar-forza` once and drive for a few seconds: it leaves the packets and a summary (`forza-muestras-….txt`) in `simdash-datos`.
+
+## 13. Common problems
 
 - **Windows says "Windows protected your PC"**: *More info → Run anyway* (step 2).
 - **The phone does not load the page**:
@@ -174,7 +217,7 @@ simdash will open its console at every login. To stop it, delete the shortcut. I
   - Same router, not the guest Wi-Fi, no VPN on the phone (step 4).
   - The PC's network is **Private** (step 3) and the firewall rule exists (`simdash --firewall`).
   - Use the IP the console prints, not an old one (step 5).
-- **The page loads but stays on "Waiting for Assetto Corsa"**: no session yet. It connects when you are on track.
+- **The page loads but stays on "Waiting for the game"**: no session yet. It connects when you are on track. With Forza: Data Out on, same IP and port in the game and in `simdash.json`, and you have to be driving (step 12).
 - **The page says "No connection to the PC" after the PC slept or the Wi-Fi dropped**: it reconnects by itself within a few seconds. If the PC's IP changed, scan the new QR.
 - **Buttons vibrate but nothing happens in game**: AC is not the active window; the key in CM is not the one in `simdash.json`; or AC runs as administrator and simdash does not.
 - **A button says "no key"**: that action has `"teclas": ""` in `simdash.json`.

@@ -68,7 +68,7 @@ internal static class KeyInputBuilder
         for (int i = 0; i < strokes.Count; i++)
         {
             var (key, up) = strokes[i];
-            var (scan, ext) = scanOf(key);
+            var (scan, ext) = key.Physical ? (key.Scan, key.Extended) : scanOf(key);
             uint flags = up ? KeybdInput.KeyUp : 0;
             if (ext) flags |= KeybdInput.ExtendedKey;
             ushort vk = key.Vk;
@@ -98,7 +98,11 @@ public sealed class WindowsKeySender : IKeySender
 
         bool numLock = (GetKeyState(0x90) & 1) != 0;
         var inputs = KeyInputBuilder.Build(strokes, ScanFor, numLock);
-        SendInput((uint)inputs.Length, inputs, InputSize);
+        uint sent = SendInput((uint)inputs.Length, inputs, InputSize);
+        // 0 = Windows no ha metido nada en la cola de entrada (otra cosa lo bloquea: escritorio seguro, UIPI…).
+        // Así sale en el log como error del botón en vez de «no hace nada» sin explicación.
+        if (sent != inputs.Length)
+            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), $"SendInput solo aceptó {sent} de {inputs.Length} pulsaciones");
     }
 
     /// <summary>

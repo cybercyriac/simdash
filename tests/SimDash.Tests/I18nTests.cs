@@ -61,11 +61,11 @@ public partial class I18nTests
         foreach (var lang in Langs)
         {
             var d = Dict(lang);
-            foreach (var a in SimDashConfig.DefaultActions()) Assert.True(d.ContainsKey($"action.{a.Id}"), $"{lang}: falta action.{a.Id}");
+            foreach (var a in SimDashConfig.DefaultActions().Concat(SimDashConfig.DefaultForzaActions())) Assert.True(d.ContainsKey($"action.{a.Id}"), $"{lang}: falta action.{a.Id}");
         }
         // En español, el nombre traducido es el mismo de simdash.json: quien tenga el móvil en español ve lo de siempre.
         var es = Dict("es");
-        foreach (var a in SimDashConfig.DefaultActions()) Assert.Equal(a.Name, es[$"action.{a.Id}"]);
+        foreach (var a in SimDashConfig.DefaultActions().Concat(SimDashConfig.DefaultForzaActions())) Assert.Equal(a.Name, es[$"action.{a.Id}"]);
     }
 
     [Theory]
@@ -82,7 +82,7 @@ public partial class I18nTests
     public void Codes_sent_by_the_pc_all_have_texts()
     {
         var en = Dict("en");
-        string[] whyCodes = [ThemeWhy.ManualCode, ThemeWhy.PinnedCode, ThemeWhy.NoCarCode, ThemeWhy.CarCode, ThemeWhy.BrandCode, ThemeWhy.UnknownBrandCode, ThemeWhy.NoBrandCode];
+        string[] whyCodes = [ThemeWhy.ManualCode, ThemeWhy.PinnedCode, ThemeWhy.NoCarCode, ThemeWhy.CarCode, ThemeWhy.BrandCode, ThemeWhy.UnknownBrandCode, ThemeWhy.NoBrandCode, ThemeWhy.ForzaCode];
         foreach (var c in whyCodes) Assert.Contains($"why.{c}", en.Keys);
         foreach (var f in new[] { ThemeWhy.FromUi, ThemeWhy.FromId }) Assert.Contains($"from.{f}", en.Keys);
         foreach (var r in new[] { ThemeResolver.Manual, ThemeResolver.Pinned, ThemeResolver.Car, ThemeResolver.Brand, ThemeResolver.Default }) Assert.Contains($"reason.{r}", en.Keys);

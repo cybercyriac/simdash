@@ -40,10 +40,13 @@ public sealed class ThemeService
     /// <summary>Nombre para enseñar: el de ui_car.json si lo hay.</summary>
     public string? CarName { get { lock (_gate) return _ui?.Name; } }
 
-    /// <summary>Lo llama el bucle de telemetría cuando cambia el coche. Lee ui_car.json (una vez por coche).</summary>
-    public void OnCarChanged(string carId)
+    /// <summary>
+    /// Lo llama el bucle de telemetría cuando cambia el coche. Lee ui_car.json (una vez por coche) salvo con
+    /// <paramref name="lookupUi"/> = false (Forza: no hay carpeta de coche que leer).
+    /// </summary>
+    public void OnCarChanged(string carId, bool lookupUi = true)
     {
-        var ui = string.IsNullOrEmpty(carId) ? null : _carInfo.Get(carId);
+        var ui = string.IsNullOrEmpty(carId) || !lookupUi ? null : _carInfo.Get(carId);
         lock (_gate)
         {
             if (carId == _carId && Equals(ui, _ui)) return;

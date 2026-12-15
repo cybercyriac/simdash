@@ -133,6 +133,11 @@ body.booting #app { visibility: hidden; }
   transform: skewX(var(--badge-skew)); white-space: nowrap; flex: none; margin-left: .8vw;
 }
 #badge[hidden] { display: none; }
+/* Qué juego se lee: AC / FORZA, junto al coche. */
+.game-chip { font-family: var(--num); font-weight: 700; font-size: .72em; letter-spacing: .1em; line-height: 1; padding: .26em .5em; margin-left: .8vw;
+  border: 1px solid var(--line); color: var(--dim); white-space: nowrap; flex: none; }
+.game-chip.forza { color: var(--text); border-color: var(--accent); }
+.game-chip[hidden] { display: none; }
 #clock { font-family: var(--num); font-weight: 600; font-size: 1.05em; color: var(--text); padding: 0 1vw; letter-spacing: .04em; }
 .dot { width: 10px; height: 10px; background: var(--red); flex: none; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .dot.ok { background: var(--green); }
@@ -212,6 +217,14 @@ body:not(.page-0) .mini { display: inline-flex; }
 .tyre b { font-family: var(--num); font-size: calc(max(17px, 5.6vh) * var(--num-scale)); font-weight: var(--num-weight); line-height: 1; color: var(--t); }
 .tyre.cold b { color: var(--text); }
 .tyre span { font-family: var(--num); font-size: max(13px, 3.6vh); color: var(--dim); font-weight: 600; line-height: 1; }
+/* Forza: under the temperature, combined slip instead of pressure (Data Out has none), and a suspension-travel bar on the outer edge */
+.tyre { position: relative; }
+.tyre span.slip-mid { color: var(--amber); }
+.tyre span.slip-high { color: var(--red); }
+.tyre .susp { position: absolute; bottom: 8%; width: 4px; height: 0; background: var(--dim); transition: height .08s linear; }
+.tyre[data-w="0"] .susp, .tyre[data-w="2"] .susp { left: 6%; }
+.tyre[data-w="1"] .susp, .tyre[data-w="3"] .susp { right: 6%; }
+.tyre .susp.bottom { background: var(--red); }
 
 .gmeter { position: relative; height: max(36px, 11vh); display: grid; place-items: center; }
 .g-ring { position: absolute; width: max(36px, 11vh); height: max(36px, 11vh); border-radius: 50%; border: 1px solid var(--line); }
@@ -279,6 +292,13 @@ body[data-reloj="barra"] .rpm-num b { font-size: calc(min(10vh, 5vw) * var(--num
 .delta-bar { height: 5px; background: var(--led-off); position: relative; margin-top: .6vh; }
 .delta-bar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--tick-major); }
 .delta-bar i { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; }
+/* Forza: power box in place of the delta */
+.power { display: flex; align-items: baseline; gap: .6vw; margin-top: .6vh; min-width: 0; }
+.power b { font-family: var(--num); font-weight: var(--num-weight); font-size: calc(max(26px, 10vh) * var(--num-scale)); line-height: 1; }
+.power span { font-family: var(--num); font-size: max(13px, 3.7vh); color: var(--dim); font-weight: 600; white-space: pre-line; line-height: 1.1; overflow: hidden; }
+.power-bar { height: 5px; background: var(--led-off); margin-top: .6vh; overflow: hidden; }
+.power-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+#powerBox { cursor: pointer; }
 .times { display: grid; grid-template-columns: 1fr 1fr; gap: .9vh .8vw; border-top: 1px solid var(--line); padding-top: 1vh; }
 .times div { display: flex; flex-direction: column; gap: .3vh; }
 .times b { font-family: var(--num); font-size: calc(max(16px, 5vh) * var(--num-scale)); font-weight: var(--num-weight); line-height: 1; }
@@ -306,6 +326,23 @@ body[data-reloj="barra"] .rpm-num b { font-size: calc(min(10vh, 5vw) * var(--num
 .tt.white.on { color: var(--text); }
 .tt.ready { color: #565b64; }
 .tt.turn.on.phase-off { color: #174d30; filter: none; }
+/* Forza no manda luces, intermitentes, limpias, TC/ABS ni limitador: fuera esos testigos; a cambio, clase/PI, freno de mano y tracción. */
+.tt.fz-only { display: none; }
+body:not([data-game="forza"]) .fz-only { display: none !important; }
+body[data-game="forza"] .ac-only { display: none !important; }
+body[data-game="forza"] #ttSteer { display: flex; align-items: center; justify-content: center; gap: .8vw; padding: 0 6%; }
+.fz-steer .steer { position: relative; flex: 1; max-width: 80%; height: 7px; background: var(--led-off); }
+.fz-steer .steer::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--tick-major); }
+.fz-steer .steer i { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; background: var(--text); }
+.fz-steer .clutch { position: relative; width: 7px; height: 62%; background: var(--led-off); }
+.fz-steer .clutch i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--tt-blue); }
+body[data-game="forza"] .tt.ac-only { display: none; }
+body[data-game="forza"] .tt.fz-only { display: grid; }
+body[data-game="forza"] #ttClass { border-left: 0; }
+body[data-game="forza"] .tt.fz-class, body[data-game="forza"] .tt.fz-drive { display: flex; justify-content: center; align-items: center; gap: .45em; }
+.tt.fz-class, .tt.fz-drive { font-family: var(--num); font-weight: 800; font-size: max(16px, 5vh); color: var(--dim); }
+.tt.fz-class b { color: var(--cls, var(--text)); padding: .05em .35em; border: 2px solid var(--cls, var(--line)); line-height: 1; }
+.tt.fz-class small { position: static; font-size: 1em; color: var(--text); }
 
 /* waiting for AC / no connection */
 .offline { position: absolute; inset: 0; display: none; place-items: center; z-index: 3;

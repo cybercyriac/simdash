@@ -2,7 +2,7 @@
 
 [English](README.md) | **Español**
 
-Dashboard y botonera de **Assetto Corsa** en el móvil. Un programa en el PC (`simdash.exe`) lee la telemetría de AC y sirve una web en tu red de casa. Pulsa teclas cuando tocas los botones del móvil, te deja manejar la música del PC, lleva al móvil una parte de la pantalla del PC (el retrovisor) y controla **OBS** (clips, grabación, escenas, micro) sin soltar el volante.
+Dashboard y botonera de **Assetto Corsa** (y **Forza Horizon**) en el móvil. Un programa en el PC (`simdash.exe`) lee la telemetría del juego y sirve una web en tu red de casa. Pulsa teclas cuando tocas los botones del móvil, te deja manejar la música del PC, lleva al móvil una parte de la pantalla del PC (el retrovisor) y controla **OBS** (clips, grabación, escenas, micro) sin soltar el volante.
 
 | Conducción | Botonera |
 |---|---|
@@ -16,13 +16,14 @@ Dashboard y botonera de **Assetto Corsa** en el móvil. Un programa en el PC (`s
 | **OBS** (demo: grabando, replay buffer encendido) | **Clip OBS con el replay buffer apagado** |
 | ![OBS](docs/capturas/obs/1-obs.png) | ![Replay apagado](docs/capturas/obs/2-replay-apagado.png) |
 
-Hecho para **AC clásico + Content Manager + Custom Shaders Patch (CSP)**, pensando en servidores **No Hesi** (tráfico, autopista, coches de calle con luces, intermitentes y limpias). Funciona igual en cualquier sesión, online u offline.
+Hecho para **AC clásico + Content Manager + Custom Shaders Patch (CSP)**, pensando en servidores **No Hesi** (tráfico, autopista, coches de calle con luces, intermitentes y limpias). Funciona igual en cualquier sesión, online u offline. **Forza Horizon** también funciona, con su telemetría Data Out y menos detalles: mira [Forza Horizon](#forza-horizon).
 
 ---
 
 ## Qué necesitas
 
 - PC con **Windows 10/11** y Assetto Corsa con Content Manager y CSP.
+- O **Forza Horizon** (4, 5 o 6) / Forza Motorsport con **Data Out** activado (mira [Forza Horizon](#forza-horizon)).
 - Móvil **Android con Chrome**, conectado a la **misma Wi-Fi/red** que el PC.
 - Nada más: `simdash.exe` lleva todo dentro (no hay que instalar .NET).
 
@@ -54,6 +55,152 @@ La memoria compartida de AC (la que usan SimHub, CrewChief…) no dice nada de l
 - Si no la ves en la barra, revisa que las apps Lua de CSP estén activas (Content Manager → Ajustes → Custom Shaders Patch → GUI).
 - Sin ella todo lo demás funciona; solo se quedan apagados los testigos de luces/intermitentes/limpias, y en Ajustes (⚙) del móvil lo pone.
 
+## Forza Horizon
+
+simdash también lee **Forza Horizon** (y Forza Motorsport) con la opción **Data Out** del juego: el juego manda su telemetría por UDP a una IP y un puerto, y simdash escucha ahí. La web del móvil, los temas, los idiomas, la botonera y OBS funcionan igual que con AC. Una etiqueta **AC / FORZA** junto al nombre del coche dice qué juego se está leyendo.
+
+![Forza en el móvil: una captura real de FH6 reproducida](docs/capturas/forza/1-conduccion.png)
+
+> **Comprobado con una captura real de Forza Horizon 6** (versión Xbox/Game Pass de PC): paquetes de 324 bytes con el formato de la documentación oficial (fuentes abajo); la captura es un fixture de los tests. FH6 manda `IsRaceOn = 0` mientras conduces fuera de una carrera (en libre), así que simdash solo considera «sin conducir» un paquete con el motor parado y el coche quieto. El lector sigue siendo tolerante: elige el formato por la **longitud del paquete** (232 bytes «Sled», 311 «Dash» de Forza Motorsport 7, **324 Forza Horizon 4/5/6**, 331 «Dash» de Forza Motorsport 2023). Cualquier otra longitud se lee con el formato que tenga sentido (comprueba que velocidad, gasolina y neumáticos sean creíbles) y la consola lo dice **una vez**: `Forza: paquete de N bytes, una longitud que simdash no conoce…`. Si ves esa línea, [abre un issue](https://github.com/cybercyriac/simdash/issues/new/choose) con el número.
+
+### En el juego
+
+1. *Ajustes → HUD y juego* (en inglés *Settings → HUD and Gameplay*; en Forza Motorsport, *Gameplay & HUD → UDP Race Telemetry*).
+2. **Data Out**: activado. **Data Out IP Address**: `127.0.0.1`. **Data Out IP Port**: `5301`.
+3. **Data Out Packet Format** (solo lo pide Forza Motorsport): **Dash**. Forza Horizon tiene un único formato fijo. Con «Sled» no hay marcha, pedales, vueltas ni gasolina, y el móvil lo avisa.
+4. Conduce. Forza solo manda datos **mientras conduces**: en menús, pausa, repeticiones o rebobinado no manda nada. Entonces el móvil dice que Forza está en un menú, y la botonera de Forza sigue en pantalla para moverte por los menús.
+
+La consola de simdash dice `Forza: llega Data Out a 127.0.0.1:5301 (324 bytes, formato Forza Horizon)` al llegar el primer paquete, y luego el coche (`Forza: coche S1 865 · #2187 …`).
+
+**Por qué el puerto 5301 y no el 5300 de siempre**: la documentación oficial de Forza Horizon 6 pide evitar los puertos 5200–5300, porque el juego abre su propio socket de salida en algún puerto de ese rango. Si ya usas otro puerto (SimHub, otra app…), cámbialo en los dos sitios: el juego y `simdash.json`.
+
+### En `simdash.json`
+
+```json
+"juego": "auto",
+"forza": { "activo": true, "ip": "127.0.0.1", "puerto": 5301, "reenviar": "", "volcarPaquetes": 0 }
+```
+
+- `"juego"`: `"auto"` (por defecto) lee Forza mientras lleguen sus paquetes (y 5 s después de que paren) y, si no, Assetto Corsa. Mientras el juego de Forza esté **abierto** (FH4/FH5/FH6, FM7, FM 2023), Forza sigue siendo el juego activo aunque no lleguen datos, en menús o en pausa: el móvil mantiene la botonera de Forza y dice que Forza está en un menú. Vuelve a AC cuando AC manda datos o Forza se cierra; cada cambio queda en el [log](#log); `"ac"` solo AC (ni siquiera abre el puerto UDP); `"forza"` solo Forza. Para una vez: `simdash --juego forza`.
+- `"forza"` → `"activo"`: `false` deja de escuchar a Forza en el modo automático.
+- `"forza"` → `"ip"`: `127.0.0.1` si el juego va en este PC. Forza en otro PC o en una Xbox: pon aquí `"0.0.0.0"`, en el juego la IP del PC, y abre el puerto en el firewall (abajo).
+- `"forza"` → `"puerto"`: el mismo puerto que en el juego.
+- `"forza"` → `"reenviar"`: `"IP:puerto"` al que reenviar cada paquete tal cual (por ejemplo `"127.0.0.1:5302"`), para usar otra app de telemetría a la vez que simdash: el juego solo manda a un sitio. Vacío (por defecto) = no se reenvía. simdash no acepta su propio puerto, que haría un bucle.
+- `"forza"` → `"volcarPaquetes"`: guarda los N primeros paquetes con el coche en marcha (ver [Volcado de muestras](#volcado-de-muestras-qué-manda-forza-de-verdad)). `0` (por defecto) = no.
+
+### Firewall y versión de Microsoft Store
+
+- **Mismo PC (`127.0.0.1`)**: no hace falta ninguna regla; Windows no filtra el tráfico local (loopback).
+- **Forza en otro aparato**: permite el puerto UDP en redes privadas, en una consola de administrador:
+  `netsh advfirewall firewall add rule name="simdash forza" dir=in action=allow protocol=UDP localport=5301 profile=private`
+- **Versión de Microsoft Store / Game Pass**: las apps de la Store no pueden mandar a `127.0.0.1` si no se les da una excepción. Si la consola nunca dice `Forza: llega Data Out…`, en un PowerShell de administrador:
+
+  ```powershell
+  Get-AppxPackage *Forza* | Select-Object Name, PackageFamilyName
+  CheckNetIsolation LoopbackExempt -a -n="<el PackageFamilyName de la línea anterior>"
+  ```
+
+  La versión de Steam no lo necesita.
+
+### Qué funciona con Forza, frente a AC
+
+| | Assetto Corsa | Forza |
+|---|---|---|
+| Velocidad, marcha, RPM | sí | sí |
+| Luces de cambio | limitador del coche (app de CSP) o maxRpm de AC | el máximo real del coche que trae el paquete (`EngineMaxRpm`) |
+| Barras de acelerador y freno | sí | sí |
+| Freno de mano | — | testigo |
+| Tiempo de vuelta, última, mejor, vueltas, posición | sí | sí (en carreras; en libre suelen ser 0) |
+| Delta en vivo | sí (calculado) | no: Data Out no dice por dónde vas en la vuelta. En su lugar, el recuadro **Potencia**: potencia (CV, o kW: toca el recuadro), par, presión del turbo y una barra frente a la potencia más alta vista con ese coche |
+| Combustible | litros, L/100 km, vueltas que quedan | **% del depósito**, %/100 km y %/vuelta (si la prueba gasta gasolina) |
+| Temperatura de neumáticos | sí | sí (Forza la manda en °F; se ve en °C) |
+| Presiones de neumáticos | sí | **no: Data Out no tiene campo de presión de neumáticos** (no es que llegue a 0, es que no existe). En su lugar, bajo cada temperatura: el **deslizamiento** de la rueda (`TireCombinedSlip`: 0 = agarre total, 1 = al límite; ámbar desde 0,6, rojo desde 1), y una barra en el lado de fuera con el **recorrido de su suspensión** (roja si hace tope). El móvil lo explica una vez con un mensaje |
+| Temperatura de frenos | sí | no |
+| Dirección y embrague | — | una casilla de la franja: barra de dirección desde el centro y barra de embrague |
+| Medidor de G | sí | sí |
+| Testigos de luces, largas, intermitentes, warning, limpias, limitador, TC/ABS | sí (app de CSP) | no: se ocultan. En su lugar la franja enseña clase/PI, freno de mano, dirección/embrague y tracción |
+| Nombre del coche, pista, tema por coche/marca | sí | no: Data Out solo da un número de coche (`CarOrdinal`), clase y PI. simdash no tiene tabla de coches de Forza, así que el tema es el de defecto, o el que elijas; **Fijar para este coche** lo recuerda por número de coche |
+| Botonera (teclas), música, retrovisor, OBS | sí | sí. La botonera es **una lista aparte con las teclas de fábrica de Forza Horizon 6**: ver [Botonera de Forza](#botonera-de-forza) |
+
+Para probar sin el juego: `simdash --demo-forza` (el coche de la demo, escrito como paquete de Forza Horizon de 324 bytes y leído con el mismo lector; el deslizamiento, la suspensión, la potencia y la dirección se inventan a partir de las G y los pedales de la demo).
+
+### Volcado de muestras: qué manda Forza de verdad
+
+Para ver qué manda un juego sin quitarle el puerto a simdash (solo un programa puede escuchar en él), simdash puede guardar los paquetes crudos él mismo:
+
+- `simdash --volcar-forza` guarda los **600** primeros paquetes (unos 10 s) con el coche en marcha; `simdash --volcar-forza 2000` guarda 2000. Es lo mismo que `"forza"` → `"volcarPaquetes"` en `simdash.json`. Los paquetes de menú (todo a 0) se cuentan pero no se guardan.
+- Van a `simdash-datos/forza-muestras-FECHA.bin` (por paquete: 2 bytes con su longitud, little-endian, y el paquete tal cual llegó) y, al lado, un `.txt` con el **resumen de campos**: por campo, en cuántos paquetes no venía a 0 y su mínimo y máximo. La consola avisa al terminar.
+- `simdash --forza-resumen fichero.bin` saca el resumen de un volcado sin arrancar nada más.
+- Para usar otra app a la vez, ver `"reenviar"` arriba.
+
+Lo que traía una captura real de Forza Horizon 6 (60 paquetes en la salida de una carrera, clase A 700, AWD, V8; el fixture de los tests):
+
+| Llega con valores reales | Siempre 0 en esa captura |
+|---|---|
+| `IsRaceOn`, RPM (actuales, máx. 5200, ralentí 900), aceleración y velocidad (X/Y/Z), velocidad angular, guiñada/cabeceo/balanceo | `WheelOnRumbleStrip`, `WheelInPuddleDepth`, `SurfaceRumble` (ni pianos ni charcos ahí) |
+| Por rueda: recorrido de suspensión (normalizado y en metros), deslizamiento longitudinal, ángulo de deriva, deslizamiento combinado, giro de la rueda | `SmashableVelDiff`, `SmashableMass` (nada roto) |
+| Número de coche, clase, PI, tracción, cilindros, `CarGroup` | `BestLap`, `LastLap`, `LapNumber` (primera vuelta) |
+| Posición (X/Y/Z), velocidad, potencia (634–692 kW), par (1445–2172 N·m), temperatura de neumáticos (°F), turbo (30 psi), gasolina (1,0), distancia | `Brake`, `Clutch`, `HandBrake` (sin pisar) |
+| Vuelta actual y tiempo de carrera, posición, acelerador, marcha, dirección, `NormalizedDrivingLine` | `NormalizedAIBrakeDifference` |
+
+En los menús, FH6 manda todo a 0 salvo `TimestampMS`. **Sin presión de neumáticos**: el formato no tiene ese campo en ningún Forza.
+
+### Botonera de Forza
+
+Con Forza, la pantalla **Botonera** enseña su propia lista, `"accionesForza"` en `simdash.json` (mismo formato que `"acciones"`, que sigue siendo la de AC). El móvil cambia de lista solo cuando cambia el juego que se lee. Un `simdash.json` de antes de esta lista la recibe con los valores por defecto la primera vez que arranca simdash (la consola lo dice; como cuando se guarda algo desde el móvil, el fichero pierde sus comentarios).
+
+Las teclas por defecto son las **de fábrica de Forza Horizon 6 en teclado**, según [techwiser.com/forza-horizon-6-controls](https://techwiser.com/forza-horizon-6-controls/) (FH6, mayo de 2026). Compruébalas en el juego en **Ajustes → Controles → Cambiar asignación**: si has cambiado alguna, pon la tuya en `"teclas"`.
+
+| Botón | `id` | Tecla en FH6 | Modo |
+|---|---|---|---|
+| Claxon | `claxon` | `H` | mantener |
+| Rebobinar | `rebobinar` | `R` | mantener |
+| Ping / ChaseBreaker | `ping` | `R` | pulsar |
+| Cámara | `camara` | `Tab` | pulsar |
+| Mirar atrás | `mirar_atras` | `Down` (↓) | mantener |
+| Mirar izquierda / derecha | `mirar_izq`, `mirar_der` | `Left` / `Right` (← / →) | mantener |
+| Freno de mano | `freno_mano` | `Space` | mantener |
+| Modo foto | `modo_foto` | `P` | pulsar |
+| Mapa | `mapa` | `M` | pulsar |
+| Mini clasificación | `mini_clasificacion` | `L` | pulsar |
+| Telemetría | `telemetria` | `T` | pulsar |
+| Telemetría anterior / siguiente | `telemetria_ant`, `telemetria_sig` | `PageDown` / `PageUp` (AvPág / RePág) | pulsar |
+| ANNA | `anna` | `C` | pulsar |
+| Forza Link | `forza_link` | `V` | pulsar |
+| Opción 1–4 (ANNA / Forza Link) | `opcion_1` … `opcion_4` | `1` … `4` | pulsar |
+| Capota | `capota` | `G` | pulsar |
+| Radio siguiente / anterior | `radio_sig`, `radio_ant` | `Oemplus` (=) / `OemMinus` (-): las dos teclas a la izquierda de Retroceso | pulsar |
+| Activar | `activar` | `Enter` | pulsar |
+| Atrás / Pausa (menús) | `menu_esc` | `Escape` | pulsar |
+| Espacio (menús) | `menu_espacio` | `Space` | pulsar |
+| Arriba / Abajo / Izquierda / Derecha (menús) | `menu_arriba`, `menu_abajo`, `menu_izq`, `menu_der` | `Up`, `Down`, `Left`, `Right` | pulsar |
+| Personalizado 1–3 | `personalizado_1` … `personalizado_3` | *(ninguna)* | pulsar |
+
+- **Botones de menú** (Esc, Espacio y las cuatro flechas, que salen como `ESC`, `␣` y flechas) sirven para moverse por los menús de Forza, donde no manda telemetría. Mientras el juego de Forza esté abierto, el móvil mantiene la botonera de Forza aunque no lleguen datos (ver `"juego"` arriba). A un `"accionesForza"` de una versión anterior se le añaden al final los que le falten al arrancar simdash; los que ya tengas (mismo `id`) no se duplican. Para ocultar uno, `"visible": false`: si lo borras, vuelve.
+- Rebobinar y Ping comparten la `R`, como en el juego: lo que hace depende del momento.
+- FH6 no trae tecla de fábrica para **luces** ni **GPS**, así que no están en la lista. Los tres **Personalizado** no tienen tecla: asígnale una libre en el juego (F13–F24 no existen en un teclado de verdad y no chocan con nada; pincha la casilla en *Cambiar asignación* y toca el botón del móvil, como con Content Manager) y escríbela en `"teclas"`.
+- **Teclas por posición.** Forza lee la tecla física (el scancode), no el carácter que escribe. Por eso la botonera de Forza pulsa cada tecla **donde está en un teclado US**, sea cual sea tu distribución: `Oemplus` (`=`) y `OemMinus` (`-`) son las dos teclas a la izquierda de Retroceso, también en un teclado español, donde escriben `¡` y `'`. Es `"forza"` → `"teclasPorPosicion": true` (por defecto). Con `false`, cada tecla es la que escribe ese carácter con tu distribución, como en la botonera de AC.
+- Las flechas, el espacio y el Intro pueden mover también menús o el coche según tu configuración: si un botón hace algo que no querías, cambia su tecla en los dos sitios.
+
+**¿Le llegan teclas simuladas a un juego de Microsoft Store / Game Pass?** simdash pulsa con `SendInput` y **scancodes**, que Windows entrega como un teclado de verdad. Comprobado en Windows 11 con una ventana de prueba que lee el teclado con **GameInput** (la API de entrada de los juegos de la Store y Game Pass) y con Raw Input: todas las teclas de la botonera de Forza llegan con su scancode (las flechas y RePág/AvPág con su prefijo `E0`), igual que con un teclado de verdad. Eso demuestra que llegan a GameInput; que FH6 haga caso se comprueba en el juego: abre el mapa con el botón **Mapa**. Cada pulsación queda en el [log](#log) con la ventana a la que fue, así que si un botón «no hace nada», el log dice si la tecla salió de simdash y adónde. Límites conocidos:
+
+- Las teclas van a la **ventana de delante**: Forza tiene que tener el foco (el móvil nunca se lo quita; un Alt+Tab, sí).
+- Windows no deja que un programa normal mande teclas a otro que va **como administrador**. Los juegos de la Store no van así; si has abierto Forza elevado, abre simdash igual.
+- Algunos menús reaccionan **al soltar** la tecla: un toque dura `"pulsacionMs"` (70 ms); súbelo si algún menú se pierde toques.
+
+**Mando virtual: solo como alternativa.** El `"boton"` del [mando virtual](#mando-virtual-opcional) también vale en `"accionesForza"`, pero **no es lo de por defecto ni se recomienda con volante**: Forza cambia su dispositivo activo al mando en cuanto ve un botón de mando, y puede cambiar el perfil de controles en mitad de la conducción (ajustes del volante, zonas muertas, force feedback). El teclado convive con el volante sin ese problema. Usa el mando solo si conduces con mando de todas formas, o si de verdad una tecla no le llega a tu juego.
+
+### Fuentes del formato
+
+- [Forza Horizon 6 «Data Out» Documentation](https://support.forza.net/hc/en-us/articles/51744149102611) (oficial): 324 bytes; tras `NumCylinders` mete 12 bytes de Horizon (`CarGroup`, `SmashableVelDiff`, `SmashableMass`) y luego el bloque «Dash»; sin `TireWear`/`TrackOrdinal`; evitar los puertos 5200–5300.
+- [Forza Motorsport «Data Out» Documentation](https://support.forza.net/hc/en-us/articles/21742934024211) (oficial): formatos «Sled» y «Dash», campo a campo.
+- [geeooff/forza-data-web](https://github.com/geeooff/forza-data-web) (código abierto, Apache-2.0): longitudes 232/311/324/331, los 12 bytes de Horizon en 232–243, marcha 0 = atrás y 11 = punto muerto, clases de Horizon D…X.
+- [Foro de Forza: Data Out telemetry variables and structure](https://forums.forza.net/t/data-out-telemetry-variables-and-structure/535984): el paquete de FH4/FH5, con una variante de FH5 de 323 bytes.
+
+### Qué comprobar con Forza Horizon 6 de verdad
+
+Confirmado con la captura real: 324 bytes, el bloque Dash en el byte 244 (su velocidad cuadra con el vector velocidad), RPM máximas del motor, marchas, pedales 0–255, posición en carrera, tiempo de vuelta/carrera y clase 3 = A para PI 700 (FH6 tiene D, C, B, A, S1, S2, R y X; simdash lee el 6 como R, o X con PI 999 como en FH4/FH5). Falta comprobar: los números de marcha atrás/punto muerto (0 y 11 en FH4/FH5), la unidad de la temperatura de neumáticos (los 109–125 de la captura al salir de carrera cuadran con °F), si la gasolina baja, última/mejor vuelta tras una vuelta completa y la excepción de loopback de la versión de la Store.
+
 ## Las pantallas
 
 Se cambia de pantalla **deslizando** a los lados o tocando las **pestañas** de arriba (01 Conducción, 02 Botonera, 03 Música, 04 Retrovisor). La rueda dentada abre los Ajustes y el icono de barritas, el selector de temas.
@@ -62,8 +209,8 @@ Se cambia de pantalla **deslizando** a los lados o tocando las **pestañas** de 
 
 - **Luces de cambio** arriba: verdes, ámbar y rojas según suben las RPM; todas en **azul parpadeando = cambia ya**. La marcha se pone azul a la vez (y roja si estás en el corte). El punto de cambio se ajusta en `simdash.json` → `"lucesCambio"` (`"inicio"` y `"cambio"`, en fracción de las RPM máximas). Las RPM máximas salen del limitador real del coche (vía la app de CSP) o, si no, de AC.
 - **Reloj central**: RPM, **marcha** y **velocidad**. A los lados, barras de **freno** (izquierda) y **gas** (derecha).
-- **Neumáticos**: temperatura del núcleo (color: azul frío, verde en temperatura, ámbar/rojo pasados) y **presión** (toca el panel para cambiar entre psi y bar). Debajo, un **G‑metro**.
-- **Delta** contra tu mejor vuelta, tiempo de la vuelta actual, última, mejor y número de vueltas. AC clásico no da el delta: lo calcula simdash comparando con tu mejor vuelta en el mismo punto del circuito, así que aparece tras completar **una vuelta entera desde la línea** (la de salida de boxes no cuenta). En No Hesi no hay vueltas, así que ahí verás «—»; lo útil es el combustible.
+- **Neumáticos**: temperatura del núcleo (color: azul frío, verde en temperatura, ámbar/rojo pasados) y **presión** (toca el panel para cambiar entre psi y bar). Debajo, un **G‑metro**. Con Forza, que no manda presión, en su lugar el deslizamiento y el recorrido de suspensión de cada rueda (ver [Forza](#qué-funciona-con-forza-frente-a-ac)).
+- **Delta** contra tu mejor vuelta (con Forza, en su lugar potencia, par y turbo), tiempo de la vuelta actual, última, mejor y número de vueltas. AC clásico no da el delta: lo calcula simdash comparando con tu mejor vuelta en el mismo punto del circuito, así que aparece tras completar **una vuelta entera desde la línea** (la de salida de boxes no cuenta). En No Hesi no hay vueltas, así que ahí verás «—»; lo útil es el combustible.
 - **Combustible**: litros, barra del depósito, **consumo en L/100 km y autonomía en km** (la cifra que importa en autopista) y, si das vueltas, litros por vuelta y vueltas que te quedan.
 - **Testigos** abajo: intermitentes (parpadean al ritmo del coche), cortas, largas, antinieblas/extra A, warning, limpias (con su velocidad), limitador de boxes, TC y ABS (gris = activo esperando, ámbar = actuando ahora; el número es el nivel).
 
@@ -276,7 +423,7 @@ Si tu `simdash.json` es de antes, no trae `"obs"`: añádelo a mano (con simdash
 
 Cada botón es una acción con una combinación de teclas. simdash las pulsa con `SendInput` usando **scancodes** (como un teclado de verdad: lo ven tanto DirectInput como el resto de Windows), respetando tu distribución de teclado.
 
-Por defecto vienen las teclas **de fábrica de AC y de CSP**. Las acciones que no tienen tecla de fábrica usan **F13, F14, F15…**: son teclas que existen para Windows pero no en ningún teclado normal, así que nunca chocan con nada. Solo hay que asignarlas una vez en Content Manager (siguiente apartado).
+Por defecto vienen las teclas **de fábrica de AC y de CSP**. Las acciones que no tienen tecla de fábrica usan **F13, F14, F15…**: son teclas que existen para Windows pero no en ningún teclado normal, así que nunca chocan con nada. Solo hay que asignarlas una vez en Content Manager (siguiente apartado). Esta es la lista de AC (`"acciones"`); Forza tiene la suya, `"accionesForza"`: ver [Botonera de Forza](#botonera-de-forza).
 
 | Botón | Acción (`id`) | Tecla | De dónde sale |
 |---|---|---|---|
@@ -375,11 +522,34 @@ No conozco ningún ajuste de servidor que bloquee apps Lua de CSP; si algún ser
 - **Las teclas van a la ventana activa**: AC tiene que estar en primer plano. Si ejecutas AC/Content Manager **como administrador**, Windows no deja que un programa normal le pulse teclas: ejecuta simdash también como administrador (la consola avisa si pasa).
 - **Ráfagas/limitador/mirar atrás** no tienen tecla de fábrica: hay que asignarlas una vez (ver arriba).
 
+## Log
+
+simdash escribe un log pequeño junto al exe: `simdash-datos/simdash.log`. Lleva los eventos que sirven para encontrar un problema, nunca la telemetría de cada fotograma:
+
+- el arranque: versión, Windows, un resumen de `simdash.json` (la contraseña de OBS nunca se escribe, solo si hay una) y los puertos en los que escucha;
+- móviles que se conectan y desconectan, el juego encontrado o perdido (AC, Forza), el primer paquete de Forza, los cambios de `IsRaceOn` de Forza y los paquetes que no son Data Out (contados, unas pocas líneas como mucho);
+- **cada botón pulsado**: la acción, la botonera (AC o Forza), la tecla y el resultado (enviada, sin tecla, desconocida o el error de Windows), y la ventana que recibió la tecla;
+- OBS conectado o fallando, avisos y errores (con la traza de los errores inesperados).
+
+Cada línea lleva fecha, hora y nivel: `2026-05-20 21:04:13.120 INFO  Botón «mapa» [Forza] toque: M (posición US).` Antes de escribir se quita lo personal: tu usuario de Windows en las rutas pasa a `<usuario>`, las IP de la red solo conservan su último número (`x.x.x.37`) y lo que parezca `password=…` o `token=…` pasa a `***`. Si abres un issue, puedes adjuntarlo.
+
+Escribe en un búfer en memoria que pasa al disco cada segundo (los avisos y errores, en el acto). Al llegar a 2 MB se renombra a `simdash.1.log` y empieza otro; se guardan dos antiguos. En `simdash.json`:
+
+```json
+"log": { "activo": true, "nivel": "info", "maxMB": 2, "antiguos": 2 }
+```
+
+- `"activo"`: `false` no escribe nada.
+- `"nivel"`: `"error"`, `"aviso"` (avisos y errores), `"info"` (por defecto) o `"detalle"` (más detalle, para cuando persigues un problema).
+- `"maxMB"`, `"antiguos"`: tamaño antes de rotar y cuántos logs antiguos se guardan.
+
 ## Problemas típicos
 
 - **El móvil no carga la página**: misma Wi-Fi que el PC (no la de invitados: muchos routers aíslan a los invitados), red del PC como *privada*, regla de firewall (`simdash --firewall`). Prueba primero en el navegador del PC con `http://localhost:8080`.
-- **La página carga pero pone «Esperando a Assetto Corsa…»**: todavía no hay sesión en marcha. Se conecta solo al entrar en pista.
+- **La página carga pero pone «Esperando al juego» (o «Esperando a Assetto Corsa» con `"juego": "ac"`)**: todavía no hay sesión en marcha. Se conecta solo al entrar en pista.
+- **Forza: la página se queda en «Esperando al juego»**: Data Out apagado, o en el juego otra IP/puerto que en `simdash.json` (`127.0.0.1`, `5301`); Forza solo manda mientras conduces. Si la consola nunca dice `Forza: llega Data Out…` y tienes la versión de Microsoft Store, mira la excepción de loopback en [Forza Horizon](#firewall-y-versión-de-microsoft-store). Si dice `no puedo escuchar en …`, otro programa usa ese puerto: cámbialo en los dos sitios.
 - **Los botones vibran pero no pasa nada en el juego**: AC no está en primer plano; o la tecla de esa acción en CM no es la de `simdash.json`; o AC va como administrador y simdash no.
+- **¿Qué ha hecho un botón?** Mira `simdash-datos/simdash.log` ([Log](#log)): cada pulsación tiene una línea con la acción y su tecla, y otra con la ventana que la recibió (`⌨  M → ForzaHorizon6`). Si esa ventana no es el juego, el juego no tenía el foco.
 - **Botón que avisa «no tiene tecla»**: esa acción tiene `"teclas": ""` en `simdash.json`.
 - **Testigos de luces apagados**: falta la app de CSP o no está cargando (mira su ventana en el juego).
 - **La pantalla del móvil se apaga**: toca la pantalla una vez al abrirla (Chrome necesita un toque para activar el modo «siempre encendida»); con HTTPS va mejor.
@@ -393,7 +563,7 @@ No conozco ningún ajuste de servidor que bloquee apps Lua de CSP; si algún ser
 
 Lo que no se ha podido probar sin Windows, en el orden en que conviene hacerlo:
 
-1. Abrir `simdash.exe`, aceptar el firewall en **redes privadas**, abrir el QR en el móvil: sale «Esperando a Assetto Corsa…».
+1. Abrir `simdash.exe`, aceptar el firewall en **redes privadas**, abrir el QR en el móvil: sale «Esperando al juego» («Esperando a Assetto Corsa» con `"juego": "ac"`).
 2. Entrar en pista: velocidad, marcha, RPM, luces de cambio, neumáticos y combustible se mueven con el coche. Comprobar que las presiones/temperaturas cuadran con las de las apps de AC.
 3. En la consola de simdash: «App SimDash de CSP detectada». En el juego, la ventana SimDash dice «Enviando». Encender luces, largas, intermitentes, warning y limpias en el coche y ver los testigos en el móvil (también **online en No Hesi**).
 4. Botonera con AC en primer plano: luces, largas, intermitentes, warning, limpias, claxon (mantener), cámara, retrovisor virtual, TC/ABS. La consola enseña `⌨ tecla → acs` en cada pulsación.
@@ -421,9 +591,13 @@ dotnet run --project src/SimDash -f net10.0 -- --demo --dev
 # --web con ruta absoluta: «dotnet run» arranca el programa dentro de src/SimDash.
 dotnet run --project src/SimDash -f net10.0 -- --demo --puerto 18080 --web "$PWD/src/SimDash/web"
 dotnet run --project src/SimDash -f net10.0 -- --demo-rotar 20 --puerto 18080
+# Demo de Forza: el mismo coche, pasado por el lector de Data Out de Forza (sin testigos, gasolina en %, clase/PI/freno de mano)
+dotnet run --project src/SimDash -f net10.0 -- --demo-forza --puerto 18080
 
 # Tests: estructuras de memoria compartida contra volcados hechos a mano, teclas y scancodes, acciones, delta, consumo, config,
-# detección de marca/coche con ids de Kunos y de mods, prioridad de temas y temas fijados, idiomas y campos nuevos de los temas
+# detección de marca/coche con ids de Kunos y de mods, prioridad de temas y temas fijados, idiomas y campos nuevos de los temas,
+# paquetes Data Out de Forza hechos a mano (324/331/311/232 bytes y longitudes desconocidas), todos los campos contra una
+# captura real de FH6, el volcado y el reenvío, UDP local y la elección AC/Forza
 dotnet test
 # Tests de los idiomas de la web (elegir idioma, inglés de reserva) con Node
 cd tools && npm test

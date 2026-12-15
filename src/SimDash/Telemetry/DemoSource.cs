@@ -229,6 +229,7 @@ public sealed class DemoSource(double rotateSeconds = 0) : ITelemetrySource, ICa
         ref var g = ref f.Graphics;
         ref var s = ref f.Static;
 
+        f.Game = Game.Ac;
         p.PacketId = ++_packet;
         p.Gas = (float)(_shiftTimer > 0 ? 0 : _throttle);
         p.Brake = (float)_brake;

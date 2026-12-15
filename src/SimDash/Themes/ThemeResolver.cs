@@ -98,7 +98,7 @@ public sealed class BrandDetector(ThemeCatalog catalog)
 public sealed record ThemeWhy(string Code, string? Car = null, string? Brand = null, string? From = null, string? CarId = null)
 {
     public const string ManualCode = "manual", PinnedCode = "pinned", NoCarCode = "noCar", CarCode = "car", BrandCode = "brand",
-        UnknownBrandCode = "unknownBrand", NoBrandCode = "noBrand";
+        UnknownBrandCode = "unknownBrand", NoBrandCode = "noBrand", ForzaCode = "forza";
     /// <summary>De dónde salió la marca: "ui" (ui_car.json) o "id" (deducida del id del coche).</summary>
     public const string FromUi = "ui", FromId = "id";
 
@@ -113,6 +113,7 @@ public sealed record ThemeWhy(string Code, string? Car = null, string? Brand = n
             CarCode => $"Coche reconocido: {Car} (marca {Brand}, {from}).",
             BrandCode => $"Marca {Brand} ({from}).",
             UnknownBrandCode => $"La marca «{Brand}» no tiene tema propio.",
+            ForzaCode => "Forza no dice la marca del coche (solo su número): tema por defecto, o elige uno y fíjalo para este coche.",
             _ => $"No reconozco la marca de «{CarId}».",
         };
     }
@@ -135,9 +136,16 @@ public sealed class ThemeResolver(ThemeCatalog catalog)
 
     public ThemeCatalog Catalog => catalog;
 
+    /// <summary>Coches de Forza: "forza_" + su número (CarOrdinal). No hay marca que deducir.</summary>
+    public const string ForzaIdPrefix = "forza_";
+
+    public static bool IsForzaId(string? carId) =>
+        carId is not null && carId.StartsWith(ForzaIdPrefix, StringComparison.Ordinal)
+        && int.TryParse(carId.AsSpan(ForzaIdPrefix.Length), System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out _);
+
     public ThemeChoice Resolve(string carId, CarUiInfo? ui, string? pinnedId = null, string? manualId = null)
     {
-        var brand = string.IsNullOrWhiteSpace(carId) ? BrandMatch.None : _brands.Detect(carId, ui);
+        var brand = string.IsNullOrWhiteSpace(carId) || IsForzaId(carId) ? BrandMatch.None : _brands.Detect(carId, ui);
         var (auto, reason, why) = Automatic(carId, ui, brand);
 
         if (catalog.Find(manualId) is { } manual)
@@ -150,6 +158,7 @@ public sealed class ThemeResolver(ThemeCatalog catalog)
     private (ThemeDef, string, ThemeWhy) Automatic(string carId, CarUiInfo? ui, BrandMatch brand)
     {
         if (string.IsNullOrWhiteSpace(carId)) return (catalog.Default, Default, new ThemeWhy(ThemeWhy.NoCarCode));
+        if (IsForzaId(carId)) return (catalog.Default, Default, new ThemeWhy(ThemeWhy.ForzaCode, null, null, null, carId));
 
         string from = brand.Source == BrandMatch.FromUi ? ThemeWhy.FromUi : ThemeWhy.FromId;
         if (brand.BrandId is not null)

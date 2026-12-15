@@ -32,6 +32,9 @@ public sealed class ClientHub
 
     public void SetInfo(byte[] info) => SetSticky("info", info);
 
+    /// <summary>El último mensaje de ese tipo que recibiría un móvil al conectarse (para los tests).</summary>
+    internal byte[]? Sticky(string kind) => _sticky.TryGetValue(kind, out var m) ? m : null;
+
     public void SetSticky(string kind, byte[] message)
     {
         _sticky[kind] = message;
@@ -156,6 +159,7 @@ public sealed class ClientHub
             {
                 var r = t.IsCompletedSuccessfully ? t.Result : new ObsReply(false, $"OBS: {t.Exception?.GetBaseException().Message}", Code: "error", Arg: t.Exception?.GetBaseException().Message);
                 if (t.IsFaulted) Log.Warn($"OBS: {t.Exception!.GetBaseException().Message}");
+                else Log.File($"Botón OBS «{Log.Safe(cmdName)}» → {(r.Ok ? "hecho" : "falla")}{(r.Ok ? "" : $": {r.Message}")}.", r.Ok ? FileLogLevel.Info : FileLogLevel.Warn);
                 later?.Invoke(client, ObsService.SerializeReply(cmdName, r));
             }, TaskScheduler.Default);
             return null;

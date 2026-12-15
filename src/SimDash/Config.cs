@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SimDash.Telemetry;
 
 namespace SimDash;
 
@@ -38,7 +39,42 @@ public sealed class SimDashConfig
 
     [JsonPropertyName("obs")] public ObsConfig Obs { get; set; } = new();
 
+    /// <summary>Qué juego leer: "auto" (Forza si llegan sus paquetes; si no, Assetto Corsa), "ac" o "forza".</summary>
+    [JsonPropertyName("juego")] public GameMode Game { get; set; } = GameMode.Auto;
+
+    [JsonPropertyName("forza")] public ForzaConfig Forza { get; set; } = new();
+
+    /// <summary>Log a fichero (simdash-datos/simdash.log junto al exe): eventos, nunca telemetría. Ver README → Log.</summary>
+    [JsonPropertyName("log")] public LogConfig Log { get; set; } = new();
+
     [JsonPropertyName("acciones")] public List<ActionConfig> Actions { get; set; } = DefaultActions();
+
+    /// <summary>
+    /// Botonera de Forza: se enseña en el móvil cuando el juego que se lee es Forza (con AC, la de "acciones"). Mismo
+    /// formato. Si falta en un simdash.json antiguo, se añade con las teclas de fábrica de Forza Horizon 6.
+    /// </summary>
+    [JsonPropertyName("accionesForza")] public List<ActionConfig> ForzaActions { get; set; } = DefaultForzaActions();
+
+    /// <summary>
+    /// Botones de menú de Forza (Esc, Espacio, flechas), nuevos en la botonera: se añaden al final de un
+    /// "accionesForza" que ya existía y no los tenía. Los que ya estén (por id, p. ej. añadidos a mano) no se duplican.
+    /// Para no verlos, "visible": false (si se borran, vuelven al arrancar). Devuelve cuántos se han añadido.
+    /// </summary>
+    public int AddMissingMenuActions()
+    {
+        var have = new HashSet<string>(ForzaActions.Select(a => a.Id), StringComparer.OrdinalIgnoreCase);
+        var missing = DefaultForzaActions().Where(a => MenuActionIds.Contains(a.Id) && !have.Contains(a.Id)).ToList();
+        ForzaActions.AddRange(missing);
+        return missing.Count;
+    }
+
+    /// <summary>Cuántos botones de menú añadió <see cref="LoadOrCreate(string, out bool, out bool)"/> (para decirlo en consola).</summary>
+    [JsonIgnore] public int AddedMenuActions { get; private set; }
+
+    public static readonly string[] MenuActionIds = ["menu_esc", "menu_espacio", "menu_arriba", "menu_abajo", "menu_izq", "menu_der"];
+
+    /// <summary>La botonera del juego que se está leyendo.</summary>
+    public List<ActionConfig> ActionsFor(Telemetry.Game game) => game == Telemetry.Game.Forza ? ForzaActions : Actions;
 
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -50,8 +86,15 @@ public sealed class SimDashConfig
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public static SimDashConfig LoadOrCreate(string path, out bool created)
+    public static SimDashConfig LoadOrCreate(string path, out bool created) => LoadOrCreate(path, out created, out _);
+
+    /// <param name="addedForza">
+    /// El fichero no tenía "accionesForza" (es de antes de la botonera de Forza) y se ha reescrito con ella. Al
+    /// reescribirlo se pierden sus comentarios, como cuando se guarda algo desde el móvil.
+    /// </param>
+    public static SimDashConfig LoadOrCreate(string path, out bool created, out bool addedForza)
     {
+        addedForza = false;
         created = !File.Exists(path);
         if (created)
         {
@@ -59,15 +102,31 @@ public sealed class SimDashConfig
             File.WriteAllText(path, JsonSerializer.Serialize(fresh, JsonOptions));
             return fresh;
         }
+        SimDashConfig config;
+        string text = File.ReadAllText(path);
         try
         {
-            return (JsonSerializer.Deserialize<SimDashConfig>(File.ReadAllText(path), JsonOptions)
+            config = (JsonSerializer.Deserialize<SimDashConfig>(text, JsonOptions)
                 ?? throw new ConfigException($"{path} está vacío.")).Normalized();
         }
         catch (JsonException e)
         {
             throw new ConfigException($"{path} no es JSON válido (línea {e.LineNumber + 1}): {e.Message}");
         }
+        if (!HasProperty(text, "accionesForza"))
+        {
+            config.Save(path);
+            addedForza = true;
+        }
+        else if ((config.AddedMenuActions = config.AddMissingMenuActions()) > 0) config.Save(path);
+        return config;
+    }
+
+    private static bool HasProperty(string json, string name)
+    {
+        using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        return doc.RootElement.ValueKind == JsonValueKind.Object
+            && doc.RootElement.EnumerateObject().Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -86,15 +145,27 @@ public sealed class SimDashConfig
         Obs.Host ??= "127.0.0.1";
         Obs.Password ??= "";
         Obs.Mic ??= "";
-        Actions ??= DefaultActions();
-        Actions.RemoveAll(a => a is null);
-        foreach (var a in Actions)
+        Forza ??= new();
+        Log ??= new();
+        Forza.Host ??= "127.0.0.1";
+        Forza.Forward ??= "";
+        Forza.DumpPackets = Math.Clamp(Forza.DumpPackets, 0, 100_000);
+        Actions = NormalizedActions(Actions, DefaultActions);
+        ForzaActions = NormalizedActions(ForzaActions, DefaultForzaActions);
+        return this;
+    }
+
+    private static List<ActionConfig> NormalizedActions(List<ActionConfig>? list, Func<List<ActionConfig>> defaults)
+    {
+        list ??= defaults();
+        list.RemoveAll(a => a is null);
+        foreach (var a in list)
         {
             a.Id ??= "";
             a.Name ??= "";
             a.Keys ??= "";
         }
-        return this;
+        return list;
     }
 
     private static readonly Lock SaveGate = new();
@@ -110,8 +181,9 @@ public sealed class SimDashConfig
         }
     }
 
-    private static readonly Dictionary<string, string> DefaultNames =
-        DefaultActions().ToDictionary(a => a.Id, a => a.Name, StringComparer.Ordinal);
+    // Las dos botoneras comparten algunos ids (claxon, camara, mirar_atras) con el mismo nombre de fábrica: un test lo vigila.
+    private static readonly Dictionary<string, string> DefaultNames = DefaultActions().Concat(DefaultForzaActions())
+        .DistinctBy(a => a.Id, StringComparer.Ordinal).ToDictionary(a => a.Id, a => a.Name, StringComparer.Ordinal);
 
     /// <summary>
     /// ¿Es el nombre de fábrica de una acción incluida? (Los de simdash.json que nadie ha cambiado.) Entonces el
@@ -149,6 +221,51 @@ public sealed class SimDashConfig
         new("abs_mas", "ABS +", "Ctrl+A", note: "AC · ABS arriba (Ctrl+A)"),
         new("abs_menos", "ABS −", "Ctrl+Shift+A", note: "AC · ABS abajo (Ctrl+Shift+A)"),
         new("guardar_clip", "Clip CSP", "Ctrl+Shift+S", note: "CSP · Guarda la repetición de AC de los últimos 30 s (Ctrl+Shift+S). El clip de vídeo de OBS va aparte (pantalla OBS)"),
+    ];
+
+    /// <summary>
+    /// Botonera de Forza: las teclas de fábrica de Forza Horizon 6 en teclado (techwiser.com/forza-horizon-6-controls,
+    /// mayo de 2026). Se comprueban en el juego en Ajustes → Controles → Cambiar asignación. FH6 no trae tecla de
+    /// luces ni de GPS, así que no van; quedan tres huecos «Personalizado» para lo que cada uno asigne.
+    /// Teclado y no mando virtual: con un volante conectado, Forza cambia de dispositivo activo (y de perfil de
+    /// controles) en cuanto ve un botón de mando; el teclado convive con el volante.
+    /// </summary>
+    public static List<ActionConfig> DefaultForzaActions() =>
+    [
+        new("claxon", "Claxon", "H", ActionMode.Hold, note: "FH6 · Horn (H)"),
+        new("rebobinar", "Rebobinar", "R", ActionMode.Hold, note: "FH6 · Rewind (R)"),
+        new("ping", "Ping / ChaseBreaker", "R", note: "FH6 · Ping / ChaseBreaker (R, la misma que rebobinar: el juego usa una u otra según el momento)"),
+        new("camara", "Cámara", "Tab", note: "FH6 · Change camera (Tab)"),
+        new("mirar_atras", "Mirar atrás", "Down", ActionMode.Hold, note: "FH6 · Look back (↓)"),
+        new("mirar_izq", "Mirar izquierda", "Left", ActionMode.Hold, note: "FH6 · Look left (←)"),
+        new("mirar_der", "Mirar derecha", "Right", ActionMode.Hold, note: "FH6 · Look right (→)"),
+        new("freno_mano", "Freno de mano", "Space", ActionMode.Hold, note: "FH6 · Handbrake (Espacio)"),
+        new("modo_foto", "Modo foto", "P", note: "FH6 · Photo mode (P)"),
+        new("mapa", "Mapa", "M", note: "FH6 · Map (M)"),
+        new("mini_clasificacion", "Mini clasificación", "L", note: "FH6 · Mini leaderboard (L)"),
+        new("telemetria", "Telemetría", "T", note: "FH6 · Telemetry (T)"),
+        new("telemetria_ant", "Telemetría anterior", "PageDown", note: "FH6 · Previous telemetry page (AvPág)"),
+        new("telemetria_sig", "Telemetría siguiente", "PageUp", note: "FH6 · Next telemetry page (RePág)"),
+        new("anna", "ANNA", "C", note: "FH6 · ANNA (C)"),
+        new("forza_link", "Forza Link", "V", note: "FH6 · Forza Link (V)"),
+        new("opcion_1", "Opción 1", "1", note: "FH6 · ANNA / Forza Link: opción 1 (1)"),
+        new("opcion_2", "Opción 2", "2", note: "FH6 · ANNA / Forza Link: opción 2 (2)"),
+        new("opcion_3", "Opción 3", "3", note: "FH6 · ANNA / Forza Link: opción 3 (3)"),
+        new("opcion_4", "Opción 4", "4", note: "FH6 · ANNA / Forza Link: opción 4 (4)"),
+        new("capota", "Capota", "G", note: "FH6 · Convertible roof (G)"),
+        new("radio_sig", "Radio siguiente", "Oemplus", note: "FH6 · Next radio station (=)"),
+        new("radio_ant", "Radio anterior", "OemMinus", note: "FH6 · Previous radio station (-)"),
+        new("activar", "Activar", "Enter", note: "FH6 · Activate (Intro)"),
+        // Menús: Forza no manda datos en ellos, pero su botonera sigue activa mientras el juego esté abierto.
+        new("menu_esc", "Atrás / Pausa", "Escape", note: "Menús · Atrás y menú de pausa (Esc)"),
+        new("menu_espacio", "Espacio", "Space", note: "Menús · Espacio (en carrera es el freno de mano)"),
+        new("menu_arriba", "Arriba", "Up", note: "Menús · Flecha arriba"),
+        new("menu_abajo", "Abajo", "Down", note: "Menús · Flecha abajo (en carrera, mirar atrás)"),
+        new("menu_izq", "Izquierda", "Left", note: "Menús · Flecha izquierda (en carrera, mirar a la izquierda)"),
+        new("menu_der", "Derecha", "Right", note: "Menús · Flecha derecha (en carrera, mirar a la derecha)"),
+        new("personalizado_1", "Personalizado 1", "", note: "Sin tecla: pon aquí una que hayas asignado en el juego"),
+        new("personalizado_2", "Personalizado 2", "", note: "Sin tecla: pon aquí una que hayas asignado en el juego"),
+        new("personalizado_3", "Personalizado 3", "", note: "Sin tecla: pon aquí una que hayas asignado en el juego"),
     ];
 }
 
@@ -201,6 +318,42 @@ public sealed class ObsConfig
     [JsonPropertyName("password")] public string Password { get; set; } = "";
     /// <summary>Entrada de audio que silencia el botón Micro. Vacío = la de Mic/Aux de OBS o la primera captura de entrada de audio.</summary>
     [JsonPropertyName("micro")] public string Mic { get; set; } = "";
+}
+
+/// <summary>
+/// Forza Horizon/Motorsport: el juego manda la telemetría («Data Out») por UDP a esta IP y puerto. Hay que poner los
+/// mismos en el juego (Ajustes → HUD y juego). Ver README → Forza Horizon.
+/// </summary>
+public sealed class ForzaConfig
+{
+    /// <summary>Escuchar a Forza en el modo automático. Con "juego": "forza" se escucha siempre.</summary>
+    [JsonPropertyName("activo")] public bool Enabled { get; set; } = true;
+    /// <summary>IP local en la que escuchar. 127.0.0.1 si Forza va en este mismo PC; "0.0.0.0" para recibir de otro.</summary>
+    [JsonPropertyName("ip")] public string Host { get; set; } = "127.0.0.1";
+    /// <summary>
+    /// 5301 y no el 5300 de siempre: la documentación oficial de FH6 pide evitar del 5200 al 5300, porque el juego
+    /// abre ahí su propio socket de salida.
+    /// </summary>
+    [JsonPropertyName("puerto")] public int Port { get; set; } = 5301;
+
+    /// <summary>
+    /// Las teclas de "accionesForza" se pulsan por posición, como en un teclado US: Forza lee scancodes (la tecla
+    /// física), no el carácter. Así su «=» de fábrica es la tecla a la izquierda de Retroceso también en un teclado
+    /// español. false = la tecla que escribe ese carácter con tu distribución, como en la botonera de AC.
+    /// </summary>
+    [JsonPropertyName("teclasPorPosicion")] public bool KeysByPosition { get; set; } = true;
+
+    /// <summary>
+    /// "IP:puerto" al que reenviar cada paquete tal cual (otra app de telemetría a la vez que simdash, porque el
+    /// juego solo manda a un sitio). Vacío = no se reenvía.
+    /// </summary>
+    [JsonPropertyName("reenviar")] public string Forward { get; set; } = "";
+
+    /// <summary>
+    /// Guardar los N primeros paquetes con el coche en marcha en simdash-datos/forza-muestras-FECHA.bin, con un
+    /// resumen de qué campos traen datos en el .txt de al lado. 0 = no (por defecto). También --volcar-forza N.
+    /// </summary>
+    [JsonPropertyName("volcarPaquetes")] public int DumpPackets { get; set; }
 }
 
 public sealed class VirtualPadConfig

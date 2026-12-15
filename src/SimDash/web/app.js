@@ -76,11 +76,24 @@ const ICONS = {
   limitador: 'i-pit', extra_a: 'i-fog', camara: 'i-camera', retrovisor: 'i-mirror', mirar_atras: 'i-back',
   guardar_clip: 'i-clip', tc_mas: 'i-tc', tc_menos: 'i-tc', abs_mas: 'i-abs', abs_menos: 'i-abs',
   obs_clip: 'i-clip', obs_rec: 'i-rec',
+  // Botonera de Forza (las que comparten id con AC, como claxon o camara, ya están arriba).
+  rebobinar: 'i-replay', freno_mano: 'i-handbrake', mirar_izq: 'i-left', mirar_der: 'i-right',
+  radio_sig: 'i-next', radio_ant: 'i-prev', modo_foto: 'i-camera',
+  // Menús de Forza: por id, así salen igual en los añadidos a mano con otro nombre.
+  menu_arriba: 'i-up', menu_abajo: 'i-down', menu_izq: 'i-left', menu_der: 'i-right', menu_espacio: 'i-space',
 };
 const COLORS = {
   luces: 'green', largas: 'blue', rafagas: 'blue', intermitente_izq: 'green', intermitente_der: 'green', warning: 'red',
   claxon: 'cyan', limitador: 'amber', extra_a: 'green', limpias_mas: 'cyan', limpias_menos: 'cyan',
   obs_clip: 'cyan', obs_rec: 'red',
+  rebobinar: 'cyan', freno_mano: 'red', anna: 'blue', forza_link: 'blue', activar: 'green',
+};
+// Texto corto de los botones sin icono que, con las tres primeras letras, saldrían iguales (solo con el nombre de fábrica).
+// Esc de los menús de Forza: se lee igual con cualquier nombre (también el añadido a mano con ese id). Flechas y espacio: ICONS.
+const SHORT_ALWAYS = { menu_esc: 'ESC' };
+const SHORT = {
+  opcion_1: '1', opcion_2: '2', opcion_3: '3', opcion_4: '4', telemetria_ant: 'T−', telemetria_sig: 'T+',
+  personalizado_1: 'P1', personalizado_2: 'P2', personalizado_3: 'P3',
 };
 // Botones de OBS al final de la botonera (no son teclas: van por obs-websocket). Nombres: action.obs_* en lang/*.json.
 const OBS_BUTTONS = [
@@ -97,6 +110,8 @@ const state = {
   prefs: loadPrefs(),
   pressed: new Set(),
   cspHintShown: false,
+  sledHintShown: false,
+  fzPeak: { car: '', kw: 0 },
   themes: new Map(), // id → tema (temas/*.json del PC)
   theme: null, // {t:"tema"}: cuál se aplica y por qué
   appliedTheme: '',
@@ -180,10 +195,34 @@ function onInfo(m) {
   state.info = m;
   setText($('car'), m.car ? `${m.car}${m.track ? ' · ' + m.track : ''}` : 'simdash');
   buildButtons(m.actions || []);
-  $('aboutInfo').textContent = tr('settings.about', { version: m.version || '', source: tr(m.source === 'demo' ? 'source.demo' : 'source.ac') });
+  $('aboutInfo').textContent = tr('settings.about', { version: m.version || '', source: sourceText(m) });
   lastMaxRpm = 0;
   schedule();
 }
+
+/** De dónde lee el PC, para «Ajustes». Los PCs con un simdash anterior solo mandan "source" ("demo" o "ac"). */
+function sourceText(m) {
+  const game = m.game || m.wait || 'ac';
+  if (m.source === 'demo') return game === 'forza' ? tr('source.demoForza') : tr('source.demo');
+  if (game === 'forza') return tr('source.forza');
+  if (game === 'auto') return tr('source.auto');
+  return tr('source.ac');
+}
+
+/** Pantalla de espera según a qué juego espera el PC ("wait": ac, forza o auto). */
+function waitTexts() {
+  const info = state.info || {};
+  const port = info.forzaPort || 5301;
+  // Forza abierto pero en un menú o en pausa: no manda datos, pero su botonera sigue activa.
+  if (info.forzaOpen) return [tr('off.forzaMenuTitle'), tr('off.forzaMenuText')];
+  if (info.wait === 'forza') return [tr('off.waitTitleForza'), tr('off.waitTextForza', { port })];
+  if (info.wait === 'auto') return [tr('off.waitTitleAuto'), tr('off.waitTextAuto', { port })];
+  return [tr('off.waitTitle'), tr('off.waitText')];
+}
+
+// Clases de Forza con los colores del juego (Horizon: D…X; Motorsport: E…X).
+const CLASS_COLORS = { E: '#9aa0a6', D: '#3cc3ff', C: '#ffd21f', B: '#ff8a1e', A: '#ff3b3b', S: '#b45cff', S1: '#b45cff', S2: '#3f6bff', R: '#3f6bff', P: '#2bd96b', X: '#2bd96b' };
+const DRIVETRAINS = ['FWD', 'RWD', 'AWD'];
 
 const buttons = new Map(); // id → { el, action, badge }
 
@@ -206,7 +245,7 @@ function buildButtons(actions) {
     } else {
       const t = document.createElement('span');
       t.className = 'txt';
-      t.textContent = name.slice(0, 3).toUpperCase();
+      t.textContent = SHORT_ALWAYS[a.id] || (a.builtin && SHORT[a.id]) || name.slice(0, 3).toUpperCase();
       el.append(t);
     }
     const label = document.createElement('span');
@@ -381,7 +420,10 @@ function tempColor(t) {
   return '#ff2d2d';
 }
 
-const tyreEls = [...document.querySelectorAll('.tyre')].map((el) => ({ el, t: el.querySelector('b'), p: el.querySelector('span') }));
+const tyreEls = [...document.querySelectorAll('.tyre')].map((el) => ({ el, t: el.querySelector('b'), p: el.querySelector('span'), su: el.querySelector('.susp') }));
+
+/** Deslizamiento combinado de Forza (0 agarre, 1 al límite, más de 1 patinando) → clase del texto. */
+function slipClass(v) { return v >= 1 ? 'slip-high' : v >= 0.6 ? 'slip-mid' : ''; }
 const tt = {
   left: $('ttLeft'), right: $('ttRight'), low: $('ttLow'), high: $('ttHigh'), fog: $('ttFog'), hazard: $('ttHazard'),
   wiper: $('ttWiper'), pit: $('ttPit'), tc: $('ttTc'), abs: $('ttAbs'),
@@ -396,8 +438,20 @@ function render() {
     setText($('offlineTitle'), tr('off.linkTitle'));
     setText($('offlineText'), tr('off.linkText'));
   } else {
-    setText($('offlineTitle'), tr('off.waitTitle'));
-    setText($('offlineText'), tr('off.waitText'));
+    const [title, text] = waitTexts();
+    setText($('offlineTitle'), title);
+    setText($('offlineText'), text);
+  }
+  // Juego que se está leyendo: "gm" en cada mensaje (los PCs anteriores no lo mandan: eran siempre AC).
+  const game = on ? (t.gm === 'forza' ? 'forza' : 'ac') : '';
+  if (document.body.dataset.game !== game) document.body.dataset.game = game;
+  const chip = $('game');
+  chip.hidden = !game;
+  if (game && chip._g !== `${game}|${i18n.lang}`) {
+    chip._g = `${game}|${i18n.lang}`;
+    chip.textContent = game === 'forza' ? 'FORZA' : 'AC';
+    chip.className = `game-chip ${game}`;
+    chip.title = tr(game === 'forza' ? 'game.forza' : 'game.ac');
   }
   if (!on) { renderButtons(null); return; }
 
@@ -432,13 +486,23 @@ function render() {
   $('pedThrottle').style.height = `${Math.round(t.thr * 100)}%`;
   $('pedBrake').style.height = `${Math.round(t.brk * 100)}%`;
 
-  // Neumáticos
+  // Neumáticos. Forza no manda presiones: bajo la temperatura va el deslizamiento y al lado la suspensión.
   const bar = state.prefs.bar;
-  setText($('tyreUnit'), bar ? 'bar' : 'psi');
+  const fzTyres = game === 'forza' && Array.isArray(t.sl);
+  setText($('tyreUnit'), fzTyres ? tr('drive.slip') : bar ? 'bar' : 'psi');
   for (let i = 0; i < 4; i++) {
     const temp = t.tt[i], psi = t.tp[i];
     setText(tyreEls[i].t, temp > 1 ? `${Math.round(temp)}°` : '--°');
-    setText(tyreEls[i].p, psi > 1 ? (bar ? (psi * 0.0689476).toFixed(2) : psi.toFixed(1)) : '--');
+    if (fzTyres) {
+      const sl = t.sl[i] || 0, su = Array.isArray(t.su) ? t.su[i] || 0 : 0;
+      setText(tyreEls[i].p, sl.toFixed(2));
+      tyreEls[i].p.className = slipClass(sl);
+      tyreEls[i].su.style.height = `${Math.round(su * 84)}%`;
+      setClass(tyreEls[i].su, 'bottom', su >= 0.95);
+    } else {
+      setText(tyreEls[i].p, psi > 1 ? (bar ? (psi * 0.0689476).toFixed(2) : psi.toFixed(1)) : '--');
+      if (tyreEls[i].p.className) tyreEls[i].p.className = '';
+    }
     const c = tempColor(temp);
     if (tyreEls[i].el._c !== c) { tyreEls[i].el._c = c; tyreEls[i].el.style.setProperty('--t', c); setClass(tyreEls[i].el, 'cold', !(temp > 1)); }
   }
@@ -468,17 +532,27 @@ function render() {
   setText($('tCur'), fmtLap(t.cur));
   setText($('tLast'), fmtLap(t.last));
   setText($('tBest'), fmtLap(t.best));
-  setText($('lapCount'), t.nlaps > 0 ? `${t.laps}/${t.nlaps}` : String(t.laps));
+  const laps = t.nlaps > 0 ? `${t.laps}/${t.nlaps}` : String(t.laps);
+  // Forza: la posición en la carrera junto a las vueltas (en libre es 0 y no se pone).
+  setText($('lapCount'), t.gm === 'forza' && t.pos > 0 ? `${laps} · P${t.pos}` : laps);
 
-  // Combustible
-  setText($('fuel'), `${t.fuel.toFixed(1)} L`);
+  // Combustible (Forza lo da en % del depósito: "fu":"%"; sin el formato Dash no hay dato)
+  const pct = t.fu === '%';
+  setText($('fuel'), pct ? (t.fmax > 0 ? `${Math.round(t.fuel)} %` : '-- %') : `${t.fuel.toFixed(1)} L`);
   const ff = t.fmax > 0 ? t.fuel / t.fmax : 0;
   $('fuelBar').style.width = `${Math.round(ff * 100)}%`;
-  setClass($('fuelBar').parentElement, 'low', ff < 0.1);
+  setClass($('fuelBar').parentElement, 'low', t.fmax > 0 && ff < 0.1);
   const lines = [];
-  if (t.l100 > 0) lines.push(tr('drive.range', { km: Math.round(t.fuel / t.l100 * 100), l100: t.l100.toFixed(1) }));
-  if (t.fpl > 0) lines.push(tr('drive.lapsLeft', { laps: (t.fuel / t.fpl).toFixed(1), fpl: t.fpl.toFixed(2) }));
-  setText($('fuelInfo'), lines.join('\n') || tr('drive.calc'));
+  if (t.l100 > 0) {
+    const km = Math.round(t.fuel / t.l100 * 100);
+    lines.push(pct ? tr('drive.rangePct', { km, p100: t.l100.toFixed(1) }) : tr('drive.range', { km, l100: t.l100.toFixed(1) }));
+  }
+  if (t.fpl > 0) {
+    const laps = (t.fuel / t.fpl).toFixed(1);
+    lines.push(pct ? tr('drive.lapsLeftPct', { laps, fpl: t.fpl.toFixed(2) }) : tr('drive.lapsLeft', { laps, fpl: t.fpl.toFixed(2) }));
+  }
+  // En % (Forza) no se dice «calculando»: en muchas pruebas de Horizon la gasolina no baja nunca.
+  setText($('fuelInfo'), lines.join('\n') || (t.fmax > 0 && !pct ? tr('drive.calc') : ''));
 
   // Testigos
   const csp = !!t.csp;
@@ -496,12 +570,58 @@ function render() {
   setTelltaleAid(tt.tc, t.tc, csp && t.tci, csp && t.tcms > 0 ? t.tcm : null, $('tcMode'));
   setTelltaleAid(tt.abs, t.abs, csp && t.absi, csp && t.absms > 0 ? t.absm : null, $('absMode'));
 
-  if (!csp && !state.cspHintShown && state.info && state.info.source !== 'demo') {
+  // Forza: clase/PI, freno de mano y tracción en lugar de los testigos de AC/CSP.
+  if (game === 'forza') {
+    const fz = (state.info && state.info.forza) || {};
+    const cls = $('fzClass');
+    setText(cls, fz.cls || '');
+    cls.hidden = !fz.cls;
+    $('ttClass').style.setProperty('--cls', CLASS_COLORS[fz.cls] || 'var(--line)');
+    setText($('fzPi'), fz.pi > 0 ? String(fz.pi) : '');
+    setText($('fzDrive'), DRIVETRAINS[fz.dt] || '');
+    setClass($('ttHandbrake'), 'on', t.hbk > 0.1);
+    renderForzaPower(t, fz);
+    const steer = Math.max(-1, Math.min(1, t.str || 0));
+    const sb = $('steerBar');
+    sb.style.width = `${Math.abs(steer) * 50}%`;
+    sb.style.left = steer < 0 ? `${50 + steer * 50}%` : '50%';
+    $('clutchBar').style.height = `${Math.round((t.clu || 0) * 100)}%`;
+    if (!state.prefs.fzNoPressure && Array.isArray(t.sl)) {
+      state.prefs.fzNoPressure = true;
+      savePrefs();
+      toast(tr('forza.noPressure'), 9000);
+    }
+    if (t.sled && !state.sledHintShown) {
+      state.sledHintShown = true;
+      toast(tr('forza.sled'), 7000);
+    }
+  } else if (!csp && !state.cspHintShown && state.info && state.info.source !== 'demo') {
     state.cspHintShown = true;
     toast(tr('csp.hint'), 6000);
   }
 
   renderButtons(t);
+}
+
+/** Forza: potencia (CV/hp o kW, se cambia tocando), par y turbo, con una barra sobre lo máximo visto en este coche. */
+function renderForzaPower(t, fz) {
+  if (t.kw === undefined) {
+    setText($('pwr'), '--');
+    setText($('pwrSub'), '');
+    $('pwrBar').style.width = '0';
+    return;
+  }
+  const kwUnit = !!state.prefs.kw;
+  const car = `${fz.ord || ''}|${fz.pi || ''}`;
+  if (state.fzPeak.car !== car) state.fzPeak = { car, kw: 0 };
+  const kw = Math.max(0, t.kw);
+  if (kw > state.fzPeak.kw) state.fzPeak.kw = kw;
+  setText($('pwrUnit'), kwUnit ? tr('unit.kw') : tr('unit.hp'));
+  setText($('pwr'), String(Math.round(kwUnit ? kw : kw * 1.35962)));
+  const parts = [`${Math.max(0, Math.round(t.nm || 0))} N·m`];
+  if (t.turbo > 0.05) parts.push(`${t.turbo.toFixed(2)} bar`);
+  setText($('pwrSub'), parts.join(' · '));
+  $('pwrBar').style.width = `${state.fzPeak.kw > 0 ? Math.round(kw / state.fzPeak.kw * 100) : 0}%`;
 }
 
 function setTelltaleAid(el, enabled, active, mode, modeEl) {
@@ -1224,7 +1344,8 @@ async function renderInstallInfo() {
   const t = state.tel;
   const parts = [];
   // [clase, html]: «ok» y «warn» pintan la raya de la izquierda en verde o ámbar (nada de emojis).
-  if (t && t.on) parts.push(t.csp ? ['ok', tr('install.cspOk')] : ['warn', tr('install.cspMissing')]);
+  if (t && t.on && t.gm === 'forza') parts.push(['', tr('install.forza')]);
+  else if (t && t.on) parts.push(t.csp ? ['ok', tr('install.cspOk')] : ['warn', tr('install.cspMissing')]);
   if (isStandalone()) {
     parts.push(['ok', tr('install.standalone')]);
   } else if (window.isSecureContext) {
@@ -1245,6 +1366,7 @@ $('optBar').addEventListener('change', (e) => { state.prefs.bar = e.target.check
 $('optVibrate').addEventListener('change', (e) => { state.prefs.vibrate = e.target.checked; savePrefs(); });
 $('optWake').addEventListener('change', (e) => { state.prefs.wake = e.target.checked; savePrefs(); keepAwake(); });
 $('tyrePanel').addEventListener('click', () => { state.prefs.bar = !state.prefs.bar; savePrefs(); schedule(); });
+$('powerBox').addEventListener('click', () => { state.prefs.kw = !state.prefs.kw; savePrefs(); schedule(); });
 
 // ---------------------------------------------------------------- avisos
 let toastTimer = 0;
