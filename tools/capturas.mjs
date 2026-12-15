@@ -6,6 +6,7 @@
 // Usa el Chromium del sistema sin GPU (--disable-gpu): nada de aceleración gráfica.
 // CHROMIUM=ruta elige el navegador (en Windows, por defecto, el Edge instalado).
 // Las capturas salen en inglés; SHOTS=idiomas saca además una en español, alemán y francés.
+// SHOTS=layouts: los layouts de la botonera (FORZA=http://localhost:18081 con otro simdash --demo-forza para los de Forza).
 import puppeteer from 'puppeteer-core';
 import { mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -225,6 +226,43 @@ if (shots.includes('temas')) {
     await page.setViewport(viewport);
   }
   await page.evaluate(() => send({ t: 'tema', cmd: 'auto' }));
+}
+
+if (shots.includes('layouts')) {
+  // Layouts de la botonera (Ajustes → Botonera), en horizontal y en vertical. Con AC (esta demo) y, si se da
+  // FORZA=http://localhost:18081 (otro simdash con --demo-forza), también con la botonera de Forza.
+  const dir = `${out}/botonera`;
+  await mkdir(dir, { recursive: true });
+  const portrait = { width: 412, height: 915, deviceScaleFactor: 2, isMobile: true, hasTouch: true, isLandscape: false };
+  const shoot = async (p, game) => {
+    await p.evaluate(() => goTo(pages.findIndex((x) => x.id === 'buttons'), false));
+    for (const layout of ['volante', 'zurdo', 'compacto', 'clasico']) {
+      for (const [vp, tag] of [[viewport, 'h'], [portrait, 'v']]) {
+        if (layout === 'clasico' && tag === 'v') continue; // el clásico es solo en horizontal
+        await p.setViewport(vp);
+        await wait(400);
+        await p.evaluate((l) => { chooseLayout(l); goTo(pages.findIndex((x) => x.id === 'buttons'), false); }, layout);
+        await wait(900);
+        const name = `${game}-${layout}-${tag}.png`;
+        await p.screenshot({ path: `${dir}/${name}` });
+        console.log(`botonera/${name}`);
+      }
+    }
+    await p.setViewport(viewport);
+    await p.evaluate(() => chooseLayout('clasico'));
+  };
+  await shoot(page, 'ac');
+  if (process.env.FORZA) {
+    const fz = await browser.newPage();
+    await fz.setViewport(viewport);
+    // Sin el aviso de la primera vez con Forza (taparía la botonera).
+    await fz.evaluateOnNewDocument(() => { localStorage.setItem('simdash.lang', 'en'); localStorage.setItem('simdash.prefs', JSON.stringify({ fzNoPressure: true })); });
+    fz.on('pageerror', (e) => { console.error('[forza] ERROR', e.message); process.exitCode = 1; });
+    await fz.goto(`${process.env.FORZA}/#1`, { waitUntil: 'networkidle2' });
+    await fz.waitForFunction(() => document.querySelectorAll('#buttonGrid .btn').length > 0 && document.body.dataset.game === 'forza', { timeout: 15000 });
+    await shoot(fz, 'forza');
+    await fz.close();
+  }
 }
 
 await browser.close();
