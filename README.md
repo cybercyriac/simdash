@@ -221,6 +221,31 @@ Big buttons with haptic feedback. They light up with the car's real state (light
 
 At the top of the button screen you still see gear and speed.
 
+#### Button layouts
+
+*Settings → Button layout* picks how the buttons are laid out. Each phone keeps its own: a paired phone saves it on the PC (in `simdash-datos/dispositivos.json`, like its screens), an unpaired one in its browser.
+
+- **Classic**: the uniform grid of earlier versions, in the order of `simdash.json`. The default.
+- **Wheel**: made for a glance while driving. The buttons are split into **groups**, each in its own zone with its own colour (border, title and the bar on top of each button). One zone is always on screen: with Forza the **menu**, with a real **D-pad** (Enter in the middle) and a big **Esc** beside it; with AC the **car** buttons (lights, indicators, horn, wipers…). Beside it, the car buttons with **tabs** for the other groups (view, aids, more, custom, recording): one tap on a tab and its buttons take the zone. The tab you chose is remembered. The buttons you press most (horn, indicators, hazards, rewind, handbrake, Esc) are **double size**.
+- **Left-hand**: Wheel mirrored, with the fixed zone on the other side.
+- **Compact**: every group at once, each in its zone, smaller buttons. Nothing to switch.
+
+All of them fit the screen without scrolling. The Wheel, Left-hand and Compact layouts also work **upright** (phone standing next to the wheel): the button screen follows the phone's rotation, while the other screens still ask you to turn it sideways. Classic stays landscape as before.
+
+For the wheel: icons wherever possible, white on near-black, a margin round the edges so a finger resting on the phone's edge presses nothing, vibration when pressing and a short flash when the tap is sent. Without pairing the buttons are shown dimmed and do nothing, as always.
+
+| Wheel (Forza) | Wheel (AC) |
+|---|---|
+| ![Wheel, Forza](docs/capturas/botonera/forza-volante-h.png) | ![Wheel, AC](docs/capturas/botonera/ac-volante-h.png) |
+| **Compact (Forza)** | **Left-hand (AC)** |
+| ![Compact, Forza](docs/capturas/botonera/forza-compacto-h.png) | ![Left-hand, AC](docs/capturas/botonera/ac-zurdo-h.png) |
+
+| Wheel, upright (Forza) | Left-hand, upright (Forza) | Compact, upright (AC) |
+|---|---|---|
+| ![Wheel upright](docs/capturas/botonera/forza-volante-v.png) | ![Left-hand upright](docs/capturas/botonera/forza-zurdo-v.png) | ![Compact upright](docs/capturas/botonera/ac-compacto-v.png) |
+
+The other screenshots (every layout, AC and Forza, landscape and upright) are in [docs/capturas/botonera](docs/capturas/botonera). Which group and size each button has is set in `simdash.json` (`"grupo"` and `"tamano"`, see [The keys](#the-keys-simdashjson)).
+
 ### Music
 
 Whatever is playing on the PC: **Spotify**, YouTube or Spotify web in Chrome/Edge, the Windows media player, Apple Music, Deezer… Any app that shows up in Windows' media controls (the panel that appears when you change the volume, or in the taskbar). simdash reads it with the same Windows API (`GlobalSystemMediaTransportControlsSessionManager`).
@@ -265,7 +290,7 @@ The last screen: a big **OBS clip**, **Record/Stop** with the time, **Replay buf
 
 ### Settings (⚙)
 
-**Language** (English, Español, Deutsch, Français), pressure in bar or psi, vibration, keep screen on, the theme (and a button to change it), whether this phone is paired, which **screens** it shows (see [Pairing and security](#pairing-and-security)), CSP app status and how to install the web page as an app.
+**Language** (English, Español, Deutsch, Français), pressure in bar or psi, vibration, keep screen on, the theme (and a button to change it), the [button layout](#button-layouts), whether this phone is paired, which **screens** it shows (see [Pairing and security](#pairing-and-security)), CSP app status and how to install the web page as an app.
 
 ![Settings in Spanish](docs/capturas/idiomas/es-ajustes.png)
 
@@ -456,6 +481,8 @@ Each action in `simdash.json` looks like this:
 - `teclas`: written the way CSP writes them. Modifiers `Ctrl`, `Shift`, `Alt` joined with `+`. Keys: letters, `D0`–`D9` (number row), `F1`–`F24`, `Left` `Right` `Up` `Down`, `NumPad0`–`NumPad9`, `Add` `Subtract` `Multiply` `Divide`, `Home` `End` `PageUp` `PageDown` `Insert` `Delete`, `Space` `Enter` `Tab` `Escape`, `Oemtilde` and the other `Oem…`. Empty = no key (the phone warns you).
 - `modo`: `"pulsar"` (one tap) or `"mantener"` (held while your finger is down).
 - `visible`: `false` hides the button without deleting the action.
+- `grupo`: the zone the button goes to in the Wheel, Left-hand and Compact layouts: `"coche"` (car), `"menu"`, `"vista"` (view), `"ayudas"` (aids), `"extra"` (more), `"personalizado"` (custom), `"obs"` (recording) or a **name of your own**, which becomes its own zone with that title. Stock: lights, indicators, horn, wipers and limiter in `"coche"`; camera, mirror and look back in `"vista"`; TC and ABS in `"ayudas"`; CSP clip in `"obs"`. In Forza: Esc, Enter, Space, the arrows, options 1–4 and map in `"menu"`; horn, rewind, handbrake, ping and roof in `"coche"`; ANNA, Forza Link, telemetry, leaderboard and radio in `"extra"`. A `simdash.json` from before the groups is not rewritten: an action without `"grupo"` takes the stock one of its `id` (`"personalizado"` for one you added).
+- `tamano`: `"grande"` (double size in the wheel layouts) or `"normal"`. Leave it out for the stock size (big: horn, indicators, hazards, rewind, handbrake and Esc).
 - `boton`: virtual gamepad button (see below).
 - You can **add actions**: copy one and change its `id` and key (e.g. `"extra_b"` with `"Alt+NumPad8"` for CSP's Extra option B). The order of the list is the order of the button screen.
 
