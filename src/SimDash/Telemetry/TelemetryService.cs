@@ -158,6 +158,7 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
         if (ok != _connected)
         {
             _connected = ok;
+            hub.SetGameRunning(ok);
             if (ok)
             {
                 _connectedSince = Environment.TickCount64;

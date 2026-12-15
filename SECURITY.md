@@ -16,8 +16,16 @@ Only the latest release gets security fixes. Update to it before reporting.
 
 ## What simdash is designed for
 
-simdash is meant for a **private home network**. Anyone who can reach its ports (8080/8443) on your network can use the
-phone page and press the configured keys, by design. Keep the firewall rule on private networks only (see the
-[Windows setup guide](docs/windows-setup.md#3-firewall-private-network-only)). Things that break that model, such as being
-reachable from a public network, another website in your browser pressing keys, or reading files from the PC, are
-vulnerabilities and worth reporting.
+simdash is meant for a **private home network**. Anyone who can reach its ports (8080/8443) on your network can open the
+phone page and see the telemetry, by design. Acting on the PC (pressing keys, music, OBS, themes, the screen mirror) needs a
+**paired** device: the PC shows a single-use 6-digit code, the phone gets a long random token, and the PC only stores its
+hash (see the README, [Pairing and security](README.md#pairing-and-security)). The PC's own browser (`localhost`) does not
+need pairing. The WebSocket and the API check `Origin` and `Host`, so another website cannot drive simdash, including
+through DNS rebinding.
+
+Keep the firewall rule on private networks only (see the
+[Windows setup guide](docs/windows-setup.md#3-firewall-private-network-only)). Things that break that model, such as an
+unpaired device pressing keys or seeing the mirror, guessing or bypassing the pairing code, being reachable from a public
+network, another website in your browser pressing keys, or reading files from the PC, are vulnerabilities and worth
+reporting. With `"emparejamiento": false` in `simdash.json` pairing is off and anyone on the network can press keys again:
+that is the user's choice, not a vulnerability.

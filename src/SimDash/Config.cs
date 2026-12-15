@@ -14,6 +14,15 @@ public sealed class SimDashConfig
     [JsonPropertyName("https")] public bool Https { get; set; } = true;
     [JsonPropertyName("puertoHttps")] public int HttpsPort { get; set; } = 8443;
 
+    /// <summary>
+    /// Solo los móviles emparejados (con el código de 6 cifras que enseña el PC) pueden pulsar teclas, OBS, música,
+    /// temas o ver el retrovisor; los demás solo ven la telemetría. false = cualquiera de la red puede con todo.
+    /// </summary>
+    [JsonPropertyName("emparejamiento")] public bool Pairing { get; set; } = true;
+
+    /// <summary>Nombres extra con los que abres simdash en el móvil (además de la IP, el nombre del PC y localhost).</summary>
+    [JsonPropertyName("hostsPermitidos")] public List<string>? AllowedHosts { get; set; }
+
     /// <summary>Envíos de telemetría por segundo al móvil.</summary>
     [JsonPropertyName("frecuenciaHz")] public int RateHz { get; set; } = 30;
 

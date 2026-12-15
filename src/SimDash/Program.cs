@@ -29,6 +29,9 @@ AppDomain.CurrentDomain.UnhandledException += (_, e) =>
 TaskScheduler.UnobservedTaskException += (_, e) => Log.File($"Error en segundo plano: {e.Exception.GetBaseException()}", FileLogLevel.Error);
 ConsoleSetup.DisableQuickEdit();
 
+// «simdash --dispositivos» / «--olvidar id»: gestionar los móviles emparejados y salir.
+if (DeviceCli.TryRun(args, AppContext.BaseDirectory, Console.Out) is { } devicesExit) return devicesExit;
+
 var cli = Cli.Parse(args);
 if (cli.Error is not null)
 {
@@ -164,6 +167,14 @@ var catalog = ThemeCatalog.Load(Path.Combine(appDir, "simdash-temas"), themeWarn
 foreach (var w in themeWarnings) Log.Warn(w);
 var themes = new ThemeService(catalog, demoSource ?? (ICarInfoSource)new AcCarInfoSource(config.AcFolder), config, configPath, hub, demo);
 hub.Theme = themes.HandleCommand;
+// Emparejamiento: sin él, cualquiera en la red podría pulsar teclas en este PC. Los tokens (hasheados) en simdash-datos.
+using var pairing = new DevicePairing(DeviceCli.DevicesPath(appDir), config.Pairing);
+pairing.CodeRequested += (code, expires, who) => PairingConsole.ShowCode(code, who, (int)(expires - DateTimeOffset.UtcNow).TotalSeconds);
+pairing.WatchFile();
+hub.Pairing = pairing;
+Program.PairingNote = config.Pairing
+    ? $"  Móviles emparejados: {pairing.Devices.Count} (simdash --dispositivos). Uno nuevo pide un código que sale aquí."
+    : "  Emparejamiento desactivado en simdash.json: cualquiera en tu red puede pulsar los botones.";
 // --dev: la web sale de la carpeta del repo y se recarga sola en el móvil al guardar (nunca en el exe normal).
 string? webFolder = cli.WebFolder ?? (cli.Dev ? DevReload.FindRepoWeb() : null);
 if (cli.Dev && webFolder is null) Log.Warn("--dev: no encuentro src/SimDash/web; uso la web incluida y sin recarga en vivo (pasa --web carpeta).");
@@ -175,16 +186,21 @@ builder.Services.AddHostedService(_ => new TelemetryService(source, hub, config,
 builder.Services.AddHostedService(_ => new MusicService(music, hub));
 builder.Services.AddHostedService(_ => new ObsService(obs, hub));
 var mirrorService = new MirrorService(mirror, config, configPath);
+// El retrovisor solo captura con un juego abierto (lo dice la telemetría): sin juego no se gasta CPU/GPU ni se enseña el escritorio.
+hub.GameRunningChanged += running => mirrorService.SetGameRunning(running);
 
 var app = builder.Build();
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(5) });
+// Contra el DNS rebinding: solo se responde si llaman a este PC por su IP, su nombre o localhost.
+var hostCheck = new HostCheck(config.AllowedHosts);
+app.Use((ctx, next) => hostCheck.InvokeAsync(ctx, next));
 
 app.Map("/ws", async (HttpContext ctx) =>
 {
     if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }
     if (!OriginCheck.IsAllowed(ctx.Request)) { Log.Warn($"WebSocket rechazado: Origin «{ctx.Request.Headers.Origin}» no es esta web."); ctx.Response.StatusCode = 403; return; }
     using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
-    await hub.RunAsync(socket, ctx.Connection.RemoteIpAddress?.ToString() ?? "?", actionService, ctx.RequestAborted);
+    await hub.RunAsync(socket, ctx.Connection.RemoteIpAddress?.ToString() ?? "?", actionService, ctx.RequestAborted, PairingEndpoints.IsLocal(ctx));
 });
 
 // Retrovisor: imágenes binarias en su propio WebSocket para no frenar la telemetría.
@@ -193,7 +209,12 @@ app.Map("/ws/retrovisor", async (HttpContext ctx) =>
     if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }
     if (!OriginCheck.IsAllowed(ctx.Request)) { Log.Warn($"WebSocket rechazado: Origin «{ctx.Request.Headers.Origin}» no es esta web."); ctx.Response.StatusCode = 403; return; }
     using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
-    await mirrorService.RunViewerAsync(socket, ctx.Connection.RemoteIpAddress?.ToString() ?? "?", ctx.RequestAborted);
+    // La pantalla del PC solo para móviles emparejados con el retrovisor encendido: su primer mensaje es {"t":"hola","token":…}.
+    // Se vuelve a mirar antes de cada imagen: olvidar el móvil o apagarle el retrovisor lo corta al momento.
+    bool localMirror = PairingEndpoints.IsLocal(ctx);
+    if (await PairingProtocol.GateAsync(socket, pairing, ctx.RequestAborted, localMirror) is not { } mirrorToken) return;
+    await mirrorService.RunViewerAsync(socket, ctx.Connection.RemoteIpAddress?.ToString() ?? "?", ctx.RequestAborted,
+        () => (localMirror && !pairing.IsPaired(mirrorToken)) || pairing.Allows(mirrorToken, "retrovisor"));
 });
 
 // Carátula de lo que suena. El móvil la pide con ?k=<hash> para no quedarse con una vieja en caché.
@@ -203,6 +224,8 @@ app.MapGet("/api/caratula", (HttpContext ctx) =>
     ctx.Response.Headers.CacheControl = "public, max-age=86400";
     return Results.Bytes(art.Data, art.ContentType);
 });
+
+app.MapPairing(pairing);
 
 app.MapGet("/certificado", (HttpContext ctx) =>
 {
@@ -221,7 +244,8 @@ app.MapGet("/api/estado", () => Results.Json(new
 app.MapGet("/qr", (HttpContext ctx) =>
 {
     string url = Program.PhoneUrl(lan, config.Port);
-    string html = QrPage.Html(url, Network.SvgQr(url), ctx.Request.Headers.AcceptLanguage);
+    // Abierta en el propio PC, la página enseña también el código de emparejamiento y los móviles emparejados.
+    string html = QrPage.Html(url, Network.SvgQr(url), ctx.Request.Headers.AcceptLanguage, pairing.Enabled && PairingEndpoints.IsLocal(ctx));
     return Results.Content(html, "text/html; charset=utf-8");
 });
 
@@ -264,6 +288,9 @@ public partial class Program
     public static string Version { get; } =
         typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0";
 
+    /// <summary>Línea del emparejamiento en el cartel de arranque.</summary>
+    public static string? PairingNote { get; set; }
+
     public static string PhoneUrl(IReadOnlyList<IPAddress> lan, int port) =>
         $"http://{(lan.Count > 0 ? lan[0] : IPAddress.Loopback)}:{port}/";
 
@@ -296,6 +323,7 @@ public partial class Program
             Console.WriteLine($"  Para instalarla como app (HTTPS): https://{lan[0]}:{cfg.HttpsPort}/   certificado: {url}certificado");
         Console.WriteLine($"  QR grande en el PC: http://localhost:{cfg.Port}/qr");
         Console.WriteLine($"  Teclas y opciones: {configPath}");
+        if (PairingNote is not null) Console.WriteLine(PairingNote);
         if (OperatingSystem.IsWindows() && !demo)
             Console.WriteLine("  ¿El móvil no conecta? Ejecuta «simdash --firewall» una vez y mira que la red del PC sea privada.");
         if (webFiles == 0) Log.Warn("Este exe no lleva la web dentro (¿compilado sin la carpeta web?).");
@@ -423,5 +451,7 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
           simdash --config ruta   Usar otro simdash.json.
           simdash --web carpeta   Servir la web desde una carpeta en vez de la incluida (desarrollo).
           simdash --dev           Desarrollo: web de src/SimDash/web (o --web) y el móvil se recarga solo al guardar.
+          simdash --dispositivos  Lista los móviles emparejados (los únicos que pueden pulsar botones).
+          simdash --olvidar id    Olvida un móvil emparejado («todos» = todos); tendrá que emparejarse otra vez.
         """);
 }

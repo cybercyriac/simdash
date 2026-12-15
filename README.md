@@ -38,6 +38,7 @@ New to all this? The [Windows setup guide](docs/windows-setup.md) goes through e
    - If it did not ask, or the phone cannot connect, open a console in the folder and run `simdash --firewall`. It asks for admin rights and creates **one** rule: *inbound, TCP, ports 8080 and 8443, private profile only, only for this simdash.exe*. Nothing is opened on public networks or for other programs. To remove it: `netsh advfirewall firewall delete rule name="simdash"`.
    - The PC's network must be set to **private**: *Settings → Network & Internet → (your Wi-Fi or Ethernet) → Properties → Network profile type: Private*.
 4. **Scan the QR code** shown in the console with the phone's camera (or type the address, `http://192.168.x.x:8080/`). On the PC there is a big QR at `http://localhost:8080/qr`.
+   The first time, the phone is **view only** until you pair it: tap **Pair** and type the 6-digit code the console shows (see [Pairing and security](#pairing-and-security)).
 5. **Turn the phone sideways** and tap the screen once: it goes full screen and stops the screen from turning off.
 6. **Add it to the home screen**: Chrome's ⋮ menu → *Add to Home screen*. See [Installing it as a real app](#installing-it-as-a-real-app) to open it without the browser bar.
 7. **Start a session** in Content Manager. The phone comes to life by itself.
@@ -241,6 +242,8 @@ A **live area of the PC screen on the phone**, meant for AC's virtual mirror (F1
 
 How it works: simdash captures the screen with **Windows Graphics Capture** (the Windows API OBS uses), the GPU crops just the area, it is encoded as **JPEG** and sent to the phone over its own WebSocket, always the latest frame (if the Wi-Fi stalls, frames are dropped instead of building up lag). **It only captures while the Mirror screen is open** on the phone; the rest of the time it costs nothing.
 
+It only captures **with a game open** (simdash is receiving the game's telemetry): with no game the phone says so and nothing is captured, and closing the game stops it. Only [paired](#pairing-and-security) phones can see it.
+
 Options in `simdash.json` → `"retrovisor"`: `"fps"` (30), JPEG `"calidad"` (70), `"anchoMax"` (960 px; wider areas are scaled down) and `"monitor"` (-1 = the monitor AC is on; 0, 1… to pick another).
 
 Good to know:
@@ -262,7 +265,7 @@ The last screen: a big **OBS clip**, **Record/Stop** with the time, **Replay buf
 
 ### Settings (⚙)
 
-**Language** (English, Español, Deutsch, Français), pressure in bar or psi, vibration, keep screen on, the theme (and a button to change it), CSP app status and how to install the web page as an app.
+**Language** (English, Español, Deutsch, Français), pressure in bar or psi, vibration, keep screen on, the theme (and a button to change it), whether this phone is paired, which **screens** it shows (see [Pairing and security](#pairing-and-security)), CSP app status and how to install the web page as an app.
 
 ![Settings in Spanish](docs/capturas/idiomas/es-ajustes.png)
 
@@ -458,6 +461,8 @@ Each action in `simdash.json` looks like this:
 
 Other options: `"obs"` (see [OBS](#obs)), `"puerto"` (8080), `"https"` and `"puertoHttps"` (8443), `"frecuenciaHz"` (updates per second to the phone, 30), `"pulsacionMs"` (how long a key is held on a tap, 70 ms: AC reads the keyboard once per frame and shorter presses can be missed), `"mantenerMaxMs"` (safety: a "stuck" horn is released after 8 s), `"instalarAppCsp"` and `"carpetaAC"`.
 
+Security options: `"emparejamiento"` (true; see [Pairing and security](#pairing-and-security)) and `"hostsPermitidos"` (extra names you open simdash under).
+
 After editing `simdash.json`, close and reopen simdash. If something is mistyped, the console tells you what and on which line.
 
 Things simdash already handles: numpad keys work even with **Num Lock** off, and `Oem…` keys are pressed on the right physical key even with a non-US keyboard layout.
@@ -488,6 +493,30 @@ Instead of keys, simdash can press buttons on a **virtual Xbox controller** (use
 ```
 
 Buttons: `A B X Y LB RB Back Start LS RS Arriba Abajo Izquierda Derecha`. Actions with `boton` use the gamepad; the rest use keys. In Content Manager you bind them as before: click the slot and tap the button on the phone.
+
+## Pairing and security
+
+Anyone on your Wi-Fi can open simdash's address, so the buttons are locked to **paired phones**. Pairing takes a few seconds and is done once per phone:
+
+1. On a new phone the page works **view only**: drive screen, music and OBS state, nothing that acts on the PC. The button screen says so, with a **Pair** button (tapping any button opens it too).
+2. Tap **Pair**. The PC shows a **6-digit code** in the simdash console (and on `http://localhost:8080/qr`, only when opened on the PC itself).
+3. Type it on the phone. Done: the phone keeps a long random key (in the browser's storage) and sends it every time it connects.
+
+Without pairing, the PC rejects button presses, music, OBS, theme changes and the mirror **on its side**, not just by hiding buttons. The browser on the PC itself (`localhost`) does not need pairing.
+
+How it is protected:
+
+- The code is **single use**, expires after **2 minutes** and is burnt after **5 wrong tries**. After **15 wrong codes** in 15 minutes, pairing is locked for 15 minutes. Asking for a code again reuses the current one, so it does not give extra tries.
+- The PC only stores a **hash** of each phone's key, in `simdash-datos\dispositivos.json`. They survive restarts.
+- **Origin and Host checks**: the WebSocket and the API only answer simdash's own page, and only when the PC is called by its IP, its name (also `name.local`) or `localhost`. That stops another website in your browser from pressing keys, including the "DNS rebinding" trick. If you open simdash under some other name of your own (a hosts file entry, your router's DNS), add it to `"hostsPermitidos"`: `"hostsPermitidos": ["simdash.home"]`.
+
+**Seeing and forgetting phones**: `simdash --dispositivos` lists them (id, name such as "Android · Chrome", when it was paired and last seen). `simdash --olvidar <id>` forgets one, `simdash --olvidar todos` forgets all of them. It works with simdash open: the change applies at once and that phone goes back to view only. The `/qr` page opened on the PC lists them too, with a **Forget** button.
+
+**Screens per phone**: once paired, each phone can turn off screens it does not use in *Settings → Screens* (Drive, Buttons, Music, Mirror, OBS). It is saved on the PC for that phone. A screen that is off is not just hidden: the PC stops sending its data to that phone and refuses its commands (with the mirror off, not a single frame is sent).
+
+**Turning pairing off** (any device on the network can use everything, as in older versions): `"emparejamiento": false` in `simdash.json`. Not recommended.
+
+Updating from an older version: phones you already used just have to pair once.
 
 ## Installing it as a real app
 
