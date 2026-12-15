@@ -201,6 +201,14 @@ public sealed class ClientHub
                 if (Pairing?.SetDisabledModules(token, off) != true) SendTo(id, AccessMessage(token, IsLocal(id)));
                 continue;
             }
+            if (PairingProtocol.ReadLayout(span) is { } layout)
+            {
+                // {"t":"botonera","layout":"volante"}: el móvil guarda en el PC su layout de botonera (solo si está emparejado;
+                // si no, se lo queda él). Es cosa de cómo se ve: no hace falta tener la botonera encendida.
+                string? token = _access.GetValueOrDefault(id)?.Token;
+                if (Pairing?.SetLayout(token, layout) != true) SendTo(id, AccessMessage(token, IsLocal(id)));
+                continue;
+            }
             var reply = HandleMessage(span, id, actions, Music, Theme, DemoCar, Obs, SendTo, type => Gate(id, type));
             if (reply is not null && _clients.TryGetValue(id, out var ch)) ch.Writer.TryWrite(reply);
         }
@@ -228,8 +236,8 @@ public sealed class ClientHub
         Pairing?.Find(token) is null ? new ClientAccess(null, NoMuted, local) : new ClientAccess(token, MutedKinds(Pairing.DisabledModules(token)), local);
 
     /// <summary>
-    /// {"t":"acceso","emparejado":…,"necesario":…,"olvidado":…,"modulosOff":[…]}: si el móvil puede actuar, si su token
-    /// ya no vale y qué módulos ha apagado.
+    /// {"t":"acceso","emparejado":…,"necesario":…,"olvidado":…,"modulosOff":[…],"botonera":…}: si el móvil puede
+    /// actuar, si su token ya no vale, qué módulos ha apagado y qué layout de botonera ha elegido.
     /// </summary>
     private byte[] AccessMessage(string? sentToken, bool local)
     {
@@ -238,7 +246,9 @@ public sealed class ClientHub
         bool paired = !required || local || valid;
         var off = Pairing?.DisabledModules(sentToken) ?? NoMuted;
         // En el PC no hace falta emparejar: no se le ofrece (necesario = false), salvo para sus módulos si ya lo está.
-        return PairingProtocol.Access(paired, required && !(local && !valid), forgotten: required && !valid && sentToken is { Length: > 0 }, off);
+        return PairingProtocol.Access(paired, required && !(local && !valid), forgotten: required && !valid && sentToken is { Length: > 0 }, off,
+            // Layout de botonera: solo el de un móvil emparejado de verdad; sin emparejamiento, el móvil se guarda el suyo.
+            required && valid ? Pairing!.Layout(sentToken) : null);
     }
 
     /// <summary>

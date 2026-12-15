@@ -335,6 +335,9 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
                 w.WriteBoolean("builtin", SimDashConfig.IsDefaultName(a.Id, a.Name));
                 w.WriteString("mode", a.Mode == ActionMode.Hold ? "hold" : "tap");
                 w.WriteString("keys", a.Combo?.ToString() ?? "");
+                // Zona y tamaño en los layouts de volante del móvil (el «Clásico» no los usa).
+                w.WriteString("group", a.Group);
+                if (a.Big) w.WriteBoolean("big", true);
                 w.WriteEndObject();
             }
             w.WriteEndArray();

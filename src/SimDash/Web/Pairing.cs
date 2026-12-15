@@ -17,6 +17,11 @@ public sealed class PairedDevice
     [JsonPropertyName("visto")] public DateTimeOffset LastSeen { get; set; }
     /// <summary>Módulos que este móvil ha apagado desde sus ajustes (ver <see cref="DevicePairing.Modules"/>). Null = ninguno.</summary>
     [JsonPropertyName("modulosOff")] public List<string>? DisabledModules { get; set; }
+    /// <summary>
+    /// Layout de la botonera elegido en este móvil (ver <see cref="DevicePairing.Layouts"/>). Null = aún no ha elegido:
+    /// el móvil usa el que tuviera guardado él (y lo sube) o el clásico.
+    /// </summary>
+    [JsonPropertyName("botonera")] public string? Layout { get; set; }
 }
 
 /// <summary>Qué pasó al meter un código en el móvil.</summary>
@@ -60,6 +65,12 @@ public sealed class DevicePairing : IDisposable
     /// musica, retrovisor, obs. Apagado, el PC no le manda nada de ese módulo ni le acepta órdenes de él.
     /// </summary>
     public static readonly string[] Modules = ["conduccion", "botonera", "musica", "retrovisor", "obs"];
+
+    /// <summary>
+    /// Layouts de la botonera que cada móvil elige para sí mismo: clasico (la rejilla de siempre), volante (dos zonas,
+    /// cruceta de menú y botones grandes), zurdo (el volante en espejo) y compacto (todos los grupos a la vez).
+    /// </summary>
+    public static readonly string[] Layouts = ["clasico", "volante", "zurdo", "compacto"];
 
     private readonly string? _path;
     private readonly Func<DateTimeOffset> _now;
@@ -155,6 +166,31 @@ public sealed class DevicePairing : IDisposable
             var before = device.DisabledModules ?? [];
             if (before.Order(StringComparer.Ordinal).SequenceEqual(list)) return false;
             device.DisabledModules = list.Count == 0 ? null : list;
+        }
+        Save();
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>El layout de la botonera del móvil de ese token, o null (no emparejado o sin elegir).</summary>
+    public string? Layout(string? token)
+    {
+        var d = Find(token);
+        lock (_gate) return d?.Layout is { } l && Layouts.Contains(l) ? l : null;
+    }
+
+    /// <summary>
+    /// El móvil elige layout de botonera para sí mismo. Solo uno emparejado y solo uno de <see cref="Layouts"/>.
+    /// Devuelve si ha cambiado algo.
+    /// </summary>
+    public bool SetLayout(string? token, string? layout)
+    {
+        var device = Find(token);
+        if (device is null || layout is null || !Layouts.Contains(layout)) return false;
+        lock (_gate)
+        {
+            if (device.Layout == layout) return false;
+            device.Layout = layout;
         }
         Save();
         Changed?.Invoke();

@@ -423,6 +423,97 @@ public class PairingHubTests
         cts.Cancel();
         try { await run; } catch (OperationCanceledException) { }
     }
+
+    [Fact]
+    public void Each_phone_keeps_its_own_button_layout()
+    {
+        var dir = Directory.CreateTempSubdirectory("simdash-");
+        try
+        {
+            var path = Path.Combine(dir.FullName, "dispositivos.json");
+            var p = new DevicePairing(path);
+            string? Pair(string name) { p.RequestCode("t"); return p.TryPair(p.CurrentCode!.Value.Code, name).Token; }
+            var a = Pair("a");
+            var b = Pair("b");
+            int changes = 0;
+            p.Changed += () => changes++;
+
+            Assert.Null(p.Layout(a)); // sin elegir: el móvil usa el suyo
+            Assert.True(p.SetLayout(a, "volante"));
+            Assert.Equal("volante", p.Layout(a));
+            Assert.Null(p.Layout(b)); // el otro, a lo suyo
+            Assert.False(p.SetLayout(a, "volante")); // sin cambios
+            Assert.False(p.SetLayout(a, "inventado"));
+            Assert.False(p.SetLayout(a, null));
+            Assert.Equal("volante", p.Layout(a));
+            Assert.True(p.SetLayout(a, "clasico")); // elegido a propósito: también se guarda
+            Assert.Equal("clasico", p.Layout(a));
+            Assert.Equal(2, changes);
+
+            Assert.False(p.SetLayout(null, "compacto")); // sin emparejar se lo guarda el móvil
+            Assert.False(p.SetLayout("token-falso", "compacto"));
+            Assert.Null(p.Layout(null));
+
+            Assert.True(p.SetLayout(b, "zurdo"));
+            p.Dispose();
+            Assert.Contains("\"botonera\": \"zurdo\"", File.ReadAllText(path));
+            using var again = new DevicePairing(path);
+            Assert.Equal("zurdo", again.Layout(b));
+            Assert.Equal("clasico", again.Layout(a));
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Fact]
+    public void Layout_messages_are_read_and_sent_only_when_there_is_one()
+    {
+        Assert.Equal("volante", PairingProtocol.ReadLayout("""{"t":"botonera","layout":"volante"}"""u8));
+        Assert.Equal("", PairingProtocol.ReadLayout("""{"t":"botonera","layout":3}"""u8));
+        Assert.Null(PairingProtocol.ReadLayout("""{"t":"modulos","layout":"volante"}"""u8));
+        Assert.Null(PairingProtocol.ReadLayout("no json"u8));
+
+        using var with = JsonDocument.Parse(PairingProtocol.Access(true, true, layout: "compacto"));
+        Assert.Equal("compacto", with.RootElement.GetProperty("botonera").GetString());
+        using var without = JsonDocument.Parse(PairingProtocol.Access(true, true));
+        Assert.False(without.RootElement.TryGetProperty("botonera", out _));
+    }
+
+    [Fact]
+    public async Task A_paired_phone_saves_its_layout_on_the_pc_and_an_unpaired_one_cannot()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var pairing = new DevicePairing(null);
+        pairing.RequestCode("t");
+        string token = pairing.TryPair(pairing.CurrentCode!.Value.Code, "x").Token!;
+        var hub = new ClientHub { Pairing = pairing };
+        var (actions, _) = ActionDef.FromConfig([new ActionConfig("luces", "Luces", "L")]);
+        await using var svc = new ActionService(actions, new Keys(), null, 5, 60_000);
+        var (server, client) = await SocketPairAsync();
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var run = hub.RunAsync(server, "test", svc, cts.Token);
+
+        // Sin emparejar: el PC no guarda nada y le dice que siga con el suyo (sin "botonera").
+        await SendAsync(client, """{"t":"botonera","layout":"volante"}""");
+        var refused = await WaitForAsync(client, "acceso", m => !m.GetProperty("emparejado").GetBoolean());
+        Assert.False(refused!.Value.TryGetProperty("botonera", out _));
+        Assert.Null(pairing.Layout(token));
+
+        await SendAsync(client, $$"""{"t":"hola","token":"{{token}}"}""");
+        var paired = await WaitForAsync(client, "acceso", m => m.GetProperty("emparejado").GetBoolean());
+        Assert.False(paired!.Value.TryGetProperty("botonera", out _)); // aún no ha elegido
+        await SendAsync(client, """{"t":"botonera","layout":"zurdo"}""");
+        var saved = await WaitForAsync(client, "acceso", m => m.TryGetProperty("botonera", out var l) && l.GetString() == "zurdo");
+        Assert.NotNull(saved);
+        Assert.Equal("zurdo", pairing.Layout(token));
+
+        // Uno que no existe: no cambia y se le recuerda el que tiene.
+        await SendAsync(client, """{"t":"botonera","layout":"gigante"}""");
+        Assert.NotNull(await WaitForAsync(client, "acceso", m => m.TryGetProperty("botonera", out var l) && l.GetString() == "zurdo"));
+        Assert.Equal("zurdo", pairing.Layout(token));
+
+        cts.Cancel();
+        try { await run; } catch (OperationCanceledException) { }
+    }
 }
 
 public class HostCheckTests

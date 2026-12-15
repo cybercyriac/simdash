@@ -6,7 +6,10 @@ namespace SimDash.Input;
 public enum ActionPhase { Tap, Down, Up }
 
 /// <summary>Una acción de simdash.json ya validada.</summary>
-public sealed record ActionDef(string Id, string Name, ActionMode Mode, KeyCombo? Combo, string? PadButton, bool Visible, string? Note)
+/// <param name="Group">Zona de la botonera (<see cref="SimDashConfig.GroupOf"/>).</param>
+/// <param name="Big">Botón grande en los layouts de volante (<see cref="SimDashConfig.IsBig"/>).</param>
+public sealed record ActionDef(string Id, string Name, ActionMode Mode, KeyCombo? Combo, string? PadButton, bool Visible, string? Note,
+    string Group = SimDashConfig.CustomGroup, bool Big = false)
 {
     /// <param name="byPosition">Teclas por posición en un teclado US (<see cref="KeyCombo.AtUsPositions"/>): la botonera de Forza.</param>
     public static (List<ActionDef> Actions, List<string> Errors) FromConfig(IEnumerable<ActionConfig> configs, bool byPosition = false)
@@ -34,7 +37,8 @@ public sealed record ActionDef(string Id, string Name, ActionMode Mode, KeyCombo
                 errors.Add($"Acción «{c.Id}»: botón de mando desconocido «{pad}».");
                 pad = null;
             }
-            list.Add(new ActionDef(c.Id, string.IsNullOrWhiteSpace(c.Name) ? c.Id : c.Name, c.Mode, combo, pad, c.Visible, c.Note));
+            list.Add(new ActionDef(c.Id, string.IsNullOrWhiteSpace(c.Name) ? c.Id : c.Name, c.Mode, combo, pad, c.Visible, c.Note,
+                SimDashConfig.GroupOf(c.Id, c.Group), SimDashConfig.IsBig(c.Id, c.Size)));
         }
         return (list, errors);
     }
