@@ -1,5 +1,6 @@
 {
   "tab.drive": "Conducción",
+  "tab.drift": "Drift",
   "tab.buttons": "Botonera",
   "tab.music": "Música",
   "tab.mirror": "Retrovisor",
@@ -146,6 +147,7 @@
   "pair.mirror": "Empareja este móvil para ver el retrovisor (toca aquí)",
   "module.title": "Pantallas",
   "module.conduccion": "Conducción",
+  "module.drift": "Drift",
   "module.botonera": "Botonera",
   "module.musica": "Música",
   "module.retrovisor": "Retrovisor",
@@ -273,5 +275,21 @@
   "unit.hp": "CV",
   "unit.kw": "kW",
   "tt.steer": "Dirección y embrague",
-  "forza.noPressure": "Forza no manda la presión de los neumáticos: bajo cada temperatura ves en su lugar el deslizamiento de la rueda (0 = agarre, 1 = al límite) y, al lado, el recorrido de su suspensión"
+  "forza.noPressure": "Forza no manda la presión de los neumáticos: bajo cada temperatura ves en su lugar el deslizamiento de la rueda (0 = agarre, 1 = al límite) y, al lado, el recorrido de su suspensión",
+  "drift.thr": "Acelerador",
+  "drift.thrShort": "GAS",
+  "drift.hbk": "Freno de mano",
+  "drift.hbkShort": "FM",
+  "drift.steer": "Contravolante: blanco = tu volante, verde = el ideal para este ángulo",
+  "drift.rear": "Ruedas traseras: deslizamiento (izquierda, derecha)",
+  "drift.session": "Sesión",
+  "drift.today": "Hoy",
+  "drift.zone": "Drift: zona buena",
+  "drift.zoneMin": "Desde (grados)",
+  "drift.zoneMax": "Hasta (grados)",
+  "drift.lock": "Drift: bloqueo de dirección",
+  "drift.reset": "Reiniciar sesión",
+  "drift.resetDone": "Mejor de la sesión borrado",
+  "drift.offTitle": "Sin datos de drift",
+  "drift.offText": "El PC no manda la pestaña Drift. Mira \"drift\" → \"activo\" en simdash.json."
 }

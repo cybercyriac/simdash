@@ -1,5 +1,6 @@
 {
   "tab.drive": "Drive",
+  "tab.drift": "Drift",
   "tab.buttons": "Buttons",
   "tab.music": "Music",
   "tab.mirror": "Mirror",
@@ -146,6 +147,7 @@
   "pair.mirror": "Pair this phone to see the mirror (tap here)",
   "module.title": "Screens",
   "module.conduccion": "Drive",
+  "module.drift": "Drift",
   "module.botonera": "Buttons",
   "module.musica": "Music",
   "module.retrovisor": "Mirror",
@@ -273,5 +275,21 @@
   "unit.hp": "hp",
   "unit.kw": "kW",
   "tt.steer": "Steering and clutch",
-  "forza.noPressure": "Forza doesn't send tyre pressures: under each temperature you see the tyre's slip instead (0 = grip, 1 = at the limit) and, on the side, its suspension travel"
+  "forza.noPressure": "Forza doesn't send tyre pressures: under each temperature you see the tyre's slip instead (0 = grip, 1 = at the limit) and, on the side, its suspension travel",
+  "drift.thr": "Throttle",
+  "drift.thrShort": "GAS",
+  "drift.hbk": "Handbrake",
+  "drift.hbkShort": "HB",
+  "drift.steer": "Countersteer: white = your wheel, green = ideal for this angle",
+  "drift.rear": "Rear tyres: slip (left, right)",
+  "drift.session": "Session",
+  "drift.today": "Today",
+  "drift.zone": "Drift: good zone",
+  "drift.zoneMin": "From (degrees)",
+  "drift.zoneMax": "To (degrees)",
+  "drift.lock": "Drift: steering lock",
+  "drift.reset": "Reset session",
+  "drift.resetDone": "Session best cleared",
+  "drift.offTitle": "No drift data",
+  "drift.offText": "The PC is not sending the Drift screen. Check \"drift\" → \"activo\" in simdash.json."
 }

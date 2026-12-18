@@ -1,7 +1,7 @@
 // Service worker mínimo: hace la web instalable y deja abrir la app aunque el PC esté apagado
 // (enseñará «Sin conexión con el PC»). Siempre intenta la red primero para coger versiones nuevas.
-const CACHE = 'simdash-v3';
-const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'i18n.js', 'botonera.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
+const CACHE = 'simdash-v4';
+const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'i18n.js', 'botonera.js', 'drift.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'lang/en.json', 'lang/es.json', 'lang/de.json', 'lang/fr.json',
   'fonts/sofia-sans-extra-condensed.woff2', 'fonts/barlow-condensed-500.woff2', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2'];
 

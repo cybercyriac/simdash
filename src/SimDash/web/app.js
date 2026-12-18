@@ -40,7 +40,8 @@ function applyStaticTexts() {
   renderLayoutPicker();
   if (state.info) onInfo(state.info);
   if (state.theme) onTheme(state.theme, true);
-  for (const el of [$('offlineTitle'), $('offlineText')]) el._v = undefined;
+  for (const el of [$('offlineTitle'), $('offlineText'), $('driftOffTitle'), $('driftOffText')]) el._v = undefined;
+  renderDrift();
   renderMusic();
   renderObs();
   if (!$('settings').hidden) renderInstallInfo();
@@ -147,6 +148,7 @@ function connect() {
     else if (m.t === 'obs') onObs(m);
     else if (m.t === 'obsres') onObsReply(m);
     else if (m.t === 'acceso') onAccess(m);
+    else if (m.t === 'drift') onDrift(m);
   };
   ws.onclose = () => {
     setLink(false);
@@ -1575,7 +1577,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 const TOKEN_KEY = 'simdash.token';
 const access = { required: false, paired: true, off: [] };
 const ACTING = new Set(['a', 'm', 'obs', 'tema', 'demo']);
-const MODULE_PAGE = { conduccion: 'drive', botonera: 'buttons', musica: 'music', retrovisor: 'mirror', obs: 'obs' };
+const MODULE_PAGE = { conduccion: 'drive', drift: 'drift', botonera: 'buttons', musica: 'music', retrovisor: 'mirror', obs: 'obs' };
 
 function hello(sock) {
   try { sock.send(JSON.stringify({ t: 'hola', token: localStorage.getItem(TOKEN_KEY) || '' })); } catch { /* cerrado */ }
@@ -1721,6 +1723,7 @@ function openSettings() {
   $('optBar').checked = state.prefs.bar;
   $('optVibrate').checked = state.prefs.vibrate;
   $('optWake').checked = state.prefs.wake;
+  renderDriftSettings();
   renderLangPicker();
   renderLayoutPicker();
   renderPairing();
@@ -1756,6 +1759,159 @@ $('optVibrate').addEventListener('change', (e) => { state.prefs.vibrate = e.targ
 $('optWake').addEventListener('change', (e) => { state.prefs.wake = e.target.checked; savePrefs(); keepAwake(); });
 $('tyrePanel').addEventListener('click', () => { state.prefs.bar = !state.prefs.bar; savePrefs(); schedule(); });
 $('powerBox').addEventListener('click', () => { state.prefs.kw = !state.prefs.kw; savePrefs(); schedule(); });
+
+// ---------------------------------------------------------------- drift
+// Pestaña Drift: el PC manda {"t":"drift"} (ángulo ya suavizado, guiñada, volante, pedales, traseras) y drift.js
+// decide colores, contravolante ideal, avisos y resúmenes. Pensada para mirarla de reojo: números grandes y colores.
+const drift = {
+  tracker: Drift.createTracker(loadDriftConfig(), { storage: localStorage }),
+  view: null, pending: false, lastAt: 0, cfgKey: '', spinWas: false,
+};
+
+function loadDriftConfig() {
+  try { return Drift.normalizeConfig(JSON.parse(localStorage.getItem(Drift.STORAGE_KEY) || '{}')); } catch { return Drift.normalizeConfig({}); }
+}
+
+function onDrift(m) {
+  drift.lastAt = performance.now();
+  drift.view = drift.tracker.update(m, drift.lastAt);
+  if (drift.view.spin && !drift.spinWas) vibrate(180);
+  drift.spinWas = drift.view.spin;
+  if (!drift.pending) { drift.pending = true; requestAnimationFrame(renderDrift); }
+}
+
+// Medidor: semicírculo de radio 85 con centro en (100,100); 0° arriba, ±90° en los extremos. La aguja es el morro
+// del coche respecto a hacia dónde va: con el ángulo positivo (la velocidad sale a la derecha) apunta a la izquierda.
+const DR_R = 85;
+function drPoint(deg, r = DR_R) {
+  const a = (deg * Math.PI) / 180;
+  return [100 + r * Math.sin(a), 100 - r * Math.cos(a)];
+}
+function drArc(from, to) {
+  if (Math.abs(to - from) < 0.01) return '';
+  const [x1, y1] = drPoint(from), [x2, y2] = drPoint(to);
+  return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${DR_R} ${DR_R} 0 0 ${to > from ? 1 : 0} ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+}
+
+/** Bandas del medidor (gris hasta la zona, verde la zona, rojo pasado) y marcas cada 15°: cambian con los ajustes. */
+function buildDriftGauge(cfg) {
+  const key = `${cfg.zoneMin}|${cfg.zoneMax}`;
+  if (drift.cfgKey === key) return;
+  drift.cfgKey = key;
+  const max = Math.min(cfg.zoneMax, 90);
+  $('drLowL').setAttribute('d', drArc(-Drift.DRIFT.start, -cfg.zoneMin));
+  $('drLowR').setAttribute('d', drArc(Drift.DRIFT.start, cfg.zoneMin));
+  $('drGoodL').setAttribute('d', drArc(-cfg.zoneMin, -max));
+  $('drGoodR').setAttribute('d', drArc(cfg.zoneMin, max));
+  $('drOverL').setAttribute('d', drArc(-max, -90));
+  $('drOverR').setAttribute('d', drArc(max, 90));
+  let ticks = '';
+  for (let d = -90; d <= 90; d += 15) {
+    const [x1, y1] = drPoint(d, DR_R - 9), [x2, y2] = drPoint(d, DR_R - (d % 45 === 0 ? 17 : 13));
+    ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+  }
+  $('drTicks').innerHTML = ticks;
+}
+
+function fmtDrift(angle, dur) {
+  return angle > 0 ? `${Math.round(angle)}° · ${dur.toFixed(1)}s` : '—';
+}
+
+function renderDrift() {
+  drift.pending = false;
+  const box = $('driftBox');
+  const v = drift.view;
+  const fresh = v && performance.now() - drift.lastAt < 2000;
+  const on = !!(state.tel && state.tel.on) || fresh;
+  // Sin datos: el mismo cartel que en conducción, o (con el juego abierto) que el PC no manda la pestaña Drift.
+  setClass($('drift'), 'stale', !fresh);
+  if (!fresh) {
+    const [title, text] = !state.linkOk ? [tr('off.linkTitle'), tr('off.linkText')]
+      : on ? [tr('drift.offTitle'), tr('drift.offText')] : waitTexts();
+    setText($('driftOffTitle'), title);
+    setText($('driftOffText'), text);
+  }
+  if (!v) return;
+  const cfg = v.cfg;
+  buildDriftGauge(cfg);
+
+  box.className = `drift z-${v.zone}${v.spin ? ' spin' : ''}${v.snap ? ' snap' : ''}${v.drifting ? ' active' : ''}${v.valid ? '' : ' slow'}`;
+  setText($('drAngle'), String(Math.round(v.abs)));
+  const shown = Math.max(-90, Math.min(90, -v.angle));
+  // La aguja es una marca corta sobre el arco (no llega al centro: ahí va el número).
+  const [ix, iy] = drPoint(shown, DR_R - 26), [ox, oy] = drPoint(shown, DR_R + 11);
+  const needle = $('drNeedle');
+  needle.setAttribute('x1', ix.toFixed(1));
+  needle.setAttribute('y1', iy.toFixed(1));
+  needle.setAttribute('x2', ox.toFixed(1));
+  needle.setAttribute('y2', oy.toFixed(1));
+  $('drArcVal').setAttribute('d', v.abs >= 1 ? drArc(0, shown) : '');
+
+  // Volante: dónde está (blanco), dónde debería estar (muesca verde) y lo que falta o sobra entre los dos.
+  const steerKnown = v.steer != null;
+  setClass($('driftBox'), 'no-steer', !steerKnown);
+  const pos = (x) => `${(50 + Math.max(-1, Math.min(1, x)) * 50).toFixed(1)}%`;
+  $('drWheel').style.left = pos(v.steer || 0);
+  $('drIdeal').style.left = pos(v.ideal);
+  const gap = $('drGap');
+  gap.className = `dr-gap ${v.cs}`;
+  if (steerKnown && v.cs !== 'none') {
+    const a = Math.min(v.steer, v.ideal), b = Math.max(v.steer, v.ideal);
+    gap.style.left = pos(a);
+    gap.style.width = `${(Math.min(1, b) - Math.max(-1, a)) * 50}%`;
+  } else gap.style.width = '0';
+
+  $('drThr').style.height = `${Math.round(Math.max(0, Math.min(1, v.thr)) * 100)}%`;
+  setClass($('drHbk').closest('.dr-pedal'), 'na', v.hbk == null);
+  $('drHbk').style.height = `${Math.round(Math.max(0, Math.min(1, v.hbk || 0)) * 100)}%`;
+
+  for (const [id, slip] of [['drRL', v.rl], ['drRR', v.rr]]) {
+    const el = $(id);
+    setClass(el, 'na', slip == null);
+    const s = slip || 0;
+    el.firstChild.style.height = `${Math.round(Math.min(1, s / 1.5) * 100)}%`;
+    el.dataset.s = s >= 1 ? 'slide' : s >= 0.5 ? 'edge' : 'grip';
+  }
+
+  // Último derrape (o el que va), y las mejores marcas limpias de la sesión y de hoy.
+  const last = v.drifting ? null : v.last;
+  const cur = v.drifting ? v.current : null;
+  setText($('drLastMax'), cur ? `${cur.max}°` : last ? `${last.max}°` : '—');
+  setText($('drLastDur'), cur ? `${cur.dur.toFixed(1)}s` : last ? `${last.dur.toFixed(1)}s` : '');
+  const card = $('drLast');
+  card.className = `dr-card ${cur ? 'live' : last ? (last.clean ? 'clean' : 'dirty') : ''}${last && (last.bestSession || last.bestDay) && !cur ? ' best' : ''}`;
+  const flag = $('drLastFlag').firstElementChild;
+  const icon = last && !cur ? (last.clean ? '#i-check' : '#i-cross') : '';
+  if (flag.getAttribute('href') !== icon) flag.setAttribute('href', icon);
+  setText($('drBestS'), fmtDrift(v.best.session.angle, v.best.session.dur));
+  setText($('drBestD'), fmtDrift(v.best.day.angle, v.best.day.dur));
+}
+
+// Sin mensajes nuevos (juego cerrado, módulo apagado): el cartel de espera.
+setInterval(() => { if (performance.now() - drift.lastAt >= 2000) renderDrift(); }, 1000);
+
+function renderDriftSettings() {
+  const c = drift.tracker.config;
+  $('optDriftMin').value = c.zoneMin;
+  $('optDriftMax').value = c.zoneMax;
+  $('optDriftLock').value = c.lock;
+}
+
+function saveDriftSettings() {
+  const c = Drift.normalizeConfig({ zoneMin: $('optDriftMin').value, zoneMax: $('optDriftMax').value, lock: $('optDriftLock').value });
+  localStorage.setItem(Drift.STORAGE_KEY, JSON.stringify(c));
+  drift.tracker.setConfig(c);
+  renderDriftSettings();
+  if (drift.view) { drift.view.cfg = c; renderDrift(); }
+}
+
+for (const id of ['optDriftMin', 'optDriftMax', 'optDriftLock']) $(id).addEventListener('change', saveDriftSettings);
+$('btnDriftReset').addEventListener('click', () => {
+  vibrate(12);
+  drift.tracker.resetSession();
+  if (drift.view) { drift.view.best.session = { angle: 0, dur: 0 }; drift.view.last = null; renderDrift(); }
+  toast(tr('drift.resetDone'));
+});
 
 // ---------------------------------------------------------------- avisos
 let toastTimer = 0;
