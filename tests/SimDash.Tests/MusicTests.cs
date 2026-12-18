@@ -74,4 +74,40 @@ public class MusicTests
         Assert.Equal(0, demo.Current.PositionS);
         Assert.NotEqual(firstKey, demo.Artwork!.Key);
     }
+
+    private static readonly DateTimeOffset Now = new(2026, 12, 18, 21, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Snapshot_survives_an_app_without_properties_playback_or_timeline()
+    {
+        // Log real: NullReferenceException en WindowsMusicSource.RefreshAsync con una sesión que aún no tenía todo.
+        var n = MusicService.Snapshot(null, null, null, null, null, playing: false, null, null, null, null, Now);
+        Assert.Equal("", n.Title);
+        Assert.Equal("", n.Artist);
+        Assert.Equal("", n.Album);
+        Assert.Equal("", n.App);
+        Assert.False(n.Playing);
+        Assert.Equal(0, n.PositionS);
+        Assert.Equal(0, n.DurationS);
+        Assert.Equal(Now, n.At);
+    }
+
+    [Fact]
+    public void Snapshot_reads_the_timeline_and_falls_back_to_the_album_artist()
+    {
+        var updated = Now.AddSeconds(-3);
+        var n = MusicService.Snapshot("Nightcall", "", "Kavinsky", "OutRun", "Spotify.exe", playing: true,
+            TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(268), TimeSpan.FromSeconds(70), updated, Now);
+        Assert.Equal("Kavinsky", n.Artist);
+        Assert.Equal("Spotify", n.App);
+        Assert.Equal(258, n.DurationS, 3);
+        Assert.Equal(60, n.PositionS, 3);
+        Assert.Equal(updated, n.At);
+
+        // Hora sin rellenar (año 1601) y posición antes del principio: ahora y 0.
+        var odd = MusicService.Snapshot("x", "y", null, null, null, true, TimeSpan.FromSeconds(5), null, TimeSpan.Zero, DateTimeOffset.MinValue, Now);
+        Assert.Equal(Now, odd.At);
+        Assert.Equal(0, odd.PositionS);
+        Assert.Equal(0, odd.DurationS);
+    }
 }
