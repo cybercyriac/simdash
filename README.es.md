@@ -132,6 +132,7 @@ Para ver qué manda un juego sin quitarle el puerto a simdash (solo un programa 
 - `simdash --volcar-forza` guarda los **600** primeros paquetes (unos 10 s) con el coche en marcha; `simdash --volcar-forza 2000` guarda 2000. Es lo mismo que `"forza"` → `"volcarPaquetes"` en `simdash.json`. Los paquetes de menú (todo a 0) se cuentan pero no se guardan.
 - Van a `simdash-datos/forza-muestras-FECHA.bin` (por paquete: 2 bytes con su longitud, little-endian, y el paquete tal cual llegó) y, al lado, un `.txt` con el **resumen de campos**: por campo, en cuántos paquetes no venía a 0 y su mínimo y máximo. La consola avisa al terminar.
 - `simdash --forza-resumen fichero.bin` saca el resumen de un volcado sin arrancar nada más.
+- `simdash --reproducir-forza fichero.bin` **reproduce un volcado** en bucle, cada paquete a su hora, como si llegara del juego (por el mismo lector; los botones no pulsan teclas). Para probar el móvil, sobre todo la pantalla [Drift](#drift), y sacar capturas con datos de verdad sin tener el juego abierto.
 - Para usar otra app a la vez, ver `"reenviar"` arriba.
 
 Lo que traía una captura real de Forza Horizon 6 (60 paquetes en la salida de una carrera, clase A 700, AWD, V8; el fixture de los tests):
@@ -204,7 +205,7 @@ Confirmado con la captura real: 324 bytes, el bloque Dash en el byte 244 (su vel
 
 ## Las pantallas
 
-Se cambia de pantalla **deslizando** a los lados o tocando las **pestañas** de arriba (01 Conducción, 02 Botonera, 03 Música, 04 Retrovisor). La rueda dentada abre los Ajustes y el icono de barritas, el selector de temas.
+Se cambia de pantalla **deslizando** a los lados o tocando las **pestañas** de arriba (01 Conducción, 02 Drift, 03 Botonera, 04 Música, 05 Retrovisor, 06 OBS). La rueda dentada abre los Ajustes y el icono de barritas, el selector de temas.
 
 ### Conducción
 
@@ -214,6 +215,41 @@ Se cambia de pantalla **deslizando** a los lados o tocando las **pestañas** de 
 - **Delta** contra tu mejor vuelta (con Forza, en su lugar potencia, par y turbo), tiempo de la vuelta actual, última, mejor y número de vueltas. AC clásico no da el delta: lo calcula simdash comparando con tu mejor vuelta en el mismo punto del circuito, así que aparece tras completar **una vuelta entera desde la línea** (la de salida de boxes no cuenta). En No Hesi no hay vueltas, así que ahí verás «—»; lo útil es el combustible.
 - **Combustible**: litros, barra del depósito, **consumo en L/100 km y autonomía en km** (la cifra que importa en autopista) y, si das vueltas, litros por vuelta y vueltas que te quedan.
 - **Testigos** abajo: intermitentes (parpadean al ritmo del coche), cortas, largas, antinieblas/extra A, warning, limpias (con su velocidad), limitador de boxes, TC y ABS (gris = activo esperando, ámbar = actuando ahora; el número es el nivel).
+
+### Drift
+
+Pensada para mirarla de reojo conduciendo, primero en Forza Horizon 6: números grandes y colores, nada que leer.
+
+![Pantalla Drift](docs/capturas/drift/1-drift.png)
+
+Más: [corto de contravolante](docs/capturas/drift/2-corto.png), [pasado de la zona](docs/capturas/drift/3-pasado.png), [resumen y mejores](docs/capturas/drift/4-resumen.png), [aviso de trompo](docs/capturas/drift/5-trompo.png), [latigazo](docs/capturas/drift/6-latigazo.png) (todas con la demo de Forza, `--demo-forza`) y [una captura real de FH6 reproducida](docs/capturas/drift/0-fh6-real.png) (`--reproducir-forza`; esa captura va en recta, así que 0°).
+
+- **Ángulo de derrape**, grande en el centro, con un medidor en semicírculo: gris por debajo de la zona buena, **verde en la zona buena** (25–50° por defecto), **rojo al pasarse**. La marca blanca es el morro del coche respecto a hacia dónde va.
+- **Contravolante**, la barra bajo el número: la marca **blanca** es tu volante y el recuadro **verde**, el ideal para ese ángulo. El hueco entre los dos se pone **ámbar si vas corto** de contravolante y **azul si te pasas**.
+- Barras de **acelerador** (izquierda, verde) y **freno de mano** (derecha, roja). AC no tiene freno de mano en su memoria compartida: esa barra queda apagada.
+- **Ruedas traseras** (a los lados del cochecito): cuánto desliza cada una. Gris = agarre, ámbar = al límite, naranja = deslizando. Cuando **recuperan el agarre de golpe** sin haber salido del derrape, parpadean en **cian** con un marco cian alrededor de la pantalla: el coche va a dar el latigazo.
+- **Aviso de trompo**: toda la pantalla parpadea en **rojo** (y el móvil vibra) cuando el coche gira más deprisa de lo que tu contravolante puede corregir.
+- **Al acabar cada derrape**: la tarjeta de la derecha enseña su **ángulo máximo**, la **duración** y una **marca verde si ha sido limpio** (sin aviso de trompo, sin latigazo y sin pasarse de la zona buena) o una **cruz roja**. Mientras derrapas enseña el que va. Debajo, el mejor derrape limpio de la **sesión** (desde que se abrió la página) y de **hoy** (se guarda en el móvil hasta medianoche), como ángulo máximo · duración. Un marco morado: el último ha sido mejor marca.
+
+**Ajustes → Drift** (por móvil): la zona buena (desde–hasta, en grados), el **bloqueo de dirección** del coche en grados (Forza no lo manda; 45° vale para empezar, los coches de drift llegan a 60° o más) y *Reiniciar sesión*. La pantalla se puede apagar por móvil como las demás (*Ajustes → Pantallas → Drift*): el PC deja de mandarle sus datos.
+
+Cómo se calcula (reglas sencillas, para que sepas qué estás viendo):
+
+- **Ángulo** = `atan2(lateral, longitudinal)` de la velocidad del coche en sus propios ejes (Forza `VelocityX/Z`, AC `localVelocity`), en grados. Por debajo de **20 km/h** vale 0 (parado o maniobrando, la velocidad apunta a cualquier sitio; con 3 km/h de histéresis para que no parpadee), y se suaviza con una constante de tiempo de 80 ms. Las dos cosas, en `simdash.json` → `"drift"`.
+- **Contravolante ideal** = las ruedas delanteras apuntando hacia donde va el coche, o sea, girar el mismo ángulo que el derrape: `ángulo ÷ bloqueo de dirección` del volante. Con un ±8 % del volante cuenta como bien.
+- **Trompo**: la parte de la velocidad de guiñada que no viene de seguir la curva es justo lo deprisa que crece el ángulo. Ya en la zona buena (o pasado), si el ángulo sigue creciendo a más de **45°/s** durante 150 ms con el volante ya en el contravolante ideal (o a tope) y una guiñada de más de 30°/s, más contravolante no lo va a parar. También avisa si el ángulo crece a más de 140°/s hagas lo que hagas, o pasa de 100°.
+- **Latigazo**: todavía cruzado (≥ 10°), una trasera que deslizaba (deslizamiento combinado de Forza ≥ 1) vuelve a agarrar (≤ 0,45) en menos de 350 ms. Sin deslizamiento por rueda (AC antiguo), cuenta el ángulo cayendo a más de 120°/s.
+- Un derrape empieza a 10°, acaba tras 350 ms por debajo de 6° (o por debajo del umbral de velocidad) y cuenta si ha durado medio segundo y ha llegado a 15°.
+
+```jsonc
+"drift": { "activo": true, "velocidadMinKmh": 20, "suavizadoMs": 80 }
+```
+
+- `"activo"`: `false` = el PC no calcula ni manda nada de la pantalla Drift.
+- `"velocidadMinKmh"`: por debajo de esta velocidad el ángulo es 0.
+- `"suavizadoMs"`: suavizado del ángulo (0 = nada). Más = más estable pero con más retraso.
+
+**Assetto Corsa**: la pantalla funciona con los mismos datos (`localVelocity`, `localAngularVel`, `steerAngle` y, en las versiones de AC que lo publican, el `slipAngle` de cada rueda, enseñado como 1 = 8°). Aún sin comprobar con una sesión real de AC: si en AC el contravolante o el ángulo salen al revés, avísalo (coche, versión de AC/CSP y hacia dónde sale).
 
 ### Botonera
 
@@ -290,7 +326,7 @@ La última pantalla: **Clip OBS** en grande, **Grabar/Parar** con el tiempo, **R
 
 ### Ajustes (⚙)
 
-**Idioma** (English, Español, Deutsch, Français), presión en bar o psi, vibración, pantalla siempre encendida, el tema (y botón para cambiarlo), el [layout de la botonera](#layouts-de-la-botonera), si este móvil está emparejado, qué **pantallas** enseña (ver [Emparejamiento y seguridad](#emparejamiento-y-seguridad)), estado de la app de CSP y cómo instalar la web como app.
+**Idioma** (English, Español, Deutsch, Français), presión en bar o psi, vibración, pantalla siempre encendida, el tema (y botón para cambiarlo), el [layout de la botonera](#layouts-de-la-botonera), la zona buena y el bloqueo de dirección de [Drift](#drift), si este móvil está emparejado, qué **pantallas** enseña (ver [Emparejamiento y seguridad](#emparejamiento-y-seguridad)), estado de la app de CSP y cómo instalar la web como app.
 
 ![Ajustes en español](docs/capturas/idiomas/es-ajustes.png)
 
@@ -539,7 +575,7 @@ Cómo se protege:
 
 **Ver y olvidar móviles**: `simdash --dispositivos` los lista (id, nombre tipo «Android · Chrome», cuándo se emparejó y cuándo se vio por última vez). `simdash --olvidar <id>` olvida uno y `simdash --olvidar todos`, todos. Funciona con simdash abierto: el cambio se aplica al momento y ese móvil vuelve a solo ver. La página `/qr` abierta en el PC también los lista, con un botón **Olvidar**.
 
-**Pantallas por móvil**: ya emparejado, cada móvil puede apagar las pantallas que no usa en *Ajustes → Pantallas* (Conducción, Botonera, Música, Retrovisor, OBS). Se guarda en el PC para ese móvil. Una pantalla apagada no solo se esconde: el PC deja de mandarle sus datos a ese móvil y rechaza sus órdenes (con el retrovisor apagado no le llega ni una imagen).
+**Pantallas por móvil**: ya emparejado, cada móvil puede apagar las pantallas que no usa en *Ajustes → Pantallas* (Conducción, Drift, Botonera, Música, Retrovisor, OBS). Se guarda en el PC para ese móvil. Una pantalla apagada no solo se esconde: el PC deja de mandarle sus datos a ese móvil y rechaza sus órdenes (con el retrovisor apagado no le llega ni una imagen).
 
 **Desactivar el emparejamiento** (cualquier dispositivo de la red puede con todo, como en versiones anteriores): `"emparejamiento": false` en `simdash.json`. No recomendado.
 
@@ -649,17 +685,20 @@ dotnet run --project src/SimDash -f net10.0 -- --demo --puerto 18080 --web "$PWD
 dotnet run --project src/SimDash -f net10.0 -- --demo-rotar 20 --puerto 18080
 # Demo de Forza: el mismo coche, pasado por el lector de Data Out de Forza (sin testigos, gasolina en %, clase/PI/freno de mano)
 dotnet run --project src/SimDash -f net10.0 -- --demo-forza --puerto 18080
+# Un volcado real de Forza reproducido en bucle (los hace simdash --volcar-forza; el de los tests va en recta)
+dotnet run --project src/SimDash -f net10.0 -- --reproducir-forza "$PWD/tests/SimDash.Tests/Fixtures/fh6-gamepass-324.bin" --puerto 18081
 
 # Tests: estructuras de memoria compartida contra volcados hechos a mano, teclas y scancodes, acciones, delta, consumo, config,
 # detección de marca/coche con ids de Kunos y de mods, prioridad de temas y temas fijados, idiomas y campos nuevos de los temas,
 # paquetes Data Out de Forza hechos a mano (324/331/311/232 bytes y longitudes desconocidas), todos los campos contra una
 # captura real de FH6, el volcado y el reenvío, UDP local y la elección AC/Forza
 dotnet test
-# Tests de los idiomas de la web (elegir idioma, inglés de reserva) con Node
+# Tests de la web con Node: idiomas, layouts de la botonera y la lógica de la pantalla Drift (zonas, contravolante, trompo, latigazos, mejores)
 cd tools && npm test
 
 # Capturas en Chromium (sin GPU; en Windows usa Edge, o CHROMIUM=ruta) en tamaño de móvil horizontal, contra la demo:
-# todas las pantallas en inglés, una en español/alemán/francés (docs/capturas/idiomas), la página del QR y cada tema
+# todas las pantallas en inglés, una en español/alemán/francés (docs/capturas/idiomas), la página del QR y cada tema.
+# SHOTS=drift con DRIFT=http://localhost:18081 (un simdash --demo-forza o --reproducir-forza): docs/capturas/drift
 cd tools && npm install && node capturas.mjs http://localhost:18080
 
 # El exe para Windows (desde Linux)
