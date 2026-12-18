@@ -61,10 +61,11 @@ public sealed class DevicePairing : IDisposable
     public const int MaxDevices = 50;
 
     /// <summary>
-    /// Módulos que cada móvil emparejado puede apagar para sí mismo: conduccion (telemetría y paneles), botonera,
-    /// musica, retrovisor, obs. Apagado, el PC no le manda nada de ese módulo ni le acepta órdenes de él.
+    /// Módulos que cada móvil emparejado puede apagar para sí mismo: conduccion (telemetría y paneles), drift (la
+    /// pestaña Drift), botonera, musica, retrovisor, obs. Apagado, el PC no le manda nada de ese módulo ni le acepta
+    /// órdenes de él.
     /// </summary>
-    public static readonly string[] Modules = ["conduccion", "botonera", "musica", "retrovisor", "obs"];
+    public static readonly string[] Modules = ["conduccion", "drift", "botonera", "musica", "retrovisor", "obs"];
 
     /// <summary>
     /// Layouts de la botonera que cada móvil elige para sí mismo: clasico (la rejilla de siempre), volante (dos zonas,

@@ -21,6 +21,7 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
     private readonly DeltaTracker _delta = new();
     private readonly FuelTracker _fuel = new();
     private readonly ArrayBufferWriter<byte> _buffer = new(2048);
+    private readonly DriftAngle _drift = new(config.Drift);
     private RawFrame _raw;
     private string _carKey = "";
     private int _observedMaxRpm;
@@ -64,6 +65,7 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             ReportTransitions(ok);
             if (!ok)
             {
+                _drift.Reset();
                 FollowActiveGame();
                 if (tick % hz == 0) hub.Broadcast(Offline());
                 continue;
@@ -71,6 +73,7 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             if (_raw.Game == Game.Forza)
             {
                 ForzaTick(dt);
+                BroadcastDrift(Game.Forza, DriftInput.FromForza(in _raw.Forza), dt);
                 continue;
             }
 
@@ -83,6 +86,7 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             {
                 _carKey = key;
                 _game = Game.Ac;
+                _drift.Reset();
                 actions.SetGame(Game.Ac);
                 _delta.Reset();
                 _fuel.Reset();
@@ -100,7 +104,21 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             if (g.Status == AcStatus.Live) _fuel.Update(g.CompletedLaps, p.Fuel, p.SpeedKmh, dt, atLine);
 
             hub.Broadcast(Frame(delta));
+            // En la pausa o en una repetición el coche no lo llevas tú: sin ángulo (y la pestaña se queda quieta).
+            if (g.Status == AcStatus.Live) BroadcastDrift(Game.Ac, DriftInput.FromAc(in p), dt);
+            else _drift.Reset();
         }
+    }
+
+    /// <summary>El mensaje de la pestaña Drift, aparte de "tel": así se puede apagar por móvil (módulo «drift»).</summary>
+    private void BroadcastDrift(Game game, in DriftInput input, double dt)
+    {
+        if (!config.Drift.Enabled) return;
+        _drift.Update(in input, dt);
+        _buffer.ResetWrittenCount();
+        using (var w = new Utf8JsonWriter(_buffer))
+            DriftWire.Write(w, game, in input, _drift);
+        hub.Broadcast(_buffer.WrittenSpan.ToArray());
     }
 
     /// <summary>
@@ -119,6 +137,7 @@ public sealed class TelemetryService(ITelemetrySource source, ClientHub hub, Sim
             actions.SetGame(Game.Forza); // la botonera de Forza (y la de AC al volver): va en el "info" de abajo
             if (!sameCar)
             {
+                _drift.Reset();
                 _delta.Reset();
                 _fuel.Reset();
                 _observedMaxRpm = 0;

@@ -53,6 +53,12 @@ if (cli.SummaryFile is { } summaryFile)
     return 0;
 }
 
+if (cli.ReplayFile is { } replayFile && !File.Exists(replayFile))
+{
+    Console.Error.WriteLine($"No existe {replayFile}.");
+    return 2;
+}
+
 // Carpeta del exe (en single-file, BaseDirectory es la del .exe; con «dotnet simdash.dll», la del dll).
 string appDir = AppContext.BaseDirectory;
 string configPath = Path.GetFullPath(cli.ConfigPath ?? Path.Combine(appDir, "simdash.json"));
@@ -108,7 +114,7 @@ IObsSource obs = demoSource is not null ? new DemoObsSource() : new ObsClient(co
 #if WINDOWS
 if (demoSource is not null)
 {
-    source = cli.DemoForza ? new DemoForzaSource(demoSource) : demoSource;
+    source = Program.CreateDemoSource(cli, demoSource);
     keys = new ConsoleKeySender();
     music = new DemoMusicSource();
     mirror = new DemoMirrorSource();
@@ -126,7 +132,7 @@ else
     if (config.InstallCspApp && config.Game != GameMode.Forza) CspAppInstaller.Run(config, appDir);
 }
 #else
-source = cli.DemoForza ? new DemoForzaSource(demoSource!) : demoSource!;
+source = Program.CreateDemoSource(cli, demoSource!);
 keys = new ConsoleKeySender();
 music = new DemoMusicSource();
 mirror = new DemoMirrorSource();
@@ -269,7 +275,8 @@ Log.File($"Web escuchando: http en el puerto {config.Port}{(ca is not null ? $",
     + (demo ? "Modo demo." : listenForza ? $"Forza: UDP en {config.Forza.Host}:{config.Forza.Port}." : "Forza: no se escucha."));
 
 string reading = demo
-    ? cli.DemoForza ? "Modo DEMO de Forza: telemetría inventada como la manda Data Out; los botones no pulsan teclas." : "Modo DEMO: telemetría inventada, los botones no pulsan teclas."
+    ? cli.ReplayFile is not null ? "Reproduciendo un volcado de Forza en bucle; los botones no pulsan teclas."
+    : cli.DemoForza ? "Modo DEMO de Forza: telemetría inventada como la manda Data Out; los botones no pulsan teclas." : "Modo DEMO: telemetría inventada, los botones no pulsan teclas."
     : !listenForza ? "Leyendo la memoria compartida de Assetto Corsa."
     : config.Game == GameMode.Forza ? $"Escuchando el Data Out de Forza (UDP) en {config.Forza.Host}:{config.Forza.Port}."
     : $"Leyendo Assetto Corsa (memoria compartida) o Forza (Data Out por UDP en {config.Forza.Host}:{config.Forza.Port}), el que esté en marcha.";
@@ -344,6 +351,18 @@ public partial class Program
             + $"acciones {c.Actions.Count}, accionesForza {c.ForzaActions.Count}, pulsación {c.TapMs} ms, log {JsonName(c.Log.Level)}.");
     }
 
+    /// <summary>La fuente de la demo: un volcado de Forza reproducido, la demo de Forza o la de AC.</summary>
+    internal static ITelemetrySource CreateDemoSource(Cli cli, DemoSource demo)
+    {
+        if (cli.ReplayFile is { } file)
+        {
+            var replay = new ForzaReplaySource(ForzaDump.ReadFile(file));
+            Log.Ok($"Reproduciendo {Path.GetFileName(file)}: {replay.Count} paquetes, {replay.LengthMs / 1000:0.0} s en bucle.");
+            return replay;
+        }
+        return cli.DemoForza ? new DemoForzaSource(demo) : demo;
+    }
+
     /// <summary>El UDP de Forza con el reenvío y el volcado opcionales de simdash.json.</summary>
     internal static ForzaUdpSource CreateForzaSource(ForzaConfig c, string appDir)
     {
@@ -379,7 +398,7 @@ public partial class Program
 }
 
 sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? ConfigPath, string? WebFolder, string? Error, double DemoRotateSeconds = 0, bool Dev = false, bool DemoForza = false, GameMode? Game = null,
-    int? DumpForza = null, string? SummaryFile = null)
+    int? DumpForza = null, string? SummaryFile = null, string? ReplayFile = null)
 {
     /// <summary>--volcar-forza sin número: unos 10 s a 60 paquetes por segundo.</summary>
     public const int DefaultDumpPackets = 600;
@@ -390,7 +409,7 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
         GameMode? game = null;
         int? port = null;
         double rotate = 0;
-        string? config = null, web = null, summary = null;
+        string? config = null, web = null, summary = null, replay = null;
         int? dump = null;
         for (int i = 0; i < args.Length; i++)
         {
@@ -417,6 +436,10 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
                     break;
                 case "--forza-resumen" or "--forza-summary":
                     summary = Next(); if (summary is null) return Fail("--forza-resumen necesita la ruta de un .bin de volcado."); break;
+                case "--reproducir-forza" or "--replay-forza":
+                    replay = Next(); if (replay is null) return Fail("--reproducir-forza necesita la ruta de un .bin de volcado.");
+                    demo = true; demoForza = true;
+                    break;
                 case "--puerto" or "--port":
                     if (!int.TryParse(Next(), out var p) || p is < 1 or > 65535) return Fail("--puerto necesita un número (1-65535).");
                     port = p;
@@ -431,7 +454,7 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
                 default: return Fail($"Opción desconocida: {a}");
             }
         }
-        return new Cli(demo, help, firewall, port, config, web, null, rotate, dev, demoForza, game, dump, summary);
+        return new Cli(demo, help, firewall, port, config, web, null, rotate, dev, demoForza, game, dump, summary, replay);
 
         static Cli Fail(string msg) => new(false, false, false, null, null, null, msg);
     }
@@ -446,6 +469,7 @@ sealed record Cli(bool Demo, bool Help, bool Firewall, int? Port, string? Config
           simdash --demo-rotar 30 Demo que cambia de coche cada 30 s (Supra, Civic Type R, M3, RS 3, Evo) para ver los temas.
           simdash --volcar-forza 600  Guarda 600 paquetes de Forza (con el coche en marcha) y un resumen de sus campos en simdash-datos.
           simdash --forza-resumen f.bin  Resumen de campos de un volcado (qué llega con datos y qué a 0).
+          simdash --reproducir-forza f.bin  Reproduce en bucle un volcado de Forza como si llegara del juego (sin pulsar teclas).
           simdash --firewall      Crea la regla del Firewall de Windows (solo redes privadas). Pide administrador.
           simdash --puerto 9000   Otro puerto (también se puede poner en simdash.json).
           simdash --config ruta   Usar otro simdash.json.

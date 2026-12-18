@@ -68,17 +68,13 @@ public sealed class WindowsMusicSource : IMusicSource
                 return;
             }
 
+            // Cualquiera de las tres puede llegar a null (app recién abierta o cerrándose, o que se registra a medias).
             var props = await s.TryGetMediaPropertiesAsync();
             var playback = s.GetPlaybackInfo();
             var timeline = s.GetTimelineProperties();
-            bool playing = playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
-            double duration = (timeline.EndTime - timeline.StartTime).TotalSeconds;
-            double position = (timeline.Position - timeline.StartTime).TotalSeconds;
-            var at = timeline.LastUpdatedTime;
-            if (at.Year < 2000) at = DateTimeOffset.UtcNow;
-
-            var next = new NowPlaying(props?.Title ?? "", props?.Artist ?? props?.AlbumArtist ?? "", props?.AlbumTitle ?? "",
-                MusicService.PrettyApp(s.SourceAppUserModelId), playing, Math.Max(0, position), Math.Max(0, duration), at);
+            bool playing = playback?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            var next = MusicService.Snapshot(props?.Title, props?.Artist, props?.AlbumArtist, props?.AlbumTitle, s.SourceAppUserModelId, playing,
+                timeline?.StartTime, timeline?.EndTime, timeline?.Position, timeline?.LastUpdatedTime, DateTimeOffset.UtcNow);
 
             string artKey = next.Artist + "\n" + next.Title + "\n" + next.Album;
             if (artKey != _artFor)

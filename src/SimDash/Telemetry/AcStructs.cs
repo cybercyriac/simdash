@@ -9,7 +9,7 @@ namespace SimDash.Telemetry;
 // dejan 2 bytes de relleno antes del siguiente int/float: de ahí que `replayTimeMultiplier` esté
 // en 244 y no en 242. Los tests comprueban todos los offsets contra un volcado hecho a mano.
 //
-// Tamaños: física 580, gráficos 296, estática 684 bytes.
+// Tamaños: física 712 (580 hasta localVelocity, lo de AC 1.7; el resto, de AC 1.14+), gráficos 296, estática 684 bytes.
 
 [InlineArray(2)] public struct Float2 { private float _e; }
 [InlineArray(3)] public struct Float3 { private float _e; }
@@ -89,6 +89,21 @@ public struct AcPhysics
     public Float12 TyreContactHeading;
     public float BrakeBias;
     public Float3 LocalVelocity;
+    // ---- Añadido en versiones posteriores del SDK (AC 1.14+). Con un AC que no lo publique, la memoria es más corta
+    // y estos campos se quedan a 0 (ver ReadStruct).
+    public int P2PActivations;
+    public int P2PStatus;
+    public int CurrentMaxRpm;
+    public Float4 Mz;
+    public Float4 Fx;
+    public Float4 Fy;
+    public Float4 SlipRatio;
+    /// <summary>Ángulo de deriva de cada rueda (grados).</summary>
+    public Float4 SlipAngle;
+    public int TcInAction;
+    public int AbsInAction;
+    public Float4 SuspensionDamage;
+    public Float4 TyreTemp;
 }
 
 public static class AcStatus

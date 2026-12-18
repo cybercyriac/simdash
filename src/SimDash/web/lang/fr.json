@@ -1,5 +1,6 @@
 {
   "tab.drive": "Conduite",
+  "tab.drift": "Drift",
   "tab.buttons": "Boutons",
   "tab.music": "Musique",
   "tab.mirror": "Rétro",
@@ -146,6 +147,7 @@
   "pair.mirror": "Appaire ce téléphone pour voir le rétroviseur (touche ici)",
   "module.title": "Écrans",
   "module.conduccion": "Conduite",
+  "module.drift": "Drift",
   "module.botonera": "Boutons",
   "module.musica": "Musique",
   "module.retrovisor": "Rétro",
@@ -273,5 +275,21 @@
   "unit.hp": "ch",
   "unit.kw": "kW",
   "tt.steer": "Direction et embrayage",
-  "forza.noPressure": "Forza n'envoie pas la pression des pneus : sous chaque température, vous voyez à la place la glisse du pneu (0 = adhérence, 1 = à la limite) et, sur le côté, le débattement de la suspension"
+  "forza.noPressure": "Forza n'envoie pas la pression des pneus : sous chaque température, vous voyez à la place la glisse du pneu (0 = adhérence, 1 = à la limite) et, sur le côté, le débattement de la suspension",
+  "drift.thr": "Accélérateur",
+  "drift.thrShort": "GAZ",
+  "drift.hbk": "Frein à main",
+  "drift.hbkShort": "FM",
+  "drift.steer": "Contre-braquage : blanc = ton volant, vert = l'idéal pour cet angle",
+  "drift.rear": "Pneus arrière : glissement (gauche, droite)",
+  "drift.session": "Session",
+  "drift.today": "Aujourd'hui",
+  "drift.zone": "Drift : bonne zone",
+  "drift.zoneMin": "De (degrés)",
+  "drift.zoneMax": "À (degrés)",
+  "drift.lock": "Drift : angle de braquage",
+  "drift.reset": "Réinitialiser la session",
+  "drift.resetDone": "Meilleur de la session effacé",
+  "drift.offTitle": "Pas de données de drift",
+  "drift.offText": "Le PC n'envoie pas l'écran Drift. Vérifie \"drift\" → \"activo\" dans simdash.json."
 }

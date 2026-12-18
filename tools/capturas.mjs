@@ -6,6 +6,8 @@
 // Usa el Chromium del sistema sin GPU (--disable-gpu): nada de aceleración gráfica.
 // CHROMIUM=ruta elige el navegador (en Windows, por defecto, el Edge instalado).
 // Las capturas salen en inglés; SHOTS=idiomas saca además una en español, alemán y francés.
+// SHOTS=drift: la pantalla Drift contra DRIFT=http://localhost:18081 (otro simdash con --demo-forza o, mejor, con
+// --reproducir-forza y un volcado real de un derrape): en la zona, pasado, contravolante corto, resumen, trompo y latigazo.
 // SHOTS=layouts: los layouts de la botonera (FORZA=http://localhost:18081 con otro simdash --demo-forza para los de Forza).
 import puppeteer from 'puppeteer-core';
 import { mkdir } from 'node:fs/promises';
@@ -32,8 +34,11 @@ page.on('console', (m) => console.log('[web]', m.text()));
 await page.evaluateOnNewDocument(() => { if (!localStorage.getItem('simdash.lang')) localStorage.setItem('simdash.lang', 'en'); });
 page.on('pageerror', (e) => { console.error('[web] ERROR', e.message); process.exitCode = 1; });
 
-await page.goto(`${base}/#0`, { waitUntil: 'networkidle2' });
-await page.waitForFunction(() => document.querySelectorAll('#buttonGrid .btn').length > 0 && !document.body.classList.contains('ac-off'), { timeout: 15000 });
+const shots = (process.env.SHOTS || 'conduccion,botonera,music:4-musica,retrovisor,ajustes,espera,idiomas,qr,obs,temas').split(',');
+if (!(shots.length === 1 && shots[0] === 'drift')) {
+  await page.goto(`${base}/#0`, { waitUntil: 'networkidle2' });
+  await page.waitForFunction(() => document.querySelectorAll('#buttonGrid .btn').length > 0 && !document.body.classList.contains('ac-off'), { timeout: 15000 });
+}
 
 async function tap(id) {
   const el = await page.$(`#buttonGrid .btn[data-id="${id}"]`);
@@ -42,26 +47,30 @@ async function tap(id) {
   await new Promise((r) => setTimeout(r, 150));
 }
 
-async function show(i) {
-  await page.evaluate((k) => document.querySelectorAll('#dots button')[k].click(), i);
+// Pantalla por id (drive, drift, buttons, music, mirror, obs) o por número de pestaña.
+async function show(screen) {
+  await page.evaluate((s) => {
+    const k = typeof s === 'number' ? s : pages.findIndex((p) => p.id === s);
+    document.querySelectorAll('#dots button')[k].click();
+  }, screen);
   await new Promise((r) => setTimeout(r, 900));
 }
 
 // Esperar a que la demo complete una vuelta para que haya delta y consumo.
-await page.waitForFunction(() => document.getElementById('delta').textContent !== '—', { timeout: 120000 }).catch(() => console.warn('sin delta todavía'));
-
-const shots = (process.env.SHOTS || 'conduccion,botonera,2:4-musica,retrovisor,ajustes,espera,idiomas,qr,obs,temas').split(',');
+if (shots.some((s) => s !== 'drift' && s !== 'layouts' && s !== 'qr')) {
+  await page.waitForFunction(() => document.getElementById('delta').textContent !== '—', { timeout: 120000 }).catch(() => console.warn('sin delta todavía'));
+}
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const lang = (code) => page.evaluate((c) => setLanguage(c, false), code);
 if (shots.includes('conduccion')) {
-  await show(0);
+  await show('drive');
   // Una captura con el reloj alto de vueltas (luces de cambio encendidas) queda más vistosa.
   await page.waitForFunction(() => document.querySelectorAll('#leds i.on').length >= 9, { timeout: 30000 }).catch(() => {});
   await page.screenshot({ path: `${out}/1-conduccion.png` });
   console.log('1-conduccion.png');
 }
 if (shots.includes('botonera')) {
-  await show(1);
+  await show('buttons');
   await tap('warning');
   await tap('limpias_mas');
   await tap('limpias_mas');
@@ -69,23 +78,23 @@ if (shots.includes('botonera')) {
   await page.screenshot({ path: `${out}/2-botonera.png` });
   console.log('2-botonera.png');
   // Con warning y limpias puestos, los testigos de la pantalla de conducción.
-  await show(0);
+  await show('drive');
   await page.waitForFunction(() => document.getElementById('ttHazard').classList.contains('on'), { timeout: 3000 }).catch(() => {});
   await page.screenshot({ path: `${out}/3-testigos.png` });
   console.log('3-testigos.png');
-  await show(1);
+  await show('buttons');
   await tap('warning');
   await tap('limpias_off');
 }
-for (const extra of shots.filter((s) => /^\d+:/.test(s))) {
+for (const extra of shots.filter((s) => /^\w+:/.test(s))) {
   const [i, name] = extra.split(':');
-  await show(Number(i));
+  await show(/^\d+$/.test(i) ? Number(i) : i);
   await new Promise((r) => setTimeout(r, 1500));
   await page.screenshot({ path: `${out}/${name}.png` });
   console.log(`${name}.png`);
 }
 if (shots.includes('retrovisor')) {
-  await show(3);
+  await show('mirror');
   await page.waitForFunction(() => document.getElementById('mirrorMsg').hidden, { timeout: 10000 });
   await new Promise((r) => setTimeout(r, 1500));
   await page.screenshot({ path: `${out}/5-retrovisor.png` });
@@ -110,7 +119,7 @@ if (shots.includes('retrovisor')) {
 }
 
 if (shots.includes('ajustes')) {
-  await show(0);
+  await show('drive');
   await page.click('#btnSettings');
   await wait(500);
   await page.screenshot({ path: `${out}/7-ajustes.png` });
@@ -119,7 +128,7 @@ if (shots.includes('ajustes')) {
 }
 if (shots.includes('espera')) {
   // «Esperando a Assetto Corsa»: se ignoran los datos de la demo un momento y se pinta con el juego cerrado.
-  await show(0);
+  await show('drive');
   await page.evaluate(() => { ws.onmessage = () => {}; state.tel = { t: 'tel', on: false }; render(); });
   await wait(400);
   await page.screenshot({ path: `${out}/8-espera.png` });
@@ -137,16 +146,16 @@ if (shots.includes('idiomas')) {
   console.log('idiomas/es-ajustes.png');
   await page.click('#btnCloseSettings');
   await lang('de');
-  await show(0);
+  await show('drive');
   await page.waitForFunction(() => document.querySelectorAll('#leds i.on').length >= 6, { timeout: 30000 }).catch(() => {});
   await page.screenshot({ path: `${out}/idiomas/de-conduccion.png` });
   console.log('idiomas/de-conduccion.png');
   await lang('fr');
-  await show(1);
+  await show('buttons');
   await page.screenshot({ path: `${out}/idiomas/fr-botonera.png` });
   console.log('idiomas/fr-botonera.png');
   await lang('en');
-  await show(0);
+  await show('drive');
 }
 if (shots.includes('qr')) {
   // La página del QR en el PC (http://localhost:8080/qr), en el idioma del navegador.
@@ -163,7 +172,7 @@ if (shots.includes('qr')) {
 if (shots.includes('obs')) {
   // OBS de la demo: grabando, replay buffer encendido, tres escenas.
   await mkdir(`${out}/obs`, { recursive: true });
-  await show(await page.evaluate(() => pages.findIndex((p) => p.id === 'obs')));
+  await show('obs');
   await page.waitForFunction(() => document.querySelectorAll('#obsScenes .scene').length > 0, { timeout: 5000 });
   await new Promise((r) => setTimeout(r, 1200));
   await page.screenshot({ path: `${out}/obs/1-obs.png` });
@@ -185,7 +194,7 @@ if (shots.includes('temas')) {
   // Los coches de la demo uno a uno: cada uno coge su tema solo (coche > marca > defecto).
   const dir = `${out}/temas`;
   await mkdir(`${dir}/marcas`, { recursive: true });
-  await show(0);
+  await show('drive');
   const waitTheme = async (id) => {
     await page.waitForFunction((i) => document.body.dataset.tema === i, { timeout: 10000 }, id);
     await page.evaluate(() => document.fonts.ready);
@@ -263,6 +272,33 @@ if (shots.includes('layouts')) {
     await shoot(fz, 'forza');
     await fz.close();
   }
+}
+
+if (shots.includes('drift')) {
+  // Pantalla Drift con Forza: cada captura espera a que la telemetría pase por ese estado (nada inventado en la página).
+  const dir = `${out}/drift`;
+  await mkdir(dir, { recursive: true });
+  const dr = await browser.newPage();
+  await dr.setViewport(viewport);
+  await dr.evaluateOnNewDocument(() => { localStorage.setItem('simdash.lang', 'en'); localStorage.setItem('simdash.prefs', JSON.stringify({ fzNoPressure: true })); localStorage.removeItem('simdash.driftBest'); });
+  dr.on('pageerror', (e) => { console.error('[drift] ERROR', e.message); process.exitCode = 1; });
+  await dr.goto(process.env.DRIFT || base, { waitUntil: 'networkidle2' });
+  await dr.evaluate(() => goTo(pages.findIndex((p) => p.id === 'drift'), false));
+  const cases = [
+    ['1-drift', () => drift.view && drift.view.zone === 'good' && drift.view.drifting && drift.view.cs === 'ok' && drift.view.last],
+    ['2-corto', () => drift.view && drift.view.zone === 'good' && drift.view.cs === 'short' && drift.view.abs > 28],
+    ['3-pasado', () => drift.view && drift.view.zone === 'over' && !drift.view.spin],
+    ['4-resumen', () => drift.view && !drift.view.drifting && drift.view.last && drift.view.last.clean && drift.view.best.session.angle > 0],
+    ['5-trompo', () => drift.view && drift.view.spin],
+    ['6-latigazo', () => drift.view && drift.view.snap],
+  ];
+  for (const [name, cond] of cases) {
+    const ok = await dr.waitForFunction(cond, { timeout: Number(process.env.DRIFT_TIMEOUT || 90000), polling: 'raf' }).then(() => true, () => false);
+    if (!ok) { console.warn(`drift/${name}.png: ese momento no ha llegado (¿el volcado lo tiene?)`); continue; }
+    await dr.screenshot({ path: `${dir}/${name}.png` });
+    console.log(`drift/${name}.png`);
+  }
+  await dr.close();
 }
 
 await browser.close();
