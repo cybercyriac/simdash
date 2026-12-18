@@ -15,6 +15,12 @@ public sealed class DemoForzaSource(DemoSource demo) : ITelemetrySource
 
     private RawFrame _ac;
     private readonly uint _start = (uint)Environment.TickCount;
+    // Derrape de juguete para la pestaña Drift: ángulo (grados), hora del último fotograma y freno de mano al entrar.
+    private float _beta;
+    private uint _lastMs;
+    private float _handbrakeLeft;
+    private int _corner;
+    private float _inDrift;
 
     public bool TryRead(ref RawFrame frame)
     {
@@ -88,7 +94,45 @@ public sealed class DemoForzaSource(DemoSource demo) : ITelemetrySource
         p.Torque = gas > 0.02f ? peakNm * gas * (0.75f + 0.5f * rpmFrac - 0.35f * rpmFrac * rpmFrac) : -40;
         p.Power = p.Torque * ph.Rpms * MathF.Tau / 60;
         p.Steer = (sbyte)Math.Clamp(MathF.Round(-lat * 90), -127, 127);
+        Drift(ref p, v, lat, gas);
         return p;
+    }
+
+    /// <summary>
+    /// La demo de AC no derrapa: en las curvas fuertes se inventa un derrape (velocidad lateral, guiñada, contravolante,
+    /// freno de mano al entrar y traseras sin agarre) para que la pestaña Drift tenga algo que enseñar. Una curva de
+    /// cada tres se pasa de ángulo y otra se queda corta de contravolante; en una de cada cuatro las traseras recuperan
+    /// el agarre de golpe a mitad de derrape (latigazo).
+    /// </summary>
+    private void Drift(ref ForzaPacket p, float v, float lat, float gas)
+    {
+        float dt = _lastMs == 0 ? 0 : Math.Clamp((p.TimestampMs - _lastMs) / 1000f, 0, 0.1f);
+        _lastMs = p.TimestampMs;
+        float side = lat >= 0 ? 1 : -1;
+        float target = MathF.Abs(lat) > 0.55f && v > 12 ? side * Math.Min(40, (MathF.Abs(lat) - 0.55f) * 90 + 18) : 0;
+        if (target != 0 && _beta == 0) { _handbrakeLeft = 0.35f; _corner++; }
+        if (_corner % 3 == 1) target *= 1.45f; // pasado de ángulo
+        float before = _beta;
+        _beta += (target - _beta) * Math.Min(1, dt / 0.6f);
+        if (target == 0 && MathF.Abs(_beta) < 0.5f) _beta = 0;
+        float rad = _beta * MathF.PI / 180;
+        p.VelocityX = v * MathF.Sin(rad);
+        p.VelocityZ = v * MathF.Cos(rad);
+        float pathRate = v > 1 ? MathF.Abs(lat) * 9.81f / v : 0;
+        float growth = dt > 0 ? (_beta - before) / dt * MathF.PI / 180 : 0;
+        p.AngularVelocityY = -side * pathRate - growth;
+        _inDrift = _beta != 0 ? _inDrift + dt : 0;
+        if (_beta != 0)
+        {
+            float cs = _beta / 45 * (_corner % 3 == 2 ? 0.6f : 0.95f); // contravolante (una de cada tres, corto)
+            p.Steer = (sbyte)Math.Clamp(MathF.Round(cs * 127), -127, 127);
+            float slip = 0.3f + MathF.Abs(_beta) / 18 + gas * 0.4f;
+            p.TireCombinedSlip[2] = slip;
+            p.TireCombinedSlip[3] = slip * 0.92f;
+            if (_corner % 4 == 3 && _inDrift is > 1.2f and < 1.5f) p.TireCombinedSlip[2] = p.TireCombinedSlip[3] = 0.2f; // latigazo
+        }
+        p.HandBrake = (byte)(_handbrakeLeft > 0 ? 255 : 0);
+        _handbrakeLeft = Math.Max(0, _handbrakeLeft - dt);
     }
 
     public void OnAction(string id, ActionPhase phase) => demo.OnAction(id, phase);

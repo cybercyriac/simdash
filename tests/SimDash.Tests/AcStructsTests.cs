@@ -15,7 +15,7 @@ public class AcStructsTests
     [Fact]
     public void Sizes_match_the_AC_SDK()
     {
-        Assert.Equal(580, Unsafe.SizeOf<AcPhysics>());
+        Assert.Equal(712, Unsafe.SizeOf<AcPhysics>());
         Assert.Equal(296, Unsafe.SizeOf<AcGraphics>());
         Assert.Equal(684, Unsafe.SizeOf<AcStatic>());
         Assert.Equal(48, Unsafe.SizeOf<CspCarState>());
@@ -38,6 +38,10 @@ public class AcStructsTests
     [InlineData(nameof(AcPhysics.TyreContactPoint), 420)]
     [InlineData(nameof(AcPhysics.BrakeBias), 564)]
     [InlineData(nameof(AcPhysics.LocalVelocity), 568)]
+    [InlineData(nameof(AcPhysics.P2PActivations), 580)]
+    [InlineData(nameof(AcPhysics.SlipRatio), 640)]
+    [InlineData(nameof(AcPhysics.SlipAngle), 656)]
+    [InlineData(nameof(AcPhysics.TyreTemp), 696)]
     public void Physics_offsets(string field, int offset) =>
         Assert.Equal(offset, (int)Marshal.OffsetOf<AcPhysics>(field));
 

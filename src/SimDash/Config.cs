@@ -53,6 +53,9 @@ public sealed class SimDashConfig
 
     [JsonPropertyName("forza")] public ForzaConfig Forza { get; set; } = new();
 
+    /// <summary>Pestaña «Drift» del móvil: lo que calcula el PC (ver README → Drift).</summary>
+    [JsonPropertyName("drift")] public DriftConfig Drift { get; set; } = new();
+
     /// <summary>Log a fichero (simdash-datos/simdash.log junto al exe): eventos, nunca telemetría. Ver README → Log.</summary>
     [JsonPropertyName("log")] public LogConfig Log { get; set; } = new();
 
@@ -155,6 +158,9 @@ public sealed class SimDashConfig
         Obs.Password ??= "";
         Obs.Mic ??= "";
         Forza ??= new();
+        Drift ??= new();
+        Drift.MinSpeedKmh = Math.Clamp(Drift.MinSpeedKmh, 0, 200);
+        Drift.SmoothingMs = Math.Clamp(Drift.SmoothingMs, 0, 1000);
         Log ??= new();
         Forza.Host ??= "127.0.0.1";
         Forza.Forward ??= "";
@@ -404,6 +410,22 @@ public sealed class ForzaConfig
     /// resumen de qué campos traen datos en el .txt de al lado. 0 = no (por defecto). También --volcar-forza N.
     /// </summary>
     [JsonPropertyName("volcarPaquetes")] public int DumpPackets { get; set; }
+}
+
+/// <summary>
+/// Lo que calcula el PC para la pestaña «Drift». La zona buena y el bloqueo de dirección son de cada móvil (Ajustes →
+/// Drift), no de aquí.
+/// </summary>
+public sealed class DriftConfig
+{
+    /// <summary>Mandar los datos de la pestaña Drift. false = no se calculan ni se mandan (la pestaña se queda esperando).</summary>
+    [JsonPropertyName("activo")] public bool Enabled { get; set; } = true;
+
+    /// <summary>Por debajo de esta velocidad (km/h) el ángulo es 0: parado o maniobrando no tiene sentido.</summary>
+    [JsonPropertyName("velocidadMinKmh")] public float MinSpeedKmh { get; set; } = 20;
+
+    /// <summary>Suavizado del ángulo: constante de tiempo en ms (0 = sin suavizar). Más, más estable pero con retraso.</summary>
+    [JsonPropertyName("suavizadoMs")] public float SmoothingMs { get; set; } = 80;
 }
 
 public sealed class VirtualPadConfig
