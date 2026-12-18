@@ -221,6 +221,31 @@ Botones grandes con vibración al pulsar. Se iluminan con el estado real del coc
 
 Arriba, mientras estás en la botonera, sigues viendo marcha y velocidad.
 
+#### Layouts de la botonera
+
+*Ajustes → Botonera* elige cómo se colocan los botones. Cada móvil tiene el suyo: uno emparejado lo guarda en el PC (en `simdash-datos/dispositivos.json`, como sus pantallas) y uno sin emparejar, en su navegador.
+
+- **Clásico**: la rejilla uniforme de siempre, en el orden de `simdash.json`. El de por defecto.
+- **Volante**: pensado para mirarlo de reojo mientras conduces. Los botones van por **grupos**, cada uno en su zona y con su color (borde, título y la barra de encima de cada botón). Una zona está siempre a la vista: con Forza el **menú**, con una **cruceta** de verdad (Intro en el centro) y un **Esc** grande al lado; con AC los botones del **coche** (luces, intermitentes, claxon, limpias…). Al lado, los del coche con **pestañas** para los demás grupos (vista, ayudas, más, personalizados, grabación): un toque en una pestaña y sus botones ocupan la zona. La pestaña elegida se recuerda. Los que más se pulsan (claxon, intermitentes, warning, rebobinar, freno de mano, Esc) son **el doble de grandes**.
+- **Zurdo**: el Volante en espejo, con la zona fija al otro lado.
+- **Compacto**: todos los grupos a la vez, cada uno en su zona, con botones más pequeños. Nada que cambiar.
+
+Todos caben en la pantalla sin hacer scroll. Volante, Zurdo y Compacto también funcionan **en vertical** (el móvil de pie junto al volante): la botonera sigue el giro del móvil y las demás pantallas siguen pidiendo ponerlo en horizontal. El Clásico sigue en horizontal, como siempre.
+
+Para el volante: iconos siempre que se puede, blanco sobre casi negro, un margen alrededor para que un dedo apoyado en el borde del móvil no pulse nada, vibración al apretar y un destello corto cuando sale el toque. Sin emparejar, los botones salen apagados y no hacen nada, como siempre.
+
+| Volante (Forza) | Volante (AC) |
+|---|---|
+| ![Volante, Forza](docs/capturas/botonera/forza-volante-h.png) | ![Volante, AC](docs/capturas/botonera/ac-volante-h.png) |
+| **Compacto (Forza)** | **Zurdo (AC)** |
+| ![Compacto, Forza](docs/capturas/botonera/forza-compacto-h.png) | ![Zurdo, AC](docs/capturas/botonera/ac-zurdo-h.png) |
+
+| Volante en vertical (Forza) | Zurdo en vertical (Forza) | Compacto en vertical (AC) |
+|---|---|---|
+| ![Volante vertical](docs/capturas/botonera/forza-volante-v.png) | ![Zurdo vertical](docs/capturas/botonera/forza-zurdo-v.png) | ![Compacto vertical](docs/capturas/botonera/ac-compacto-v.png) |
+
+El resto de capturas (cada layout, con AC y con Forza, en horizontal y en vertical) están en [docs/capturas/botonera](docs/capturas/botonera). El grupo y el tamaño de cada botón se ponen en `simdash.json` (`"grupo"` y `"tamano"`, ver [Las teclas](#las-teclas-simdashjson)).
+
 ### Música
 
 Lo que suena en el PC, sea lo que sea: **Spotify**, YouTube o Spotify web en Chrome/Edge, el reproductor de Windows, Apple Music, Deezer… Cualquier app que salga en el control multimedia de Windows (el que aparece al subir el volumen o en la barra de tareas). simdash lo lee con la misma API de Windows (`GlobalSystemMediaTransportControlsSessionManager`).
@@ -265,7 +290,7 @@ La última pantalla: **Clip OBS** en grande, **Grabar/Parar** con el tiempo, **R
 
 ### Ajustes (⚙)
 
-**Idioma** (English, Español, Deutsch, Français), presión en bar o psi, vibración, pantalla siempre encendida, el tema (y botón para cambiarlo), si este móvil está emparejado, qué **pantallas** enseña (ver [Emparejamiento y seguridad](#emparejamiento-y-seguridad)), estado de la app de CSP y cómo instalar la web como app.
+**Idioma** (English, Español, Deutsch, Français), presión en bar o psi, vibración, pantalla siempre encendida, el tema (y botón para cambiarlo), el [layout de la botonera](#layouts-de-la-botonera), si este móvil está emparejado, qué **pantallas** enseña (ver [Emparejamiento y seguridad](#emparejamiento-y-seguridad)), estado de la app de CSP y cómo instalar la web como app.
 
 ![Ajustes en español](docs/capturas/idiomas/es-ajustes.png)
 
@@ -456,6 +481,8 @@ Cada acción en `simdash.json` es así:
 - `teclas`: como las escribe CSP. Modificadores `Ctrl`, `Shift`, `Alt` unidos con `+`. Teclas: letras, `D0`–`D9` (fila de números), `F1`–`F24`, `Left` `Right` `Up` `Down`, `NumPad0`–`NumPad9`, `Add` `Subtract` `Multiply` `Divide`, `Home` `End` `PageUp` `PageDown` `Insert` `Delete`, `Space` `Enter` `Tab` `Escape`, `Oemtilde` y demás `Oem…`. Vacío = sin tecla (el móvil avisa).
 - `modo`: `"pulsar"` (un toque) o `"mantener"` (mientras tengas el dedo).
 - `visible`: `false` para quitar el botón sin borrar la acción.
+- `grupo`: la zona en la que sale el botón en los layouts Volante, Zurdo y Compacto: `"coche"`, `"menu"`, `"vista"`, `"ayudas"`, `"extra"` (más), `"personalizado"`, `"obs"` (grabación) o un **nombre tuyo**, que sale como su propia zona con ese título. De fábrica: luces, intermitentes, claxon, limpias y limitador en `"coche"`; cámara, retrovisor y mirar atrás en `"vista"`; TC y ABS en `"ayudas"`; el clip de CSP en `"obs"`. En Forza: Esc, Intro, Espacio, las flechas, las opciones 1–4 y el mapa en `"menu"`; claxon, rebobinar, freno de mano, ping y capota en `"coche"`; ANNA, Forza Link, telemetría, clasificación y radio en `"extra"`. Un `simdash.json` de antes de los grupos no se reescribe: una acción sin `"grupo"` coge el de fábrica de su `id` (`"personalizado"` si la añadiste tú).
+- `tamano`: `"grande"` (el doble en los layouts de volante) o `"normal"`. Sin ponerlo, el de fábrica (grandes: claxon, intermitentes, warning, rebobinar, freno de mano y Esc).
 - `boton`: botón del mando virtual (ver más abajo).
 - Puedes **añadir acciones**: copia una, cámbiale el `id` y la tecla (p. ej. `"extra_b"` con `"Alt+NumPad8"` para Extra option B de CSP). El orden de la lista es el orden de la botonera.
 

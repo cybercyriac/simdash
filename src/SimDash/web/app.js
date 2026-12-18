@@ -37,6 +37,7 @@ function applyStaticTexts() {
   for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = tr(el.dataset.i18nTitle);
   for (const [i, b] of [...$('dots').children].entries()) b.querySelector('span').textContent = tr(pages[i].dataset.tab);
   renderLangPicker();
+  renderLayoutPicker();
   if (state.info) onInfo(state.info);
   if (state.theme) onTheme(state.theme, true);
   for (const el of [$('offlineTitle'), $('offlineText')]) el._v = undefined;
@@ -82,6 +83,7 @@ const ICONS = {
   radio_sig: 'i-next', radio_ant: 'i-prev', modo_foto: 'i-camera',
   // Menús de Forza: por id, así salen igual en los añadidos a mano con otro nombre.
   menu_arriba: 'i-up', menu_abajo: 'i-down', menu_izq: 'i-left', menu_der: 'i-right', menu_espacio: 'i-space',
+  activar: 'i-enter', mapa: 'i-map', capota: 'i-roof', telemetria: 'i-chart', mini_clasificacion: 'i-list', ping: 'i-ping', forza_link: 'i-link',
 };
 const COLORS = {
   luces: 'green', largas: 'blue', rafagas: 'blue', intermitente_izq: 'green', intermitente_der: 'green', warning: 'red',
@@ -98,8 +100,8 @@ const SHORT = {
 };
 // Botones de OBS al final de la botonera (no son teclas: van por obs-websocket). Nombres: action.obs_* en lang/*.json.
 const OBS_BUTTONS = [
-  { id: 'obs_clip', name: 'OBS clip', mode: 'tap', builtin: true, obs: 'clip' },
-  { id: 'obs_rec', name: 'OBS record', mode: 'tap', builtin: true, obs: 'grabar' },
+  { id: 'obs_clip', name: 'OBS clip', mode: 'tap', builtin: true, obs: 'clip', group: 'obs' },
+  { id: 'obs_rec', name: 'OBS record', mode: 'tap', builtin: true, obs: 'grabar', group: 'obs' },
 ];
 
 const state = {
@@ -230,46 +232,245 @@ const DRIVETRAINS = ['FWD', 'RWD', 'AWD'];
 
 const buttons = new Map(); // id → { el, action, badge }
 
+// ---- layouts de la botonera (botonera.js): clásico, volante, zurdo y compacto. Se elige en Ajustes, por móvil.
+// Emparejado: se guarda en el PC con el móvil (como los módulos); si no, en este navegador.
+const layoutPick = { local: Botonera.normalizeLayout(localStorage.getItem(Botonera.STORAGE_KEY)), server: null };
+// Medidas que usa el cálculo y que pinta app.css (.zone, .zone-grid…): tienen que coincidir.
+const ZONE_CSS = { gap: 8, zoneGap: 12, head: 30, tabs: 56, pad: 10 };
+const COMPACT_CSS = { gap: 6, zoneGap: 8, head: 24, pad: 7 };
+
+function buttonLayout() { return layoutPick.server || layoutPick.local || Botonera.DEFAULT_LAYOUT; }
+
+function makeButton(a, opts = {}) {
+  const el = document.createElement('button');
+  el.className = 'btn' + (COLORS[a.id] ? ' ' + COLORS[a.id] : '') + (a.big ? ' big' : '');
+  el.dataset.id = a.id;
+  const name = actionName(a);
+  const icon = ICONS[a.id];
+  if (icon) {
+    el.insertAdjacentHTML('beforeend', `<svg aria-hidden="true"><use href="#${icon}"/></svg>`);
+  } else {
+    const t = document.createElement('span');
+    t.className = 'txt';
+    t.textContent = SHORT_ALWAYS[a.id] || (a.builtin && SHORT[a.id]) || name.slice(0, 3).toUpperCase();
+    el.append(t);
+  }
+  if (!opts.iconOnly) {
+    const label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = name;
+    el.append(label);
+  }
+  el.setAttribute('aria-label', name);
+  if (a.mode === 'hold') {
+    const hold = document.createElement('span');
+    hold.className = 'hold';
+    hold.textContent = tr('btn.hold');
+    el.append(hold);
+  }
+  const badge = document.createElement('span');
+  badge.className = 'badge';
+  el.append(badge);
+  el.title = a.obs ? 'OBS' : a.keys ? tr('btn.key', { keys: a.keys }) : tr('btn.noKey');
+  bindButton(el, a);
+  buttons.set(a.id, { el, action: a, badge });
+  return el;
+}
+
+/** Cruceta de menú: flechas alrededor y Enter («activar») en el centro, como un mando. */
+function makeDpad(parts) {
+  const pad = document.createElement('div');
+  pad.className = 'dpad';
+  for (const k of ['up', 'left', 'center', 'right', 'down']) {
+    if (!parts[k]) continue;
+    const el = makeButton(parts[k], { iconOnly: true });
+    el.classList.add(`dp-${k}`);
+    pad.append(el);
+  }
+  return pad;
+}
+
+function groupName(g) { return Botonera.GROUPS.includes(g) ? tr(`group.${g}`) : g; }
+
+function groupHead(g, tag = 'div') {
+  const el = document.createElement(tag);
+  el.className = 'zone-head';
+  el.insertAdjacentHTML('beforeend', `<svg aria-hidden="true"><use href="#${Botonera.GROUP_ICONS[g] || 'i-dots'}"/></svg>`);
+  const s = document.createElement('span');
+  s.textContent = groupName(g);
+  el.append(s);
+  return el;
+}
+
+/** La rejilla de un grupo: sus elementos (cruceta, botones) se colocan luego, al medir (layoutButtons). */
+function makeZoneGrid(group, layout) {
+  const grid = document.createElement('div');
+  grid.className = 'zone-grid';
+  grid.dataset.group = group.id;
+  grid._items = Botonera.zoneItems(group.actions, layout);
+  for (const item of grid._items) {
+    item.el = item.kind === 'dpad' ? makeDpad(item.parts) : makeButton(item.action);
+    grid.append(item.el);
+  }
+  return grid;
+}
+
+function makeZone(group, layout) {
+  const zone = document.createElement('section');
+  zone.className = 'zone';
+  zone.dataset.group = group.id;
+  zone.style.setProperty('--gc', Botonera.colorOf(group.id));
+  zone.setAttribute('aria-label', groupName(group.id));
+  zone.append(groupHead(group.id), makeZoneGrid(group, layout));
+  return zone;
+}
+
+/** Zona con pestañas (volante): el resto de grupos, uno a la vista; la pestaña elegida se recuerda en el móvil. */
+function makeTabsZone(groups, layout) {
+  if (groups.length === 1) return makeZone(groups[0], layout);
+  const zone = document.createElement('section');
+  zone.className = 'zone tabbed';
+  const bar = document.createElement('nav');
+  bar.className = 'zone-tabs';
+  zone.append(bar);
+  for (const g of groups) {
+    const tab = groupHead(g.id, 'button');
+    tab.className = 'ztab';
+    tab.setAttribute('aria-label', groupName(g.id));
+    tab.setAttribute('role', 'tab');
+    tab.dataset.group = g.id;
+    tab.style.setProperty('--gc', Botonera.colorOf(g.id));
+    bindTap(tab, () => selectTab(zone, g.id, true));
+    bar.append(tab);
+    zone.append(makeZoneGrid(g, layout));
+  }
+  const saved = localStorage.getItem('simdash.layoutTab');
+  selectTab(zone, groups.some((g) => g.id === saved) ? saved : groups[0].id, false);
+  return zone;
+}
+
+function selectTab(zone, group, save) {
+  zone.dataset.group = group;
+  zone.style.setProperty('--gc', Botonera.colorOf(group));
+  for (const t of zone.querySelectorAll('.ztab')) { setClass(t, 'on', t.dataset.group === group); t.setAttribute('aria-selected', t.dataset.group === group); }
+  for (const g of zone.querySelectorAll('.zone-grid')) g.hidden = g.dataset.group !== group;
+  if (save) { localStorage.setItem('simdash.layoutTab', group); layoutButtons(); }
+}
+
 function buildButtons(actions) {
   if (obsEnabled()) actions = [...actions, ...OBS_BUTTONS];
   const grid = $('buttonGrid');
   grid.textContent = '';
   buttons.clear();
-  const n = actions.length;
-  const cols = n <= 8 ? 4 : n <= 20 ? 5 : 6;
-  grid.style.setProperty('--cols', cols);
-  for (const a of actions) {
-    const el = document.createElement('button');
-    el.className = 'btn' + (COLORS[a.id] ? ' ' + COLORS[a.id] : '');
-    el.dataset.id = a.id;
-    const name = actionName(a);
-    const icon = ICONS[a.id];
-    if (icon) {
-      el.insertAdjacentHTML('beforeend', `<svg><use href="#${icon}"/></svg>`);
-    } else {
-      const t = document.createElement('span');
-      t.className = 'txt';
-      t.textContent = SHORT_ALWAYS[a.id] || (a.builtin && SHORT[a.id]) || name.slice(0, 3).toUpperCase();
-      el.append(t);
-    }
-    const label = document.createElement('span');
-    label.className = 'label';
-    label.textContent = name;
-    el.append(label);
-    if (a.mode === 'hold') {
-      const hold = document.createElement('span');
-      hold.className = 'hold';
-      hold.textContent = tr('btn.hold');
-      el.append(hold);
-    }
-    const badge = document.createElement('span');
-    badge.className = 'badge';
-    el.append(badge);
-    el.title = a.obs ? 'OBS' : a.keys ? tr('btn.key', { keys: a.keys }) : tr('btn.noKey');
-    bindButton(el, a);
-    grid.append(el);
-    buttons.set(a.id, { el, action: a, badge });
+  const layout = buttonLayout();
+  document.body.dataset.layout = layout;
+  const plan = Botonera.plan(actions, layout);
+  grid.className = `button-grid layout-${plan.kind}` + (plan.mirrored ? ' mirrored' : '');
+  grid._plan = plan;
+  if (plan.kind === 'grid') {
+    // Clásico: la rejilla de siempre, en el orden de simdash.json.
+    const n = actions.length;
+    grid.style.setProperty('--cols', n <= 8 ? 4 : n <= 20 ? 5 : 6);
+    for (const a of actions) grid.append(makeButton(a));
+  } else if (plan.kind === 'compact') {
+    for (const g of plan.zones) grid.append(makeZone(g, layout));
+  } else {
+    if (plan.fixed) { const z = makeZone(plan.fixed, layout); z.classList.add('fixed'); grid.append(z); }
+    if (plan.tabs.length) { const z = makeTabsZone(plan.tabs, layout); z.classList.add('main'); grid.append(z); }
   }
+  layoutButtons();
+  if (state.tel) renderButtons(state.tel);
+}
+
+/** Coloca cada elemento en su rejilla (columna, fila y lo que ocupa) para el tamaño de pantalla de ahora. */
+function placeGrid(grid, fit) {
+  grid.style.gridTemplateColumns = `repeat(${fit.cols}, minmax(0, 1fr))`;
+  grid.style.gridTemplateRows = `repeat(${fit.rows}, minmax(0, 1fr))`;
+  for (const p of fit.places) {
+    p.item.el.style.gridColumn = `${p.col} / span ${p.w}`;
+    p.item.el.style.gridRow = `${p.row} / span ${p.h}`;
+  }
+}
+
+function layoutButtons() {
+  const grid = $('buttonGrid');
+  const plan = grid._plan;
+  if (!plan || plan.kind === 'grid' || !grid.clientWidth) return;
+  const W = grid.clientWidth, H = grid.clientHeight;
+  const portrait = H > W * 1.05;
+  setClass(grid, 'portrait', portrait);
+  const zones = [...grid.children];
+  if (plan.kind === 'compact') {
+    const lists = zones.map((z) => z.querySelector('.zone-grid')._items);
+    const fit = Botonera.fitCompact(lists, W, H, portrait, COMPACT_CSS);
+    if (!fit) return;
+    const c = COMPACT_CSS;
+    zones.forEach((z, i) => {
+      const f = fit.zones[i];
+      const size = portrait
+        ? c.head + c.pad * 2 + f.rows * fit.cell.h + (f.rows - 1) * c.gap
+        : c.pad * 2 + f.cols * fit.cell.w + (f.cols - 1) * c.gap;
+      z.style.flex = i === zones.length - 1 ? `1 1 ${Math.floor(size)}px` : `0 0 ${Math.floor(size)}px`;
+      placeGrid(z.querySelector('.zone-grid'), f);
+    });
+    return;
+  }
+  // Volante / zurdo: el reparto entre las dos zonas, y luego cada rejilla en el sitio que le queda.
+  const fixed = grid.querySelector('.zone.fixed'), main = grid.querySelector('.zone.main');
+  const tabGrids = main ? [...main.querySelectorAll('.zone-grid')] : [];
+  const s = Botonera.wheelSplit(fixed ? fixed.querySelector('.zone-grid')._items : [], tabGrids.map((g) => g._items), W, H, portrait, ZONE_CSS);
+  if (fixed) fixed.style.flex = `${s} 1 0`;
+  if (main) main.style.flex = `${1 - s} 1 0`;
+  for (const g of grid.querySelectorAll('.zone-grid')) {
+    // Las rejillas escondidas (otras pestañas) tienen el mismo sitio que la visible.
+    const box = g.hidden ? main.querySelector('.zone-grid:not([hidden])') : g;
+    if (!box || !box.clientWidth) continue;
+    placeGrid(g, Botonera.fit(g._items, box.clientWidth, box.clientHeight, ZONE_CSS.gap));
+  }
+}
+
+let layoutFrame = 0;
+new ResizeObserver(() => { cancelAnimationFrame(layoutFrame); layoutFrame = requestAnimationFrame(layoutButtons); }).observe($('buttonGrid'));
+
+/** Ajustes → Botonera: el móvil elige su layout. */
+function chooseLayout(v) {
+  v = Botonera.normalizeLayout(v);
+  if (!v || v === buttonLayout()) return;
+  vibrate(12);
+  layoutPick.local = v;
+  localStorage.setItem(Botonera.STORAGE_KEY, v);
+  if (layoutPick.server) layoutPick.server = v;
+  saveLayoutOnPc(v);
+  applyLayout();
+}
+
+function saveLayoutOnPc(v) {
+  if (access.required && access.paired && localStorage.getItem(TOKEN_KEY) && ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'botonera', layout: v }));
+}
+
+function applyLayout() {
+  if (state.info) buildButtons(state.info.actions || []);
+  else document.body.dataset.layout = buttonLayout();
+  renderLayoutPicker();
+  lockOrientation();
+}
+
+function renderLayoutPicker() {
+  const box = $('layoutPick');
+  if (!box.children.length) {
+    for (const v of Botonera.LAYOUTS) {
+      const b = document.createElement('button');
+      b.dataset.layout = v;
+      b.addEventListener('click', () => chooseLayout(v));
+      box.append(b);
+    }
+  }
+  for (const b of box.children) {
+    b.textContent = tr(`layout.${b.dataset.layout}`);
+    b.classList.toggle('on', b.dataset.layout === buttonLayout());
+  }
+  // Con la botonera apagada en este móvil no hay nada que colocar.
+  $('layoutRow').hidden = access.off.includes('botonera');
 }
 
 /**
@@ -296,6 +497,8 @@ function bindButton(el, a) {
     if (!active) return;
     active = false;
     el.classList.remove('down');
+    // Confirmación visible al soltar (además de la vibración al apretar): un destello corto.
+    if (commit && a.mode !== 'hold') { el.classList.remove('fired'); void el.offsetWidth; el.classList.add('fired'); setTimeout(() => el.classList.remove('fired'), 260); }
     if (a.mode === 'hold') { state.pressed.delete(a.id); send({ t: 'a', id: a.id, p: 'up' }); }
     else if (commit && a.obs) obsCommand(a.obs);
     else if (commit && !send({ t: 'a', id: a.id, p: 'tap' })) toast(tr('toast.noLink'));
@@ -1072,6 +1275,8 @@ function onScroll() {
   document.body.className = document.body.className.replace(/\bpage-\d\b/g, '').trim() + ` page-${i}`;
   [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === i));
   localStorage.setItem('simdash.page', String(i));
+  // En vertical solo se usa la botonera (las demás pantallas piden girar el móvil): ver app.css → #rotate.
+  if (pages[i]) document.body.dataset.screen = pages[i].id;
   setMirrorVisible(pages[i] && pages[i].id === 'mirror');
 }
 
@@ -1332,13 +1537,27 @@ async function goFullscreen() {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
       await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     }
-    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {});
+    lockOrientation();
   } catch { /* el navegador no deja: no pasa nada */ }
+}
+
+/**
+ * Con la botonera clásica, el móvil va en horizontal (como siempre). Los layouts de volante también sirven en vertical
+ * (el móvil de pie junto al volante): entonces se deja girar.
+ */
+function lockOrientation() {
+  const o = screen.orientation;
+  if (!o) return;
+  if (buttonLayout() === 'clasico') {
+    if ((document.fullscreenElement || isStandalone()) && o.lock) o.lock('landscape').catch(() => {});
+  } else if (o.unlock) {
+    try { o.unlock(); } catch { /* sin bloqueo que quitar */ }
+  }
 }
 
 document.addEventListener('pointerdown', () => {
   keepAwake();
-  if (!isStandalone()) goFullscreen();
+  if (!isStandalone()) goFullscreen(); else lockOrientation();
 }, { once: true, capture: true });
 
 document.addEventListener('visibilitychange', () => {
@@ -1371,6 +1590,11 @@ function onAccess(m) {
   access.required = !!m.necesario;
   access.paired = !!m.emparejado;
   access.off = m.modulosOff || [];
+  // Layout de la botonera guardado en el PC para este móvil. Si el PC aún no tiene ninguno, se le sube el de aquí.
+  const saved = Botonera.normalizeLayout(m.botonera);
+  if (saved) { layoutPick.local = saved; localStorage.setItem(Botonera.STORAGE_KEY, saved); }
+  else if (access.paired && layoutPick.local) setTimeout(() => saveLayoutOnPc(layoutPick.local), 0);
+  if (saved !== layoutPick.server) { layoutPick.server = saved; applyLayout(); }
   document.body.classList.toggle('unpaired', !access.paired);
   if (access.paired) {
     $('pair').hidden = true;
@@ -1498,6 +1722,7 @@ function openSettings() {
   $('optVibrate').checked = state.prefs.vibrate;
   $('optWake').checked = state.prefs.wake;
   renderLangPicker();
+  renderLayoutPicker();
   renderPairing();
   renderInstallInfo();
   $('settings').hidden = false;
@@ -1544,6 +1769,7 @@ function toast(msg, ms = 2500) {
 
 // ---------------------------------------------------------------- arranque
 buildLeds(DEFAULT_LEDS);
+document.body.dataset.layout = buttonLayout();
 buildDots();
 const savedPage = Math.min(pages.length - 1, Number(location.hash.replace('#', '')) || Number(localStorage.getItem('simdash.page')) || 0);
 state.page = -1;

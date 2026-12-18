@@ -61,15 +61,41 @@ public static class PairingProtocol
         return type == "modulos" ? off ?? [] : null;
     }
 
-    public static byte[] Access(bool paired, bool required, bool forgotten = false, IEnumerable<string>? disabledModules = null) =>
-        JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, object>
+    /// <summary>{"t":"botonera","layout":"volante"} → el layout; cualquier otro mensaje → null.</summary>
+    public static string? ReadLayout(ReadOnlySpan<byte> json)
+    {
+        string? type = null, layout = null;
+        try
+        {
+            var r = new Utf8JsonReader(json);
+            if (!r.Read() || r.TokenType != JsonTokenType.StartObject) return null;
+            while (r.Read() && r.TokenType == JsonTokenType.PropertyName)
+            {
+                string name = r.GetString()!;
+                r.Read();
+                if (name == "t" && r.TokenType == JsonTokenType.String) type = r.GetString();
+                else if (name == "layout" && r.TokenType == JsonTokenType.String) layout = r.GetString();
+                else r.Skip();
+            }
+        }
+        catch (JsonException) { return null; }
+        return type == "botonera" ? layout ?? "" : null;
+    }
+
+    /// <param name="layout">El layout de botonera guardado para ese móvil; null = no hay (el móvil usa el suyo local o el clásico).</param>
+    public static byte[] Access(bool paired, bool required, bool forgotten = false, IEnumerable<string>? disabledModules = null, string? layout = null)
+    {
+        var msg = new Dictionary<string, object>
         {
             ["t"] = "acceso",
             ["emparejado"] = paired,
             ["necesario"] = required,
             ["olvidado"] = forgotten,
             ["modulosOff"] = (disabledModules ?? []).Order(StringComparer.Ordinal).ToArray(),
-        });
+        };
+        if (layout is not null) msg["botonera"] = layout;
+        return JsonSerializer.SerializeToUtf8Bytes(msg);
+    }
 
     /// <summary>
     /// Retrovisor: el primer mensaje del móvil tiene que ser {"t":"hola","token":…} de uno emparejado y que no haya

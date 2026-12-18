@@ -203,6 +203,47 @@ public sealed class SimDashConfig
         // Nombre de fábrica anterior: antes de OBS, el clip de CSP se llamaba «Guardar clip».
         || (id == "guardar_clip" && name.Trim() == "Guardar clip");
 
+    /// <summary>Grupos conocidos (el móvil los traduce y los pinta con su color), en el orden en que salen sus zonas.</summary>
+    public static readonly string[] KnownGroups = ["coche", "menu", "vista", "ayudas", "extra", "personalizado", "obs"];
+
+    public const string CustomGroup = "personalizado";
+
+    // Grupo de fábrica de cada id (de las dos botoneras; los ids compartidos van en el mismo grupo: un test lo vigila).
+    private static readonly Dictionary<string, string> DefaultGroups = DefaultActions().Concat(DefaultForzaActions())
+        .DistinctBy(a => a.Id, StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(a => a.Id, a => a.Group ?? CustomGroup, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Botones grandes de fábrica en los layouts de volante: lo que se pulsa a ciegas y a menudo (claxon,
+    /// intermitentes, warning; en Forza rebobinar, freno de mano y Esc).
+    /// </summary>
+    private static readonly HashSet<string> BigByDefault = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "claxon", "intermitente_izq", "intermitente_der", "warning", "rebobinar", "freno_mano", "menu_esc",
+    };
+
+    /// <summary>
+    /// El grupo de una acción: el de simdash.json → "grupo" (los conocidos, en minúsculas; uno propio, tal cual); sin
+    /// poner, el de fábrica de su id; si el id tampoco es de fábrica, "personalizado".
+    /// </summary>
+    public static string GroupOf(string id, string? group)
+    {
+        var g = group?.Trim();
+        if (string.IsNullOrEmpty(g)) return DefaultGroups.GetValueOrDefault(id, CustomGroup);
+        var known = KnownGroups.FirstOrDefault(k => string.Equals(k, g, StringComparison.OrdinalIgnoreCase));
+        if (known is not null) return known;
+        return g.Length > 24 ? g[..24] : g;
+    }
+
+    /// <summary>"grande" o "normal": el de simdash.json → "tamano" si es uno de los dos; si no, el de fábrica de su id.</summary>
+    public static bool IsBig(string id, string? size)
+    {
+        var s = size?.Trim();
+        if (string.Equals(s, "grande", StringComparison.OrdinalIgnoreCase)) return true;
+        if (string.Equals(s, "normal", StringComparison.OrdinalIgnoreCase)) return false;
+        return BigByDefault.Contains(id);
+    }
+
     /// <summary>
     /// Teclas por defecto. Las de AC y CSP son las suyas de fábrica; las acciones que no traen tecla
     /// de fábrica usan F13–F24, que no existen en ningún teclado físico y por eso no chocan con nada:
@@ -210,26 +251,26 @@ public sealed class SimDashConfig
     /// </summary>
     public static List<ActionConfig> DefaultActions() =>
     [
-        new("luces", "Luces", "L", note: "AC · Headlights (L de fábrica)"),
-        new("largas", "Largas", "Alt+L", note: "CSP · High/low beams (Alt+L de fábrica)"),
-        new("rafagas", "Ráfagas", "F13", ActionMode.Hold, note: "AC · Flash headlights: asígnale F13 en Content Manager"),
-        new("intermitente_izq", "Intermitente izquierdo", "Alt+Left", note: "CSP · Left turn signal (Alt+← de fábrica)"),
-        new("warning", "Warning", "Alt+Down", note: "CSP · Hazards (Alt+↓ de fábrica)"),
-        new("intermitente_der", "Intermitente derecho", "Alt+Right", note: "CSP · Right turn signal (Alt+→ de fábrica)"),
-        new("claxon", "Claxon", "H", ActionMode.Hold, note: "AC · Horn (H de fábrica)"),
-        new("limpias_mas", "Limpias +", "Alt+NumPad2", note: "CSP · Speed up wipers (Alt+Num2 de fábrica)"),
-        new("limpias_menos", "Limpias −", "Alt+NumPad1", note: "CSP · Slow down wipers (Alt+Num1 de fábrica)"),
-        new("limpias_off", "Limpias off", "Alt+NumPad0", note: "CSP · Stop wipers (Alt+Num0 de fábrica)"),
-        new("limitador", "Limitador de boxes", "F14", note: "CSP · Pit limiter: asígnale F14 en Content Manager"),
-        new("extra_a", "Antinieblas (extra A)", "Alt+NumPad7", note: "CSP · Extra option A (Alt+Num7 de fábrica); según el coche es antinieblas, luz extra…"),
-        new("camara", "Cámara", "F1", note: "AC · Cambiar cámara (F1)"),
-        new("retrovisor", "Retrovisor virtual", "F11", note: "AC · Virtual mirror (F11)"),
-        new("mirar_atras", "Mirar atrás", "F15", ActionMode.Hold, note: "AC · Look back: asígnale F15 en Content Manager"),
-        new("tc_mas", "TC +", "Ctrl+T", note: "AC · TC arriba (Ctrl+T)"),
-        new("tc_menos", "TC −", "Ctrl+Shift+T", note: "AC · TC abajo (Ctrl+Shift+T)"),
-        new("abs_mas", "ABS +", "Ctrl+A", note: "AC · ABS arriba (Ctrl+A)"),
-        new("abs_menos", "ABS −", "Ctrl+Shift+A", note: "AC · ABS abajo (Ctrl+Shift+A)"),
-        new("guardar_clip", "Clip CSP", "Ctrl+Shift+S", note: "CSP · Guarda la repetición de AC de los últimos 30 s (Ctrl+Shift+S). El clip de vídeo de OBS va aparte (pantalla OBS)"),
+        new("luces", "Luces", "L", group: "coche", note: "AC · Headlights (L de fábrica)"),
+        new("largas", "Largas", "Alt+L", group: "coche", note: "CSP · High/low beams (Alt+L de fábrica)"),
+        new("rafagas", "Ráfagas", "F13", ActionMode.Hold, group: "coche", note: "AC · Flash headlights: asígnale F13 en Content Manager"),
+        new("intermitente_izq", "Intermitente izquierdo", "Alt+Left", group: "coche", note: "CSP · Left turn signal (Alt+← de fábrica)"),
+        new("warning", "Warning", "Alt+Down", group: "coche", note: "CSP · Hazards (Alt+↓ de fábrica)"),
+        new("intermitente_der", "Intermitente derecho", "Alt+Right", group: "coche", note: "CSP · Right turn signal (Alt+→ de fábrica)"),
+        new("claxon", "Claxon", "H", ActionMode.Hold, group: "coche", note: "AC · Horn (H de fábrica)"),
+        new("limpias_mas", "Limpias +", "Alt+NumPad2", group: "coche", note: "CSP · Speed up wipers (Alt+Num2 de fábrica)"),
+        new("limpias_menos", "Limpias −", "Alt+NumPad1", group: "coche", note: "CSP · Slow down wipers (Alt+Num1 de fábrica)"),
+        new("limpias_off", "Limpias off", "Alt+NumPad0", group: "coche", note: "CSP · Stop wipers (Alt+Num0 de fábrica)"),
+        new("limitador", "Limitador de boxes", "F14", group: "coche", note: "CSP · Pit limiter: asígnale F14 en Content Manager"),
+        new("extra_a", "Antinieblas (extra A)", "Alt+NumPad7", group: "coche", note: "CSP · Extra option A (Alt+Num7 de fábrica); según el coche es antinieblas, luz extra…"),
+        new("camara", "Cámara", "F1", group: "vista", note: "AC · Cambiar cámara (F1)"),
+        new("retrovisor", "Retrovisor virtual", "F11", group: "vista", note: "AC · Virtual mirror (F11)"),
+        new("mirar_atras", "Mirar atrás", "F15", ActionMode.Hold, group: "vista", note: "AC · Look back: asígnale F15 en Content Manager"),
+        new("tc_mas", "TC +", "Ctrl+T", group: "ayudas", note: "AC · TC arriba (Ctrl+T)"),
+        new("tc_menos", "TC −", "Ctrl+Shift+T", group: "ayudas", note: "AC · TC abajo (Ctrl+Shift+T)"),
+        new("abs_mas", "ABS +", "Ctrl+A", group: "ayudas", note: "AC · ABS arriba (Ctrl+A)"),
+        new("abs_menos", "ABS −", "Ctrl+Shift+A", group: "ayudas", note: "AC · ABS abajo (Ctrl+Shift+A)"),
+        new("guardar_clip", "Clip CSP", "Ctrl+Shift+S", group: "obs", note: "CSP · Guarda la repetición de AC de los últimos 30 s (Ctrl+Shift+S). El clip de vídeo de OBS va aparte (pantalla OBS)"),
     ];
 
     /// <summary>
@@ -241,40 +282,40 @@ public sealed class SimDashConfig
     /// </summary>
     public static List<ActionConfig> DefaultForzaActions() =>
     [
-        new("claxon", "Claxon", "H", ActionMode.Hold, note: "FH6 · Horn (H)"),
-        new("rebobinar", "Rebobinar", "R", ActionMode.Hold, note: "FH6 · Rewind (R)"),
-        new("ping", "Ping / ChaseBreaker", "R", note: "FH6 · Ping / ChaseBreaker (R, la misma que rebobinar: el juego usa una u otra según el momento)"),
-        new("camara", "Cámara", "Tab", note: "FH6 · Change camera (Tab)"),
-        new("mirar_atras", "Mirar atrás", "Down", ActionMode.Hold, note: "FH6 · Look back (↓)"),
-        new("mirar_izq", "Mirar izquierda", "Left", ActionMode.Hold, note: "FH6 · Look left (←)"),
-        new("mirar_der", "Mirar derecha", "Right", ActionMode.Hold, note: "FH6 · Look right (→)"),
-        new("freno_mano", "Freno de mano", "Space", ActionMode.Hold, note: "FH6 · Handbrake (Espacio)"),
-        new("modo_foto", "Modo foto", "P", note: "FH6 · Photo mode (P)"),
-        new("mapa", "Mapa", "M", note: "FH6 · Map (M)"),
-        new("mini_clasificacion", "Mini clasificación", "L", note: "FH6 · Mini leaderboard (L)"),
-        new("telemetria", "Telemetría", "T", note: "FH6 · Telemetry (T)"),
-        new("telemetria_ant", "Telemetría anterior", "PageDown", note: "FH6 · Previous telemetry page (AvPág)"),
-        new("telemetria_sig", "Telemetría siguiente", "PageUp", note: "FH6 · Next telemetry page (RePág)"),
-        new("anna", "ANNA", "C", note: "FH6 · ANNA (C)"),
-        new("forza_link", "Forza Link", "V", note: "FH6 · Forza Link (V)"),
-        new("opcion_1", "Opción 1", "1", note: "FH6 · ANNA / Forza Link: opción 1 (1)"),
-        new("opcion_2", "Opción 2", "2", note: "FH6 · ANNA / Forza Link: opción 2 (2)"),
-        new("opcion_3", "Opción 3", "3", note: "FH6 · ANNA / Forza Link: opción 3 (3)"),
-        new("opcion_4", "Opción 4", "4", note: "FH6 · ANNA / Forza Link: opción 4 (4)"),
-        new("capota", "Capota", "G", note: "FH6 · Convertible roof (G)"),
-        new("radio_sig", "Radio siguiente", "Oemplus", note: "FH6 · Next radio station (=)"),
-        new("radio_ant", "Radio anterior", "OemMinus", note: "FH6 · Previous radio station (-)"),
-        new("activar", "Activar", "Enter", note: "FH6 · Activate (Intro)"),
+        new("claxon", "Claxon", "H", ActionMode.Hold, group: "coche", note: "FH6 · Horn (H)"),
+        new("rebobinar", "Rebobinar", "R", ActionMode.Hold, group: "coche", note: "FH6 · Rewind (R)"),
+        new("ping", "Ping / ChaseBreaker", "R", group: "coche", note: "FH6 · Ping / ChaseBreaker (R, la misma que rebobinar: el juego usa una u otra según el momento)"),
+        new("camara", "Cámara", "Tab", group: "vista", note: "FH6 · Change camera (Tab)"),
+        new("mirar_atras", "Mirar atrás", "Down", ActionMode.Hold, group: "vista", note: "FH6 · Look back (↓)"),
+        new("mirar_izq", "Mirar izquierda", "Left", ActionMode.Hold, group: "vista", note: "FH6 · Look left (←)"),
+        new("mirar_der", "Mirar derecha", "Right", ActionMode.Hold, group: "vista", note: "FH6 · Look right (→)"),
+        new("freno_mano", "Freno de mano", "Space", ActionMode.Hold, group: "coche", note: "FH6 · Handbrake (Espacio)"),
+        new("modo_foto", "Modo foto", "P", group: "vista", note: "FH6 · Photo mode (P)"),
+        new("mapa", "Mapa", "M", group: "menu", note: "FH6 · Map (M)"),
+        new("mini_clasificacion", "Mini clasificación", "L", group: "extra", note: "FH6 · Mini leaderboard (L)"),
+        new("telemetria", "Telemetría", "T", group: "extra", note: "FH6 · Telemetry (T)"),
+        new("telemetria_ant", "Telemetría anterior", "PageDown", group: "extra", note: "FH6 · Previous telemetry page (AvPág)"),
+        new("telemetria_sig", "Telemetría siguiente", "PageUp", group: "extra", note: "FH6 · Next telemetry page (RePág)"),
+        new("anna", "ANNA", "C", group: "extra", note: "FH6 · ANNA (C)"),
+        new("forza_link", "Forza Link", "V", group: "extra", note: "FH6 · Forza Link (V)"),
+        new("opcion_1", "Opción 1", "1", group: "menu", note: "FH6 · ANNA / Forza Link: opción 1 (1)"),
+        new("opcion_2", "Opción 2", "2", group: "menu", note: "FH6 · ANNA / Forza Link: opción 2 (2)"),
+        new("opcion_3", "Opción 3", "3", group: "menu", note: "FH6 · ANNA / Forza Link: opción 3 (3)"),
+        new("opcion_4", "Opción 4", "4", group: "menu", note: "FH6 · ANNA / Forza Link: opción 4 (4)"),
+        new("capota", "Capota", "G", group: "coche", note: "FH6 · Convertible roof (G)"),
+        new("radio_sig", "Radio siguiente", "Oemplus", group: "extra", note: "FH6 · Next radio station (=)"),
+        new("radio_ant", "Radio anterior", "OemMinus", group: "extra", note: "FH6 · Previous radio station (-)"),
+        new("activar", "Activar", "Enter", group: "menu", note: "FH6 · Activate (Intro)"),
         // Menús: Forza no manda datos en ellos, pero su botonera sigue activa mientras el juego esté abierto.
-        new("menu_esc", "Atrás / Pausa", "Escape", note: "Menús · Atrás y menú de pausa (Esc)"),
-        new("menu_espacio", "Espacio", "Space", note: "Menús · Espacio (en carrera es el freno de mano)"),
-        new("menu_arriba", "Arriba", "Up", note: "Menús · Flecha arriba"),
-        new("menu_abajo", "Abajo", "Down", note: "Menús · Flecha abajo (en carrera, mirar atrás)"),
-        new("menu_izq", "Izquierda", "Left", note: "Menús · Flecha izquierda (en carrera, mirar a la izquierda)"),
-        new("menu_der", "Derecha", "Right", note: "Menús · Flecha derecha (en carrera, mirar a la derecha)"),
-        new("personalizado_1", "Personalizado 1", "", note: "Sin tecla: pon aquí una que hayas asignado en el juego"),
-        new("personalizado_2", "Personalizado 2", "", note: "Sin tecla: pon aquí una que hayas asignado en el juego"),
-        new("personalizado_3", "Personalizado 3", "", note: "Sin tecla: pon aquí una que hayas asignado en el juego"),
+        new("menu_esc", "Atrás / Pausa", "Escape", group: "menu", note: "Menús · Atrás y menú de pausa (Esc)"),
+        new("menu_espacio", "Espacio", "Space", group: "menu", note: "Menús · Espacio (en carrera es el freno de mano)"),
+        new("menu_arriba", "Arriba", "Up", group: "menu", note: "Menús · Flecha arriba"),
+        new("menu_abajo", "Abajo", "Down", group: "menu", note: "Menús · Flecha abajo (en carrera, mirar atrás)"),
+        new("menu_izq", "Izquierda", "Left", group: "menu", note: "Menús · Flecha izquierda (en carrera, mirar a la izquierda)"),
+        new("menu_der", "Derecha", "Right", group: "menu", note: "Menús · Flecha derecha (en carrera, mirar a la derecha)"),
+        new("personalizado_1", "Personalizado 1", "", group: "personalizado", note: "Sin tecla: pon aquí una que hayas asignado en el juego"),
+        new("personalizado_2", "Personalizado 2", "", group: "personalizado", note: "Sin tecla: pon aquí una que hayas asignado en el juego"),
+        new("personalizado_3", "Personalizado 3", "", group: "personalizado", note: "Sin tecla: pon aquí una que hayas asignado en el juego"),
     ];
 }
 
@@ -384,9 +425,9 @@ public sealed class ActionConfig
 {
     public ActionConfig() { }
 
-    public ActionConfig(string id, string name, string keys, ActionMode mode = ActionMode.Tap, string? note = null)
+    public ActionConfig(string id, string name, string keys, ActionMode mode = ActionMode.Tap, string? group = null, string? note = null)
     {
-        Id = id; Name = name; Keys = keys; Mode = mode; Note = note;
+        Id = id; Name = name; Keys = keys; Mode = mode; Group = group; Note = note;
     }
 
     [JsonPropertyName("id")] public string Id { get; set; } = "";
@@ -396,6 +437,14 @@ public sealed class ActionConfig
     [JsonPropertyName("modo")] public ActionMode Mode { get; set; } = ActionMode.Tap;
     /// <summary>Botón del mando virtual (A, B, X, Y, LB, RB, Back, Start, LS, RS, Arriba, Abajo, Izquierda, Derecha).</summary>
     [JsonPropertyName("boton")] public string? PadButton { get; set; }
+    /// <summary>
+    /// Zona de la botonera en la que sale el botón (los layouts «Volante» y «Compacto» del móvil): "coche", "menu",
+    /// "vista", "ayudas", "extra", "obs", "personalizado" o un nombre propio (sale como su propia zona, con ese
+    /// título). Sin poner (simdash.json de antes), el de fábrica de ese id; si el id no es de fábrica, "personalizado".
+    /// </summary>
+    [JsonPropertyName("grupo")] public string? Group { get; set; }
+    /// <summary>"grande" o "normal": los grandes ocupan el doble en los layouts de volante. Sin poner, el de fábrica de ese id.</summary>
+    [JsonPropertyName("tamano")] public string? Size { get; set; }
     /// <summary>Ocultar el botón en la botonera sin borrar la acción.</summary>
     [JsonPropertyName("visible")] public bool Visible { get; set; } = true;
     [JsonPropertyName("nota")] public string? Note { get; set; }
