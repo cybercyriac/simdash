@@ -1765,7 +1765,7 @@ $('powerBox').addEventListener('click', () => { state.prefs.kw = !state.prefs.kw
 // decide colores, contravolante ideal, avisos y resúmenes. Pensada para mirarla de reojo: números grandes y colores.
 const drift = {
   tracker: Drift.createTracker(loadDriftConfig(), { storage: localStorage }),
-  view: null, pending: false, lastAt: 0, cfgKey: '', spinWas: false,
+  view: null, pending: false, lastAt: 0, cfgKey: '', spinWas: false, segs: [], lit: '',
 };
 
 function loadDriftConfig() {
@@ -1780,12 +1780,14 @@ function onDrift(m) {
   if (!drift.pending) { drift.pending = true; requestAnimationFrame(renderDrift); }
 }
 
-// Medidor: semicírculo de radio 85 con centro en (100,100); 0° arriba, ±90° en los extremos. La aguja es el morro
-// del coche respecto a hacia dónde va: con el ángulo positivo (la velocidad sale a la derecha) apunta a la izquierda.
-const DR_R = 85;
+// Medidor: semicírculo de segmentos (como el cuentarrevoluciones) de radio 128 con centro en (150,150); 0° arriba,
+// ±90° en los extremos. La aguja es el morro del coche respecto a hacia dónde va: con el ángulo positivo (la velocidad
+// sale a la derecha) apunta a la izquierda.
+const DR_R = 128;
+const DR_SEG = 5; // grados por segmento
 function drPoint(deg, r = DR_R) {
   const a = (deg * Math.PI) / 180;
-  return [100 + r * Math.sin(a), 100 - r * Math.cos(a)];
+  return [150 + r * Math.sin(a), 150 - r * Math.cos(a)];
 }
 function drArc(from, to) {
   if (Math.abs(to - from) < 0.01) return '';
@@ -1793,29 +1795,56 @@ function drArc(from, to) {
   return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${DR_R} ${DR_R} 0 0 ${to > from ? 1 : 0} ${x2.toFixed(2)} ${y2.toFixed(2)}`;
 }
 
-/** Bandas del medidor (gris hasta la zona, verde la zona, rojo pasado) y marcas cada 15°: cambian con los ajustes. */
+/** Segmentos (oscuros hasta la zona, verdes en la zona, rojos pasados) y marcas cada 15°: cambian con los ajustes. */
 function buildDriftGauge(cfg) {
   const key = `${cfg.zoneMin}|${cfg.zoneMax}`;
   if (drift.cfgKey === key) return;
   drift.cfgKey = key;
-  const max = Math.min(cfg.zoneMax, 90);
-  $('drLowL').setAttribute('d', drArc(-Drift.DRIFT.start, -cfg.zoneMin));
-  $('drLowR').setAttribute('d', drArc(Drift.DRIFT.start, cfg.zoneMin));
-  $('drGoodL').setAttribute('d', drArc(-cfg.zoneMin, -max));
-  $('drGoodR').setAttribute('d', drArc(cfg.zoneMin, max));
-  $('drOverL').setAttribute('d', drArc(-max, -90));
-  $('drOverR').setAttribute('d', drArc(max, 90));
+  let segs = '';
+  for (let a = -90; a < 90; a += DR_SEG) {
+    const mid = Math.abs(a + DR_SEG / 2);
+    const band = mid < cfg.zoneMin ? 'low' : mid <= cfg.zoneMax ? 'good' : 'over';
+    segs += `<path class="dr-seg b-${band}" d="${drArc(a + 0.6, a + DR_SEG - 0.6)}"/>`;
+  }
+  $('drSegs').innerHTML = segs;
+  drift.segs = [...$('drSegs').children];
+  drift.lit = '';
   let ticks = '';
   for (let d = -90; d <= 90; d += 15) {
-    const [x1, y1] = drPoint(d, DR_R - 9), [x2, y2] = drPoint(d, DR_R - (d % 45 === 0 ? 17 : 13));
-    ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+    const major = d % 30 === 0;
+    const [x1, y1] = drPoint(d, DR_R - 15), [x2, y2] = drPoint(d, DR_R - (major ? 25 : 20));
+    ticks += `<line${major ? ' class="major"' : ''} x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+    if (major && d !== 0) {
+      const [tx, ty] = drPoint(d, DR_R + 27); // fuera del arco: dentro va el número
+      ticks += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}">${Math.abs(d)}</text>`;
+    }
   }
   $('drTicks').innerHTML = ticks;
+  setText($('drZone'), `${cfg.zoneMin}–${cfg.zoneMax}°`);
+  // La zona buena en la barra 0–90° del último derrape.
+  const box = $('driftBox');
+  box.style.setProperty('--zl', `${(Math.min(cfg.zoneMin, 90) / 90 * 100).toFixed(1)}%`);
+  box.style.setProperty('--zw', `${((Math.min(cfg.zoneMax, 90) - Math.min(cfg.zoneMin, 90)) / 90 * 100).toFixed(1)}%`);
+}
+
+/** Enciende los segmentos de 0° hasta el ángulo, del lado al que apunta el morro. */
+function litDriftSegments(shown) {
+  const n = Math.min(90, Math.abs(shown)) >= 1 ? Math.ceil(Math.min(90, Math.abs(shown)) / DR_SEG) : 0;
+  const key = `${Math.sign(shown)}|${n}`;
+  if (drift.lit === key) return;
+  drift.lit = key;
+  const half = 90 / DR_SEG;
+  drift.segs.forEach((el, i) => {
+    const k = shown > 0 ? i - half : half - 1 - i; // segmentos desde el centro hacia ese lado
+    setClass(el, 'lit', k >= 0 && k < n);
+  });
 }
 
 function fmtDrift(angle, dur) {
   return angle > 0 ? `${Math.round(angle)}° · ${dur.toFixed(1)}s` : '—';
 }
+
+const drPct = (x) => `${Math.round(Math.max(0, Math.min(1, x || 0)) * 100)}%`;
 
 function renderDrift() {
   drift.pending = false;
@@ -1831,6 +1860,8 @@ function renderDrift() {
     setText($('driftOffTitle'), title);
     setText($('driftOffText'), text);
   }
+  const cur = v && v.drifting ? v.current : null;
+  setText($('drLastTitle'), tr(cur ? 'drift.now' : 'drift.last'));
   if (!v) return;
   const cfg = v.cfg;
   buildDriftGauge(cfg);
@@ -1838,18 +1869,18 @@ function renderDrift() {
   box.className = `drift z-${v.zone}${v.spin ? ' spin' : ''}${v.snap ? ' snap' : ''}${v.drifting ? ' active' : ''}${v.valid ? '' : ' slow'}`;
   setText($('drAngle'), String(Math.round(v.abs)));
   const shown = Math.max(-90, Math.min(90, -v.angle));
-  // La aguja es una marca corta sobre el arco (no llega al centro: ahí va el número).
-  const [ix, iy] = drPoint(shown, DR_R - 26), [ox, oy] = drPoint(shown, DR_R + 11);
+  litDriftSegments(shown);
+  // La aguja es una marca corta que cruza el arco (no llega al centro: ahí va el número).
+  const [ix, iy] = drPoint(shown, DR_R - 24), [ox, oy] = drPoint(shown, DR_R + 15);
   const needle = $('drNeedle');
   needle.setAttribute('x1', ix.toFixed(1));
   needle.setAttribute('y1', iy.toFixed(1));
   needle.setAttribute('x2', ox.toFixed(1));
   needle.setAttribute('y2', oy.toFixed(1));
-  $('drArcVal').setAttribute('d', v.abs >= 1 ? drArc(0, shown) : '');
 
   // Volante: dónde está (blanco), dónde debería estar (muesca verde) y lo que falta o sobra entre los dos.
   const steerKnown = v.steer != null;
-  setClass($('driftBox'), 'no-steer', !steerKnown);
+  setClass(box, 'no-steer', !steerKnown);
   const pos = (x) => `${(50 + Math.max(-1, Math.min(1, x)) * 50).toFixed(1)}%`;
   $('drWheel').style.left = pos(v.steer || 0);
   $('drIdeal').style.left = pos(v.ideal);
@@ -1861,27 +1892,34 @@ function renderDrift() {
     gap.style.width = `${(Math.min(1, b) - Math.max(-1, a)) * 50}%`;
   } else gap.style.width = '0';
 
-  $('drThr').style.height = `${Math.round(Math.max(0, Math.min(1, v.thr)) * 100)}%`;
-  setClass($('drHbk').closest('.dr-pedal'), 'na', v.hbk == null);
-  $('drHbk').style.height = `${Math.round(Math.max(0, Math.min(1, v.hbk || 0)) * 100)}%`;
+  // Gas y freno de mano: barras segmentadas como la de gasolina, con el valor.
+  $('drThr').style.width = drPct(v.thr);
+  setText($('drThrN'), drPct(v.thr));
+  setClass($('drHbk').closest('.dr-ped'), 'na', v.hbk == null);
+  $('drHbk').style.width = drPct(v.hbk);
+  setText($('drHbkN'), v.hbk == null ? '—' : drPct(v.hbk));
 
+  // Traseras: deslizamiento combinado (1 = al límite) y su barra hasta 1.5.
   for (const [id, slip] of [['drRL', v.rl], ['drRR', v.rr]]) {
     const el = $(id);
     setClass(el, 'na', slip == null);
     const s = slip || 0;
-    el.firstChild.style.height = `${Math.round(Math.min(1, s / 1.5) * 100)}%`;
+    setText(el.firstChild, slip == null ? '--' : s.toFixed(1));
+    el.querySelector('.dr-sbar i').style.width = `${Math.round(Math.min(1, s / 1.5) * 100)}%`;
     el.dataset.s = s >= 1 ? 'slide' : s >= 0.5 ? 'edge' : 'grip';
   }
 
   // Último derrape (o el que va), y las mejores marcas limpias de la sesión y de hoy.
   const last = v.drifting ? null : v.last;
-  const cur = v.drifting ? v.current : null;
-  setText($('drLastMax'), cur ? `${cur.max}°` : last ? `${last.max}°` : '—');
-  setText($('drLastDur'), cur ? `${cur.dur.toFixed(1)}s` : last ? `${last.dur.toFixed(1)}s` : '');
-  const card = $('drLast');
-  card.className = `dr-card ${cur ? 'live' : last ? (last.clean ? 'clean' : 'dirty') : ''}${last && (last.bestSession || last.bestDay) && !cur ? ' best' : ''}`;
+  const res = cur || last;
+  setText($('drLastMax'), res ? `${res.max}°` : '—');
+  setText($('drLastDur'), res ? `${res.dur.toFixed(1)}s` : '');
+  $('drLastBar').style.width = res ? `${(Math.min(90, res.max) / 90 * 100).toFixed(1)}%` : '0';
+  const best = !!(last && (last.bestSession || last.bestDay));
+  $('drLast').className = `dr-last${cur ? ' live' : last ? (last.clean ? ' clean' : ' dirty') : ''}${best ? ' best' : ''}`;
+  setText($('drLastTag'), best ? tr('drift.newBest') : '');
   const flag = $('drLastFlag').firstElementChild;
-  const icon = last && !cur ? (last.clean ? '#i-check' : '#i-cross') : '';
+  const icon = last ? (last.clean ? '#i-check' : '#i-cross') : '';
   if (flag.getAttribute('href') !== icon) flag.setAttribute('href', icon);
   setText($('drBestS'), fmtDrift(v.best.session.angle, v.best.session.dur));
   setText($('drBestD'), fmtDrift(v.best.day.angle, v.best.day.dur));

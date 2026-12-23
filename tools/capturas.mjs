@@ -7,7 +7,8 @@
 // CHROMIUM=ruta elige el navegador (en Windows, por defecto, el Edge instalado).
 // Las capturas salen en inglés; SHOTS=idiomas saca además una en español, alemán y francés.
 // SHOTS=drift: la pantalla Drift contra DRIFT=http://localhost:18081 (otro simdash con --demo-forza o, mejor, con
-// --reproducir-forza y un volcado real de un derrape): en la zona, pasado, contravolante corto, resumen, trompo y latigazo.
+// --reproducir-forza y un volcado real de un derrape): en la zona, pasado, contravolante corto, resumen, trompo y latigazo,
+// y en vertical (-v) en la zona, resumen y trompo.
 // SHOTS=layouts: los layouts de la botonera (FORZA=http://localhost:18081 con otro simdash --demo-forza para los de Forza).
 import puppeteer from 'puppeteer-core';
 import { mkdir } from 'node:fs/promises';
@@ -292,12 +293,18 @@ if (shots.includes('drift')) {
     ['5-trompo', () => drift.view && drift.view.spin],
     ['6-latigazo', () => drift.view && drift.view.snap],
   ];
-  for (const [name, cond] of cases) {
-    const ok = await dr.waitForFunction(cond, { timeout: Number(process.env.DRIFT_TIMEOUT || 90000), polling: 'raf' }).then(() => true, () => false);
-    if (!ok) { console.warn(`drift/${name}.png: ese momento no ha llegado (¿el volcado lo tiene?)`); continue; }
-    await dr.screenshot({ path: `${dir}/${name}.png` });
-    console.log(`drift/${name}.png`);
-  }
+  const shoot = async (list, suffix = '') => {
+    for (const [name, cond] of list) {
+      const ok = await dr.waitForFunction(cond, { timeout: Number(process.env.DRIFT_TIMEOUT || 90000), polling: 'raf' }).then(() => true, () => false);
+      if (!ok) { console.warn(`drift/${name}${suffix}.png: ese momento no ha llegado (¿el volcado lo tiene?)`); continue; }
+      await dr.screenshot({ path: `${dir}/${name}${suffix}.png` });
+      console.log(`drift/${name}${suffix}.png`);
+    }
+  };
+  await shoot(cases);
+  // En vertical (el móvil de pie junto al volante): en la zona, resumen y trompo.
+  await dr.setViewport({ width: 412, height: 915, deviceScaleFactor: 2, isMobile: true, hasTouch: true, isLandscape: false });
+  await shoot(cases.filter(([n]) => ['1-drift', '4-resumen', '5-trompo'].includes(n)), '-v');
   await dr.close();
 }
 

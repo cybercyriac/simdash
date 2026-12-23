@@ -185,40 +185,55 @@
     </section>
 
     <!-- ======================= DRIFT ======================= -->
+    <!-- Same look as Drive: panels with cut corners, titles with the accent tick, numbers in the theme's font.
+         Left: rear tyres and pedals. Centre: segmented angle gauge with the big number. Right: last drift and bests.
+         Bottom strip: countersteer, like the steering bar in the Forza telltales. -->
     <section class="screen" id="drift" data-tab="tab.drift">
       <div class="drift z-none" id="driftBox">
-        <div class="dr-pedal thr" data-i18n-title="drift.thr"><div class="dr-pbar"><i id="drThr"></i></div><small data-i18n="drift.thrShort">GAS</small></div>
-        <div class="dr-main">
-          <svg class="dr-gauge" viewBox="0 0 200 112" aria-hidden="true">
-            <path class="dr-arc-bg" d="M15 100 A85 85 0 0 1 185 100"/>
-            <path class="dr-arc low" id="drLowL"/><path class="dr-arc low" id="drLowR"/>
-            <path class="dr-arc good" id="drGoodL"/><path class="dr-arc good" id="drGoodR"/>
-            <path class="dr-arc over" id="drOverL"/><path class="dr-arc over" id="drOverR"/>
-            <path class="dr-arc-val" id="drArcVal"/>
-            <g id="drTicks"></g>
-            <line class="dr-needle" id="drNeedle" x1="100" y1="44" x2="100" y2="4"/>
-          </svg>
-          <div class="dr-angle"><b id="drAngle">0</b><i>°</i></div>
-          <div class="dr-steer" data-i18n-title="drift.steer">
-            <div class="dr-track"><i class="dr-gap" id="drGap"></i><i class="dr-ideal" id="drIdeal"></i><i class="dr-wheel" id="drWheel"></i><i class="dr-center"></i></div>
+        <div class="panel dr-rear">
+          <div class="panel-title"><span data-i18n="drift.rearTitle">Rear tyres</span><b data-i18n="drift.slip">Slip</b></div>
+          <div class="dr-tyres" data-i18n-title="drift.rear">
+            <div class="tyre dr-tyre" id="drRL"><b>--</b><i class="dr-sbar"><i></i></i></div>
+            <div class="car-outline"><svg viewBox="0 0 40 80"><path d="M11 4h18l4 8v56l-4 8H11l-4-8V12z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 22h16l-2 10H14zM13 56h14l1 8H12z" fill="currentColor" opacity=".35"/></svg></div>
+            <div class="tyre dr-tyre" id="drRR"><b>--</b><i class="dr-sbar"><i></i></i></div>
+          </div>
+          <div class="dr-pedals">
+            <div class="dr-ped thr" data-i18n-title="drift.thr"><div class="fuel-head"><span data-i18n="drift.thr">Throttle</span><b id="drThrN">0%</b></div><div class="dr-pbar"><i id="drThr"></i></div></div>
+            <div class="dr-ped hbk" data-i18n-title="drift.hbk"><div class="fuel-head"><span data-i18n="drift.hbk">Handbrake</span><b id="drHbkN">0%</b></div><div class="dr-pbar"><i id="drHbk"></i></div></div>
           </div>
         </div>
-        <div class="dr-side">
-          <div class="dr-card" id="drLast">
-            <div class="dr-res"><b id="drLastMax">—</b><span id="drLastDur"></span></div>
-            <svg class="dr-flag" id="drLastFlag"><use href="#i-check"/></svg>
+
+        <div class="dr-center">
+          <svg class="dr-gauge" viewBox="-12 -4 324 196" aria-hidden="true">
+            <g id="drSegs"></g>
+            <g id="drTicks"></g>
+            <line class="dr-needle" id="drNeedle" x1="150" y1="14" x2="150" y2="50"/>
+            <text class="dr-angle" x="150" y="150"><tspan id="drAngle">0</tspan><tspan class="dr-deg" dy="-52">°</tspan></text>
+            <text class="dr-zone" x="150" y="184"><tspan id="drZoneLbl" data-i18n="drift.zoneShort">Zone</tspan><tspan id="drZone" dx="6">25–50°</tspan></text>
+          </svg>
+        </div>
+
+        <div class="panel dr-laps">
+          <div class="dr-last" id="drLast">
+            <div class="panel-title"><span id="drLastTitle">Last drift</span><b id="drLastTag"></b></div>
+            <div class="dr-res"><b id="drLastMax">—</b><span id="drLastDur"></span><svg class="dr-flag" id="drLastFlag"><use href=""/></svg></div>
+            <div class="dr-lbar"><i id="drLastBar"></i></div>
           </div>
           <div class="dr-best">
-            <div><small data-i18n="drift.session">SESSION</small><b id="drBestS">—</b></div>
-            <div><small data-i18n="drift.today">TODAY</small><b id="drBestD">—</b></div>
-          </div>
-          <div class="dr-tyres" data-i18n-title="drift.rear">
-            <div class="dr-tyre" id="drRL"><i></i></div>
-            <svg class="dr-car"><use href="#i-car-top"/></svg>
-            <div class="dr-tyre" id="drRR"><i></i></div>
+            <div class="panel-title"><span data-i18n="drift.best">Best</span></div>
+            <div class="times">
+              <div><span data-i18n="drift.session">Session</span><b id="drBestS" class="best">—</b></div>
+              <div><span data-i18n="drift.today">Today</span><b id="drBestD" class="best">—</b></div>
+            </div>
           </div>
         </div>
-        <div class="dr-pedal hbk" data-i18n-title="drift.hbk"><div class="dr-pbar"><i id="drHbk"></i></div><small data-i18n="drift.hbkShort">HB</small></div>
+
+        <div class="telltales dr-strip" data-i18n-title="drift.steer">
+          <span class="dr-cs-ico"><svg><use href="#i-wheel"/></svg></span>
+          <div class="dr-steer">
+            <div class="dr-track"><i class="dr-gap" id="drGap"></i><i class="dr-center-mark"></i><i class="dr-ideal" id="drIdeal"></i><i class="dr-wheel" id="drWheel"></i></div>
+          </div>
+        </div>
       </div>
       <div class="offline" id="driftOff">
         <div class="offline-card">

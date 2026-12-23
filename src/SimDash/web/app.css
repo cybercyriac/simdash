@@ -585,7 +585,7 @@ body:not([data-layout="clasico"]) #buttons { padding: max(10px, 2.4vmin) max(14p
 #rotate svg { width: 72px; height: 72px; margin: 0 auto; color: var(--accent); }
 @media (orientation: portrait) {
   #rotate { display: grid; }
-  /* Upright, only the button screen is used: a short top bar (the landscape one is sized by the height) and nothing
+  /* Upright, only the button screen (and Drift, see its section) is used: a short top bar (the landscape one is sized by the height) and nothing
      from the screens beside it showing through. */
   .screen { overflow: hidden; }
   #bar { height: 50px; font-size: 17px; padding-left: 12px; }
@@ -639,77 +639,138 @@ body.unpaired .pair-banner { display: flex; align-items: center; justify-content
 .screen[hidden] { display: none; }
 .pair-banner .hud-btn { min-height: 0; padding: .35em 1.1em; font-size: .8em; }
 
-/* ---------- drift screen: read at a glance while driving (big number, colours, no text to read) ---------- */
-#drift { --dr-good: #2bd96b; --dr-over: #ff3b3b; --dr-short: #ffb020; --dr-past: #3c8cff; --dr-snap: #3cc3ff; }
-.drift { display: grid; grid-template-columns: max(34px, 8vh) minmax(0, 1fr) minmax(0, 31%) max(34px, 8vh); gap: 1.6vw; height: 100%; padding: 1.6vh 1.4vw 2vh; transition: background-color .12s; }
-.dr-pedal { display: flex; flex-direction: column; align-items: stretch; gap: .8vh; min-height: 0; }
-.dr-pedal small { text-align: center; font-family: var(--num); font-weight: 800; font-size: max(13px, 3.6vh); color: var(--dim); letter-spacing: .06em; }
-.dr-pbar { flex: 1; position: relative; background: var(--pedal); border: 1px solid var(--line); overflow: hidden; }
-.dr-pbar i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--dr-good); }
-.dr-pedal.hbk .dr-pbar i { background: var(--dr-over); }
-.dr-pedal.na { opacity: .25; }
-.dr-main { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2vh; min-width: 0; min-height: 0; }
-.dr-gauge { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: calc(100% - 11vh); overflow: visible; }
-.dr-gauge path { fill: none; }
-.dr-arc-bg { stroke: var(--arc-bg); stroke-width: 15; }
-.dr-arc { stroke-width: 15; }
-.dr-arc.low { stroke: #2a2e35; }
-.dr-arc.good { stroke: color-mix(in srgb, var(--dr-good) 38%, #000); }
-.dr-arc.over { stroke: color-mix(in srgb, var(--dr-over) 38%, #000); }
-.dr-arc-val { stroke: var(--dim); stroke-width: 15; }
-.z-low .dr-arc-val { stroke: var(--text); }
-.z-good .dr-arc-val { stroke: var(--dr-good); }
-.z-over .dr-arc-val { stroke: var(--dr-over); }
-#drTicks line { stroke: var(--bg); stroke-width: 1.5; }
-.dr-needle { stroke: var(--text); stroke-width: 5; stroke-linecap: square; }
-.dr-angle { position: absolute; left: 0; right: 0; bottom: 11vh; text-align: center; font-family: var(--num); font-weight: 800; line-height: .8; color: var(--dim); }
-.dr-angle b { font-size: max(64px, 34vh); font-variant-numeric: tabular-nums; }
-.dr-angle i { font-style: normal; font-size: max(30px, 13vh); vertical-align: top; }
-.z-low .dr-angle { color: var(--text); }
-.z-good .dr-angle { color: var(--dr-good); }
-.z-over .dr-angle { color: var(--dr-over); }
+/* ---------- drift screen: the Drive look (panels, cut corners, accent ticks, theme numbers), read at a glance ----------
+   Big angle in the middle of a segmented gauge, colours that mean the same in every theme (green = good zone,
+   red = past it / spin, amber = short of countersteer, cyan = grip snap). Sizes use --u: 1vh in landscape, a bit of
+   the width upright, so the same rules work both ways. */
+#drift { --dr-snap: #3cc3ff; --dr-past: var(--tt-blue); --u: 1vh; padding: 1.3vh 1.2vw; }
+.drift {
+  position: relative; height: 100%; display: grid; gap: 1.2vh 1.1vw;
+  grid-template-columns: 25% minmax(0, 1fr) 27%; grid-template-rows: minmax(0, 1fr) max(42px, 13vh);
+  grid-template-areas: "rear gauge laps" "strip strip strip";
+}
+.dr-rear { grid-area: rear; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 1vh; }
+.dr-center { grid-area: gauge; position: relative; min-width: 0; min-height: 0; }
+.dr-laps { grid-area: laps; display: flex; flex-direction: column; justify-content: space-between; gap: 1.2vh; }
+.dr-strip { grid-area: strip; }
+
+/* rear tyres: the Tyres tiles (cut corner, coloured top line) round the same car outline */
+.dr-tyres { display: grid; grid-template-columns: 1fr 22% 1fr; gap: .7vw; min-height: 0; }
+.dr-tyre { --t: var(--tick); gap: .6vh; }
+.dr-tyre b { font-size: calc(max(20px, 8.5 * var(--u)) * var(--num-scale)); color: var(--t); }
+.dr-tyre[data-s="grip"] { --t: var(--dim); }
+.dr-tyre[data-s="edge"] { --t: var(--amber); }
+.dr-tyre[data-s="slide"] { --t: var(--accent); }
+.dr-sbar { position: relative; display: block; width: 64%; height: max(5px, 1.2 * var(--u)); background: var(--led-off); overflow: hidden; }
+.dr-sbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--t); }
+.dr-tyre.na { opacity: .3; }
+.dr-tyres .car-outline { grid-row: auto; grid-column: auto; }
+
+/* throttle and handbrake: the fuel bar, segmented, with the value on the right */
+.dr-pedals { display: flex; flex-direction: column; gap: 1vh; border-top: 1px solid var(--line); padding-top: 1vh; }
+.dr-ped .fuel-head b { font-size: calc(max(15px, 4.6 * var(--u)) * var(--num-scale)); }
+.dr-pbar { height: max(9px, 2.6 * var(--u)); margin-top: .6vh; background: var(--led-off); overflow: hidden;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 2px), transparent calc(10% - 2px) 10%); mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 2px), transparent calc(10% - 2px) 10%); }
+.dr-pbar i { display: block; height: 100%; width: 0; }
+.dr-ped.thr .dr-pbar i { background: var(--green); }
+.dr-ped.hbk .dr-pbar i { background: var(--red); }
+.dr-ped.na { opacity: .3; }
+
+/* angle gauge: a half circle of segments like the rev counter, band colours dim until lit */
+.dr-gauge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dr-seg { fill: none; stroke-width: 22; stroke: var(--arc-bg); }
+.dr-seg.b-good { stroke: color-mix(in srgb, var(--green) 22%, var(--arc-bg)); }
+.dr-seg.b-over { stroke: color-mix(in srgb, var(--red) 24%, var(--arc-bg)); }
+.dr-seg.lit { stroke: var(--dim); }
+.z-low .dr-seg.lit { stroke: var(--text); }
+.z-good .dr-seg.lit { stroke: var(--green); }
+.z-over .dr-seg.lit { stroke: var(--red); }
+#drTicks line { stroke: var(--tick); stroke-width: 1.5; }
+#drTicks line.major { stroke: var(--tick-major); stroke-width: 2.5; }
+#drTicks text { fill: var(--tick-text); font: 700 16px var(--num); text-anchor: middle; dominant-baseline: middle; }
+.dr-needle { stroke: var(--text); stroke-width: 4; stroke-linecap: butt; }
+.dr-angle { font-family: var(--num); font-weight: var(--num-weight); font-size: calc(104px * var(--num-scale)); text-anchor: middle; fill: var(--dim); }
+.dr-deg { font-size: .42em; }
+.z-low .dr-angle { fill: var(--text); }
+.z-good .dr-angle { fill: var(--green); }
+.z-over .dr-angle { fill: var(--red); }
 .slow .dr-angle, .slow .dr-needle { opacity: .35; }
-.dr-steer { height: max(26px, 8vh); flex: none; }
-.dr-track { position: relative; height: 100%; background: var(--pedal); border: 1px solid var(--line); }
+.dr-zone { font-family: var(--ui); font-weight: 600; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; text-anchor: middle; fill: var(--gauge-dim); }
+#drZone { font-family: var(--num); font-weight: 700; font-size: 17px; letter-spacing: .04em; fill: var(--text); }
+
+/* last drift and bests: the Delta / Lap / Best panel */
+.dr-last { display: flex; flex-direction: column; gap: .8vh; min-height: 0; }
+.dr-last .panel-title { gap: .8em; white-space: nowrap; }
+.dr-last .panel-title b { color: var(--best); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dr-res { display: flex; align-items: baseline; gap: .7vw; min-width: 0; margin-top: .4vh; color: var(--dim); }
+.dr-res b { font-family: var(--num); font-weight: var(--num-weight); font-size: calc(max(34px, 19 * var(--u)) * var(--num-scale)); line-height: .9; }
+.dr-res span { font-family: var(--num); font-weight: 600; font-size: calc(max(16px, 6 * var(--u)) * var(--num-scale)); color: var(--dim); white-space: nowrap; }
+.dr-flag { width: max(26px, 9 * var(--u)); height: max(26px, 9 * var(--u)); flex: none; margin-left: auto; align-self: center; fill: none; }
+.dr-last.live .dr-res b { color: var(--text); }
+.dr-last.clean .dr-res b, .dr-last.clean .dr-flag { color: var(--green); }
+.dr-last.dirty .dr-res b, .dr-last.dirty .dr-flag { color: var(--red); }
+.dr-last.best .dr-res b { color: var(--best); }
+/* 0–90° under the result, the good zone marked: where the peak landed */
+.dr-lbar { position: relative; height: 6px; background: var(--led-off); margin-top: .6vh; }
+.dr-lbar::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--zl, 28%); width: var(--zw, 28%); background: color-mix(in srgb, var(--green) 30%, var(--led-off)); }
+.dr-lbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--dim); }
+.dr-last.live .dr-lbar i { background: var(--text); }
+.dr-last.clean .dr-lbar i { background: var(--green); }
+.dr-last.dirty .dr-lbar i { background: var(--red); }
+.dr-best { border-top: 1px solid var(--line); padding-top: 1vh; display: flex; flex-direction: column; gap: 1vh; }
+.dr-best .times { border-top: 0; padding-top: 0; }
+.dr-best .times b { font-size: calc(max(18px, 6.6 * var(--u)) * var(--num-scale)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* countersteer: one wide bar in the bottom strip, like the Forza steering telltale */
+.dr-strip { display: flex; align-items: stretch; }
+.dr-cs-ico { flex: none; width: max(48px, 14vh); display: grid; place-items: center; color: var(--dim); border-right: 1px solid var(--line); }
+.dr-cs-ico svg { height: 58%; width: auto; aspect-ratio: 1; fill: currentColor; }
+.drift:not(.z-none) .dr-cs-ico { color: var(--text); }
+.dr-steer { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 3%; }
+.dr-track { position: relative; width: 100%; height: 34%; min-height: 12px; background: var(--led-off); }
 .dr-track i { position: absolute; top: 0; bottom: 0; }
-.dr-center { left: 50%; width: 2px; margin-left: -1px; background: var(--line); }
-.dr-gap { opacity: .7; }
-.dr-gap.short { background: var(--dr-short); }
+.dr-center-mark { left: 50%; width: 1px; top: -35% !important; bottom: -35% !important; background: var(--tick-major); }
+.dr-gap { opacity: .85; }
+.dr-gap.short { background: var(--amber); }
 .dr-gap.over { background: var(--dr-past); }
-.dr-gap.ok { background: var(--dr-good); opacity: .35; }
-.dr-ideal { width: max(10px, 2.6vh); margin-left: calc(max(10px, 2.6vh) / -2); top: -1.2vh; bottom: -1.2vh; border: 3px solid var(--dr-good); }
-.dr-wheel { width: max(6px, 1.6vh); margin-left: calc(max(6px, 1.6vh) / -2); background: var(--text); }
+.dr-gap.ok { background: var(--green); opacity: .35; }
+.dr-ideal { width: max(12px, 3vh); margin-left: calc(max(12px, 3vh) / -2); top: -45% !important; bottom: -45% !important; border: 3px solid var(--green); }
+.dr-wheel { width: max(6px, 1.4vh); margin-left: calc(max(6px, 1.4vh) / -2); top: -30% !important; bottom: -30% !important; background: var(--text); }
 .no-steer .dr-steer { opacity: .2; }
-.dr-side { display: flex; flex-direction: column; gap: 1.6vh; min-width: 0; min-height: 0; }
-.dr-card { position: relative; display: flex; align-items: center; min-height: max(96px, 27vh); box-sizing: border-box; justify-content: space-between; gap: 1vw; padding: 1.2vh 1.2vw; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--line); }
-.dr-card.live { border-left-color: var(--text); }
-.dr-card.clean { border-left-color: var(--dr-good); }
-.dr-card.dirty { border-left-color: var(--dr-over); }
-.dr-card.best { box-shadow: inset 0 0 0 2px var(--best); }
-.dr-res { display: flex; flex-direction: column; font-family: var(--num); font-weight: 800; line-height: .95; }
-.dr-res b { font-size: max(34px, 15vh); }
-.dr-res span { font-size: max(20px, 7vh); color: var(--dim); }
-.dr-flag { width: max(34px, 11vh); height: max(34px, 11vh); flex: none; }
-.dr-card.clean .dr-flag { color: var(--dr-good); }
-.dr-card.dirty .dr-flag { color: var(--dr-over); }
-.dr-best { display: grid; grid-template-columns: 1fr 1fr; gap: .8vw; }
-.dr-best div { display: flex; flex-direction: column; padding: .6vh .8vw; border-top: 2px solid var(--best); background: var(--tile); min-width: 0; }
-.dr-best small { font-size: max(11px, 3vh); color: var(--dim); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.dr-best b { font-family: var(--num); font-weight: 800; font-size: max(17px, 6vh); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dr-tyres { flex: 1; display: flex; justify-content: center; align-items: flex-end; gap: 1.4vw; min-height: 0; }
-.dr-car { width: max(22px, 7vh); height: 100%; max-height: 30vh; color: var(--line); }
-.dr-tyre { position: relative; width: max(24px, 7vh); height: 100%; max-height: 30vh; background: var(--pedal); border: 2px solid var(--line); overflow: hidden; }
-.dr-tyre i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--dim); }
-.dr-tyre[data-s="edge"] i { background: var(--dr-short); }
-.dr-tyre[data-s="slide"] i { background: var(--accent); }
-.dr-tyre.na { opacity: .2; }
-.snap .dr-tyre { border-color: var(--dr-snap); background: var(--dr-snap); animation: dr-flash .18s steps(2) infinite; }
-.drift.snap { box-shadow: inset 0 0 0 6px var(--dr-snap); }
-.drift.spin { background: #c4101a; animation: dr-flash .3s steps(2) infinite; }
-.drift.spin .dr-angle, .drift.spin .dr-arc-val { color: #fff; stroke: #fff; }
-@keyframes dr-flash { 50% { filter: brightness(1.6); } }
+
+/* warnings: spin = the whole screen flashes red; grip snap = cyan frame and the rear tiles flash cyan */
+.drift::after { content: ""; position: absolute; inset: -1vh -.8vw; pointer-events: none; z-index: 5; border: 6px solid transparent; }
+.drift.snap::after { border-color: var(--dr-snap); }
+.snap .dr-tyre { --t: var(--bg); background: var(--dr-snap); animation: dr-flash .18s steps(2) infinite; }
+.drift.spin::after { border-color: var(--red); }
+.drift.spin .panel, .drift.spin .dr-strip { background: color-mix(in srgb, var(--red) 60%, var(--bg)); border-color: var(--red); }
+.drift.spin { animation: dr-flash .3s steps(2) infinite; }
+#drift:has(.drift.spin) { background: var(--red); }
+.drift.spin .dr-angle, .drift.spin #drZone { fill: #fff; }
+.drift.spin .dr-res b, .drift.spin .times b.best { color: #fff; }
+.drift.spin .dr-seg.lit, .drift.spin .dr-needle { stroke: #fff; }
+@keyframes dr-flash { 50% { filter: brightness(1.5); } }
 #drift .offline { display: none; }
 #drift.stale .offline, body.ac-off #drift .offline { display: grid; }
+
+/* upright: gauge on top, countersteer under it, then last/bests and the rear tyres with the pedals */
+@media (orientation: portrait) {
+  body[data-screen="drift"] #rotate { display: none; }
+  #drift { --u: .42vh; padding: 10px 12px 12px; }
+  .drift { gap: 10px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.25fr) 64px minmax(0, .8fr) minmax(0, .8fr);
+    grid-template-areas: "gauge" "strip" "laps" "rear"; }
+  #drift .panel { padding: 10px 12px; }
+  #drift .panel-title, #drift .times span, #drift .fuel-head span { font-size: 13px; }
+  .dr-rear { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 14px; }
+  .dr-rear .panel-title { grid-column: 1 / -1; }
+  .dr-pedals { border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 14px; justify-content: center; gap: 14px; }
+  .dr-laps { flex-direction: row; gap: 14px; }
+  .dr-last { flex: 1.25 1 0; min-width: 0; }
+  .dr-best { flex: 1 1 0; min-width: 0; border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 14px; }
+  .dr-best .times { grid-template-columns: 1fr; }
+  .dr-cs-ico { width: 64px; }
+  .drift::after { inset: -10px -12px -12px; }
+}
 .num-pick { display: inline-flex; align-items: center; gap: .5em; }
 .num-pick input { width: 3.6em; font-family: var(--num); font-weight: 800; font-size: 1.1em; text-align: center; color: var(--text); background: var(--btn-bg); border: 1px solid var(--btn-border); padding: .3em .2em; }
 .num-pick input:focus { outline: none; border-color: var(--accent); }
