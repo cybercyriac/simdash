@@ -108,6 +108,21 @@ public sealed class MusicService(IMusicSource source, ClientHub hub) : Backgroun
     }
 
     /// <summary>"Spotify.exe" → "Spotify"; "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify" → "Spotify"; "MSEdge" → "Edge".</summary>
+    /// <summary>
+    /// Lo que suena a partir de lo que dé Windows, que puede faltar a trozos: una app que se registra sin propiedades,
+    /// sin estado de reproducción o sin línea de tiempo (null) no debe tumbar el repaso. Sin línea de tiempo, 0 s.
+    /// </summary>
+    public static NowPlaying Snapshot(string? title, string? artist, string? albumArtist, string? album, string? appId, bool playing,
+        TimeSpan? start, TimeSpan? end, TimeSpan? position, DateTimeOffset? updated, DateTimeOffset now)
+    {
+        var from = start ?? TimeSpan.Zero;
+        double duration = end is { } e ? (e - from).TotalSeconds : 0;
+        double pos = position is { } p ? (p - from).TotalSeconds : 0;
+        var at = updated is { Year: >= 2000 } u ? u : now;
+        return new NowPlaying(title ?? "", string.IsNullOrEmpty(artist) ? albumArtist ?? "" : artist, album ?? "", PrettyApp(appId), playing,
+            double.IsFinite(pos) ? Math.Max(0, pos) : 0, double.IsFinite(duration) ? Math.Max(0, duration) : 0, at);
+    }
+
     public static string PrettyApp(string? id)
     {
         if (string.IsNullOrWhiteSpace(id)) return "";

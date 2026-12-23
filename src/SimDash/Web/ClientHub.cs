@@ -115,6 +115,7 @@ public sealed class ClientHub
     {
         var muted = new HashSet<string>(StringComparer.Ordinal);
         if (disabledModules.Contains("conduccion")) muted.Add("tel");
+        if (disabledModules.Contains("drift")) muted.Add("drift");
         if (disabledModules.Contains("musica")) muted.Add("music");
         if (disabledModules.Contains("obs")) { muted.Add("obs"); muted.Add("obsres"); }
         return muted;

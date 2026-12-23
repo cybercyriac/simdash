@@ -132,6 +132,7 @@ To see what a game sends without taking the port away from simdash (only one pro
 - `simdash --volcar-forza` saves the first **600** packets (about 10 s) with the car moving; `simdash --volcar-forza 2000` saves 2000. The same as `"forza"` → `"volcarPaquetes"` in `simdash.json`. Menu packets (all zero) are counted but not saved.
 - They go to `simdash-datos/forza-muestras-DATE.bin` (per packet: 2 bytes with its length, little-endian, then the packet as it came), and next to it a `.txt` **field summary**: for each field, in how many packets it was not 0 and its minimum and maximum. The console says when it is done.
 - `simdash --forza-resumen file.bin` prints the summary of a dump without starting anything else.
+- `simdash --reproducir-forza file.bin` **plays a dump back** in a loop, each packet at its own time, as if it came from the game (through the same reader; buttons do not press keys). To try the phone, the [Drift](#drift) screen above all, and to take screenshots with real data without the game open.
 - To use another app at the same time, see `"reenviar"` above.
 
 What a real Forza Horizon 6 capture had (60 packets at the start of a race, class A 700 AWD V8; the test fixture):
@@ -204,7 +205,7 @@ Confirmed with the real capture: 324 bytes, the Dash block at byte 244 (its spee
 
 ## The screens
 
-Switch screens by **swiping** sideways or tapping the **tabs** at the top (01 Drive, 02 Buttons, 03 Music, 04 Mirror). The cog opens Settings and the bars icon opens the theme picker.
+Switch screens by **swiping** sideways or tapping the **tabs** at the top (01 Drive, 02 Drift, 03 Buttons, 04 Music, 05 Mirror, 06 OBS). The cog opens Settings and the bars icon opens the theme picker.
 
 ### Drive
 
@@ -214,6 +215,41 @@ Switch screens by **swiping** sideways or tapping the **tabs** at the top (01 Dr
 - **Delta** to your best lap (with Forza: power, torque and boost instead), current lap time, last, best and lap count. Classic AC does not provide a delta: simdash computes it against your best lap at the same point of the track, so it appears after **one full lap from the line** (the out lap does not count). No Hesi has no laps, so there you will see "—"; fuel is what matters there.
 - **Fuel**: litres, tank bar, **consumption in L/100 km and range in km** (the number that matters on the highway) and, if you are lapping, litres per lap and laps left.
 - **Telltales** at the bottom: indicators (blinking in time with the car), low beams, high beams, fog/extra A, hazards, wipers (with their speed), pit limiter, TC and ABS (grey = on and waiting, amber = working now; the number is the level).
+
+### Drift
+
+Made for a glance while you drive, Forza Horizon 6 first: big numbers and colours, nothing to read.
+
+![Drift screen](docs/capturas/drift/1-drift.png)
+
+More: [short of countersteer](docs/capturas/drift/2-corto.png), [past the zone](docs/capturas/drift/3-pasado.png), [summary and bests](docs/capturas/drift/4-resumen.png), [spin warning](docs/capturas/drift/5-trompo.png), [grip snap](docs/capturas/drift/6-latigazo.png) (all with the Forza demo, `--demo-forza`) and [a real FH6 capture played back](docs/capturas/drift/0-fh6-real.png) (`--reproducir-forza`; that capture drives straight, so 0°).
+
+- **Drift angle**, big in the centre, with a half-circle gauge: grey under the good zone, **green in the good zone** (25–50° by default), **red past it**. The white mark is the car's nose compared with where it is going.
+- **Countersteer** bar under the number: the **white** mark is your wheel, the **green** box is the ideal for this angle. The space between them turns **amber when you are short** of countersteer and **blue when you are past it**.
+- **Throttle** (left, green) and **handbrake** (right, red) bars. AC has no handbrake in its shared memory: that bar stays dim.
+- **Rear tyres** (left and right of the little car): how much each one slides. Grey = grip, amber = at the limit, orange = sliding. When they **grip again all of a sudden** while you are still sideways, they flash **cyan** with a cyan frame around the screen: the car is about to snap back.
+- **Spin warning**: the whole screen flashes **red** (and the phone vibrates) when the car rotates faster than your countersteer can catch.
+- **After each drift**: the card on the right shows its **peak angle**, **duration** and a **green tick if it was clean** (no spin warning, no grip snap, not past the good zone) or a **red cross**. While drifting it shows the drift going on. Below, the best clean drift of the **session** (since the page was opened) and of **today** (kept on the phone until midnight), as peak angle · duration. A purple frame means the last one was a new best.
+
+**Settings → Drift** (per phone): the good zone (from–to, in degrees), the car's **steering lock** in degrees (Forza does not send it; 45° is a fair default, drift builds go to 60° or more) and *Reset session*. The screen can be turned off per phone like any other (*Settings → Screens → Drift*): the PC then stops sending its data to that phone.
+
+How it is worked out (simple rules, so you know what you are looking at):
+
+- **Angle** = `atan2(lateral, forward)` of the car's velocity in its own axes (Forza `VelocityX/Z`, AC `localVelocity`), in degrees. Under **20 km/h** it is 0 (standing or parking the velocity points anywhere; 3 km/h of hysteresis so it does not flicker), and it is smoothed with an 80 ms time constant. Both in `simdash.json` → `"drift"`.
+- **Ideal countersteer** = the front wheels pointing where the car is going, i.e. a steering angle equal to the drift angle: `angle ÷ steering lock` of the wheel. Within ±8 % of the wheel counts as right.
+- **Spin**: the part of the yaw rate that does not come from following the curve is exactly how fast the drift angle grows. Once in the good zone (or past it), if the angle keeps growing faster than **45°/s** for 150 ms with the wheel already at the ideal countersteer (or at full lock) and yaw above 30°/s, more countersteer will not catch it. It also warns when the angle grows faster than 140°/s whatever you do, or passes 100°.
+- **Grip snap**: still sideways (≥ 10°), a rear tyre that was sliding (Forza combined slip ≥ 1) grips again (≤ 0.45) within 350 ms. Without per-wheel slip (older AC), the angle collapsing faster than 120°/s counts instead.
+- A drift starts at 10°, ends after 350 ms under 6° (or under the speed threshold), and counts if it lasted half a second and reached 15°.
+
+```jsonc
+"drift": { "activo": true, "velocidadMinKmh": 20, "suavizadoMs": 80 }
+```
+
+- `"activo"`: `false` = the PC does not work out or send the Drift data at all.
+- `"velocidadMinKmh"`: under this speed the angle is 0.
+- `"suavizadoMs"`: smoothing of the angle (0 = none). More = steadier but later.
+
+**Assetto Corsa**: the screen works with the same data (`localVelocity`, `localAngularVel`, `steerAngle` and, in AC versions that publish it, each tyre's `slipAngle`, shown as 1 = 8°). Not checked yet against a real AC session: if the countersteer or the angle reads backwards in AC, report it (car, AC/CSP version and which way it reads).
 
 ### Buttons
 
@@ -290,7 +326,7 @@ The last screen: a big **OBS clip**, **Record/Stop** with the time, **Replay buf
 
 ### Settings (⚙)
 
-**Language** (English, Español, Deutsch, Français), pressure in bar or psi, vibration, keep screen on, the theme (and a button to change it), the [button layout](#button-layouts), whether this phone is paired, which **screens** it shows (see [Pairing and security](#pairing-and-security)), CSP app status and how to install the web page as an app.
+**Language** (English, Español, Deutsch, Français), pressure in bar or psi, vibration, keep screen on, the theme (and a button to change it), the [button layout](#button-layouts), the [Drift](#drift) good zone and steering lock, whether this phone is paired, which **screens** it shows (see [Pairing and security](#pairing-and-security)), CSP app status and how to install the web page as an app.
 
 ![Settings in Spanish](docs/capturas/idiomas/es-ajustes.png)
 
@@ -539,7 +575,7 @@ How it is protected:
 
 **Seeing and forgetting phones**: `simdash --dispositivos` lists them (id, name such as "Android · Chrome", when it was paired and last seen). `simdash --olvidar <id>` forgets one, `simdash --olvidar todos` forgets all of them. It works with simdash open: the change applies at once and that phone goes back to view only. The `/qr` page opened on the PC lists them too, with a **Forget** button.
 
-**Screens per phone**: once paired, each phone can turn off screens it does not use in *Settings → Screens* (Drive, Buttons, Music, Mirror, OBS). It is saved on the PC for that phone. A screen that is off is not just hidden: the PC stops sending its data to that phone and refuses its commands (with the mirror off, not a single frame is sent).
+**Screens per phone**: once paired, each phone can turn off screens it does not use in *Settings → Screens* (Drive, Drift, Buttons, Music, Mirror, OBS). It is saved on the PC for that phone. A screen that is off is not just hidden: the PC stops sending its data to that phone and refuses its commands (with the mirror off, not a single frame is sent).
 
 **Turning pairing off** (any device on the network can use everything, as in older versions): `"emparejamiento": false` in `simdash.json`. Not recommended.
 
@@ -649,17 +685,20 @@ dotnet run --project src/SimDash -f net10.0 -- --demo --puerto 18080 --web "$PWD
 dotnet run --project src/SimDash -f net10.0 -- --demo-rotar 20 --puerto 18080
 # Forza demo: the same car, sent through the Forza Data Out reader (no telltales, fuel in %, class/PI/handbrake)
 dotnet run --project src/SimDash -f net10.0 -- --demo-forza --puerto 18080
+# A real Forza dump played back in a loop (simdash --volcar-forza makes them; the test one drives straight)
+dotnet run --project src/SimDash -f net10.0 -- --reproducir-forza "$PWD/tests/SimDash.Tests/Fixtures/fh6-gamepass-324.bin" --puerto 18081
 
 # Tests: shared-memory structs against hand-made dumps, keys and scancodes, actions, delta, consumption, config,
 # brand/car detection with Kunos and mod ids, theme priority and pinned themes, languages and the new theme fields,
 # Forza Data Out packets built by hand (324/331/311/232 bytes and unknown lengths), every field against a real FH6 capture,
 # the sample dump and forwarding, UDP on loopback and the AC/Forza choice
 dotnet test
-# Web language tests (language choice, English fallback) with Node
+# Web tests with Node: languages, button layouts and the Drift screen logic (zones, countersteer, spin, snaps, bests)
 cd tools && npm test
 
 # Screenshots in Chromium (no GPU; on Windows it uses Edge, or CHROMIUM=path) at landscape phone size, against the demo:
-# every screen in English, one each in Spanish/German/French (docs/capturas/idiomas), the QR page and every theme
+# every screen in English, one each in Spanish/German/French (docs/capturas/idiomas), the QR page and every theme.
+# SHOTS=drift with DRIFT=http://localhost:18081 (a simdash --demo-forza or --reproducir-forza): docs/capturas/drift
 cd tools && npm install && node capturas.mjs http://localhost:18080
 
 # The Windows exe (from Linux)

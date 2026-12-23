@@ -63,6 +63,9 @@
     <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2.4"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.5l2.8 6.2 6.7.7-5 4.5 1.4 6.6L12 17.1l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.83V5l12-2v12.5a3 3 0 1 1-2-2.83V6.4L9 7.9z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M3.5 12.5l5.5 5.5L20.5 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></symbol>
+    <symbol id="i-car-top" viewBox="0 0 24 40"><path d="M6 3h12l3 6v26l-3 3H6l-3-3V9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M6.5 13h11l-1.5 5h-8zM7.5 30h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
 
@@ -181,6 +184,51 @@
       </div>
     </section>
 
+    <!-- ======================= DRIFT ======================= -->
+    <section class="screen" id="drift" data-tab="tab.drift">
+      <div class="drift z-none" id="driftBox">
+        <div class="dr-pedal thr" data-i18n-title="drift.thr"><div class="dr-pbar"><i id="drThr"></i></div><small data-i18n="drift.thrShort">GAS</small></div>
+        <div class="dr-main">
+          <svg class="dr-gauge" viewBox="0 0 200 112" aria-hidden="true">
+            <path class="dr-arc-bg" d="M15 100 A85 85 0 0 1 185 100"/>
+            <path class="dr-arc low" id="drLowL"/><path class="dr-arc low" id="drLowR"/>
+            <path class="dr-arc good" id="drGoodL"/><path class="dr-arc good" id="drGoodR"/>
+            <path class="dr-arc over" id="drOverL"/><path class="dr-arc over" id="drOverR"/>
+            <path class="dr-arc-val" id="drArcVal"/>
+            <g id="drTicks"></g>
+            <line class="dr-needle" id="drNeedle" x1="100" y1="44" x2="100" y2="4"/>
+          </svg>
+          <div class="dr-angle"><b id="drAngle">0</b><i>°</i></div>
+          <div class="dr-steer" data-i18n-title="drift.steer">
+            <div class="dr-track"><i class="dr-gap" id="drGap"></i><i class="dr-ideal" id="drIdeal"></i><i class="dr-wheel" id="drWheel"></i><i class="dr-center"></i></div>
+          </div>
+        </div>
+        <div class="dr-side">
+          <div class="dr-card" id="drLast">
+            <div class="dr-res"><b id="drLastMax">—</b><span id="drLastDur"></span></div>
+            <svg class="dr-flag" id="drLastFlag"><use href="#i-check"/></svg>
+          </div>
+          <div class="dr-best">
+            <div><small data-i18n="drift.session">SESSION</small><b id="drBestS">—</b></div>
+            <div><small data-i18n="drift.today">TODAY</small><b id="drBestD">—</b></div>
+          </div>
+          <div class="dr-tyres" data-i18n-title="drift.rear">
+            <div class="dr-tyre" id="drRL"><i></i></div>
+            <svg class="dr-car"><use href="#i-car-top"/></svg>
+            <div class="dr-tyre" id="drRR"><i></i></div>
+          </div>
+        </div>
+        <div class="dr-pedal hbk" data-i18n-title="drift.hbk"><div class="dr-pbar"><i id="drHbk"></i></div><small data-i18n="drift.hbkShort">HB</small></div>
+      </div>
+      <div class="offline" id="driftOff">
+        <div class="offline-card">
+          <div class="scan"><i></i></div>
+          <b id="driftOffTitle"></b>
+          <span id="driftOffText"></span>
+        </div>
+      </div>
+    </section>
+
     <!-- ======================= BUTTONS / BOTONERA ======================= -->
     <section class="screen" id="buttons" data-tab="tab.buttons">
       <div class="pair-banner" id="pairBanner"><span data-i18n="pair.banner">View only: pair this phone to use the buttons</span><button class="hud-btn primary" id="btnPairBanner" data-i18n="pair.go">Pair</button></div>
@@ -270,6 +318,8 @@
       <label class="row"><span data-i18n="settings.wake">Keep the screen on</span><input type="checkbox" class="toggle" id="optWake" checked></label>
       <div class="row"><span><span data-i18n="settings.theme">Theme</span> <b id="settingsTheme">—</b></span><button class="hud-btn" id="btnOpenThemes" data-i18n="settings.change">Change</button></div>
       <div class="row" id="layoutRow"><span data-i18n="settings.layout">Button layout</span><div class="seg" id="layoutPick"></div></div>
+      <div class="row" id="driftRow"><span data-i18n="drift.zone">Drift: good zone</span><span class="num-pick"><input type="number" id="optDriftMin" inputmode="numeric" min="5" max="85" step="1" data-i18n-aria="drift.zoneMin"><b>–</b><input type="number" id="optDriftMax" inputmode="numeric" min="10" max="120" step="1" data-i18n-aria="drift.zoneMax"><b>°</b></span></div>
+      <div class="row" id="driftLockRow"><span data-i18n="drift.lock">Drift: steering lock</span><span class="num-pick"><input type="number" id="optDriftLock" inputmode="numeric" min="10" max="90" step="1" data-i18n-aria="drift.lock"><b>°</b><button class="hud-btn" id="btnDriftReset" data-i18n="drift.reset">Reset session best</button></span></div>
       <div class="row" id="pairRow" hidden><span><span data-i18n="pair.device">This phone</span> <b id="pairState">—</b></span><button class="hud-btn" id="btnPairSettings" data-i18n="pair.go">Pair</button></div>
       <div class="row" id="modulesRow" hidden><span data-i18n="module.title">Screens</span><div class="seg" id="modules" hidden></div></div>
       <div class="install" id="installInfo"></div>
@@ -318,6 +368,7 @@
 
 <script src="i18n.js"></script>
 <script src="botonera.js"></script>
+<script src="drift.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

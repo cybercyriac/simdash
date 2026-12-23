@@ -1,5 +1,6 @@
 {
   "tab.drive": "Fahren",
+  "tab.drift": "Drift",
   "tab.buttons": "Tasten",
   "tab.music": "Musik",
   "tab.mirror": "Spiegel",
@@ -146,6 +147,7 @@
   "pair.mirror": "Koppel dieses Handy, um den Spiegel zu sehen (hier tippen)",
   "module.title": "Bildschirme",
   "module.conduccion": "Fahren",
+  "module.drift": "Drift",
   "module.botonera": "Tasten",
   "module.musica": "Musik",
   "module.retrovisor": "Spiegel",
@@ -273,5 +275,21 @@
   "unit.hp": "PS",
   "unit.kw": "kW",
   "tt.steer": "Lenkung und Kupplung",
-  "forza.noPressure": "Forza sendet keinen Reifendruck: unter jeder Temperatur steht stattdessen der Schlupf des Reifens (0 = Grip, 1 = am Limit) und daneben der Federweg"
+  "forza.noPressure": "Forza sendet keinen Reifendruck: unter jeder Temperatur steht stattdessen der Schlupf des Reifens (0 = Grip, 1 = am Limit) und daneben der Federweg",
+  "drift.thr": "Gas",
+  "drift.thrShort": "GAS",
+  "drift.hbk": "Handbremse",
+  "drift.hbkShort": "HB",
+  "drift.steer": "Gegenlenken: weiß = dein Lenkrad, grün = ideal für diesen Winkel",
+  "drift.rear": "Hinterreifen: Schlupf (links, rechts)",
+  "drift.session": "Sitzung",
+  "drift.today": "Heute",
+  "drift.zone": "Drift: guter Bereich",
+  "drift.zoneMin": "Von (Grad)",
+  "drift.zoneMax": "Bis (Grad)",
+  "drift.lock": "Drift: Lenkeinschlag",
+  "drift.reset": "Sitzung zurücksetzen",
+  "drift.resetDone": "Sitzungsbestwert gelöscht",
+  "drift.offTitle": "Keine Drift-Daten",
+  "drift.offText": "Der PC sendet den Drift-Bildschirm nicht. Prüfe \"drift\" → \"activo\" in simdash.json."
 }
