@@ -32,7 +32,7 @@ Hecho para **AC clásico + Content Manager + Custom Shaders Patch (CSP)**, pensa
 ¿Nunca has hecho nada de esto? La [guía de instalación en Windows](docs/windows-setup.es.md) va paso a paso (descarga y hash, SmartScreen, firewall, red, certificado en Android e iPhone, app de CSP, teclas en Content Manager con volante, OBS, arrancar con Windows) y explica los problemas típicos.
 
 1. **Descarga** `simdash.exe` de la [última release](https://github.com/cybercyriac/simdash/releases/latest) y déjalo en una carpeta tuya, por ejemplo `C:\simdash\`. A su lado creará `simdash.json` (teclas y opciones) y `simdash-datos\` (su certificado HTTPS).
-   *Opcional, comprueba que es el bueno*: cada release pone el SHA-256 del exe. En PowerShell, `Get-FileHash .\simdash.exe` tiene que dar lo mismo. O no te fíes del exe y compílalo tú desde el tag de la release (mira [Para desarrollar](#para-desarrollar-sin-windows)).
+   *Opcional, comprueba que es el bueno*: cada release pone el SHA-256 del exe. En PowerShell, `Get-FileHash .\simdash.exe` tiene que dar lo mismo. Las releases posteriores a la v0.6.0 las compila GitHub Actions y llevan una atestación de procedencia firmada: mira [Verificar la descarga](#verificar-la-descarga). O no te fíes del exe y compílalo tú desde el tag de la release (mira [Para desarrollar](#para-desarrollar-sin-windows)).
 2. **Ábrelo** con doble clic. Como el exe no está firmado, Windows SmartScreen puede decir «Windows protegió su PC»: *Más información → Ejecutar de todas formas*.
 3. **Firewall**: la primera vez, Windows pregunta si deja a simdash usar la red. Marca **solo «Redes privadas»** y acepta.
    - Si no te lo preguntó o el móvil no conecta, abre una consola en la carpeta y ejecuta `simdash --firewall`. Pide permiso de administrador y crea **una** regla: *entrada, TCP, puertos 8080 y 8443, solo perfil privado, solo para este simdash.exe*. No abre nada en redes públicas ni para otros programas. Para quitarla: `netsh advfirewall firewall delete rule name="simdash"`.
@@ -46,6 +46,16 @@ Hecho para **AC clásico + Content Manager + Custom Shaders Patch (CSP)**, pensa
 La consola de simdash va contando lo que pasa: AC conectado, coche y pista, móviles conectados, app de CSP detectada…
 
 > **Importante:** las teclas van a la **ventana activa**. AC tiene que estar en primer plano (que es lo normal mientras conduces). Si haces clic en la consola de simdash o en otra ventana, los botones pulsarán allí.
+
+### Verificar la descarga
+
+La atestación demuestra que ese `simdash.exe` exacto lo compiló el [workflow de release](.github/workflows/release.yml) de este repositorio a partir de su código público, y no el PC de alguien. Las releases hasta la v0.6.0 se compilaron a mano y no la tienen. Con la [CLI de GitHub](https://cli.github.com) instalada y la sesión iniciada (`gh auth login`), en la carpeta del exe:
+
+```sh
+gh attestation verify simdash.exe --repo cybercyriac/simdash
+```
+
+Tiene que decir `Verification succeeded!`. Si falla, no abras el exe: descárgalo otra vez de la página de releases y, si sigue fallando, avisa (mira [SECURITY.md](SECURITY.md)). La atestación dice de dónde sale el exe; no es una firma de Windows, así que SmartScreen puede seguir avisando.
 
 ## La app de CSP (testigos de luces e intermitentes)
 
@@ -671,6 +681,8 @@ Lo que no se ha podido probar sin Windows, en el orden en que conviene hacerlo:
 10. Opcional: certificado HTTPS e instalar como app; mando virtual con ViGEmBus.
 
 ## Para desarrollar (sin Windows)
+
+¿Quieres contribuir? Empieza por [CONTRIBUTING.es.md](CONTRIBUTING.es.md).
 
 Requiere el SDK de .NET 10 (en Windows también vale; si lo instalaste con `dotnet-install` en tu usuario, pon `DOTNET_ROOT` apuntando ahí).
 
