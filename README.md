@@ -218,18 +218,22 @@ Switch screens by **swiping** sideways or tapping the **tabs** at the top (01 Dr
 
 ### Drift
 
-Made for a glance while you drive, Forza Horizon 6 first: big numbers and colours, nothing to read.
+Made for a glance while you drive, Forza Horizon 6 first: big numbers and colours, nothing to read. Same look as Drive (panels with cut corners, the theme's colours and numbers), in landscape and **upright** (phone standing next to the wheel).
 
 ![Drift screen](docs/capturas/drift/1-drift.png)
 
-More: [short of countersteer](docs/capturas/drift/2-corto.png), [past the zone](docs/capturas/drift/3-pasado.png), [summary and bests](docs/capturas/drift/4-resumen.png), [spin warning](docs/capturas/drift/5-trompo.png), [grip snap](docs/capturas/drift/6-latigazo.png) (all with the Forza demo, `--demo-forza`) and [a real FH6 capture played back](docs/capturas/drift/0-fh6-real.png) (`--reproducir-forza`; that capture drives straight, so 0°).
+| Upright | Summary, upright | Spin, upright |
+|---|---|---|
+| ![Drift upright](docs/capturas/drift/1-drift-v.png) | ![Summary upright](docs/capturas/drift/4-resumen-v.png) | ![Spin upright](docs/capturas/drift/5-trompo-v.png) |
 
-- **Drift angle**, big in the centre, with a half-circle gauge: grey under the good zone, **green in the good zone** (25–50° by default), **red past it**. The white mark is the car's nose compared with where it is going.
-- **Countersteer** bar under the number: the **white** mark is your wheel, the **green** box is the ideal for this angle. The space between them turns **amber when you are short** of countersteer and **blue when you are past it**.
-- **Throttle** (left, green) and **handbrake** (right, red) bars. AC has no handbrake in its shared memory: that bar stays dim.
-- **Rear tyres** (left and right of the little car): how much each one slides. Grey = grip, amber = at the limit, orange = sliding. When they **grip again all of a sudden** while you are still sideways, they flash **cyan** with a cyan frame around the screen: the car is about to snap back.
+More: [short of countersteer](docs/capturas/drift/2-corto.png), [past the zone](docs/capturas/drift/3-pasado.png), [summary and bests](docs/capturas/drift/4-resumen.png), [spin warning](docs/capturas/drift/5-trompo.png), [grip snap](docs/capturas/drift/6-latigazo.png) (all with the Forza demo, `--demo-forza`) and [a real FH6 capture played back](docs/capturas/drift/0-fh6-real.png) (`--reproducir-forza`; that capture drives straight, so 0°). The screen before this redesign (0.6.0) is in [docs/capturas/drift/antes](docs/capturas/drift/antes).
+
+- **Drift angle**, big in the centre, with a half-circle gauge of segments like the rev counter: the bands are tinted (dark under the good zone, **green in the good zone**, 25–50° by default, **red past it**) and light up from 0° to the current angle in the colour of the zone you are in. The white mark is the car's nose compared with where it is going; under the number, the good zone.
+- **Countersteer**, the bar in the bottom strip: the **white** mark is your wheel, the **green** box is the ideal for this angle. The space between them turns **amber when you are short** of countersteer and **blue when you are past it**.
+- **Throttle** (green) and **handbrake** (red), segmented bars like the fuel bar, under the rear tyres. AC has no handbrake in its shared memory: that bar stays dim.
+- **Rear tyres** (panel on the left, the Tyres tiles round the little car): how much each one slides (1.0 = at the limit). Grey = grip, amber = at the limit, the theme's accent colour (orange by default) = sliding. When they **grip again all of a sudden** while you are still sideways, they flash **cyan** with a cyan frame around the screen: the car is about to snap back.
 - **Spin warning**: the whole screen flashes **red** (and the phone vibrates) when the car rotates faster than your countersteer can catch.
-- **After each drift**: the card on the right shows its **peak angle**, **duration** and a **green tick if it was clean** (no spin warning, no grip snap, not past the good zone) or a **red cross**. While drifting it shows the drift going on. Below, the best clean drift of the **session** (since the page was opened) and of **today** (kept on the phone until midnight), as peak angle · duration. A purple frame means the last one was a new best.
+- **After each drift**: *Last drift* on the right shows its **peak angle**, **duration** and a **green tick if it was clean** (no spin warning, no grip snap, not past the good zone) or a **red cross**, with a 0–90° bar that marks the good zone. While drifting it shows the drift going on. Below, under *Best*, the best clean drift of the **session** (since the page was opened) and of **today** (kept on the phone until midnight), as peak angle · duration, in purple like the best lap. A purple number and *New best* mean the last one was a new best.
 
 **Settings → Drift** (per phone): the good zone (from–to, in degrees), the car's **steering lock** in degrees (Forza does not send it; 45° is a fair default, drift builds go to 60° or more) and *Reset session*. The screen can be turned off per phone like any other (*Settings → Screens → Drift*): the PC then stops sending its data to that phone.
 
@@ -266,7 +270,7 @@ At the top of the button screen you still see gear and speed.
 - **Left-hand**: Wheel mirrored, with the fixed zone on the other side.
 - **Compact**: every group at once, each in its zone, smaller buttons. Nothing to switch.
 
-All of them fit the screen without scrolling. The Wheel, Left-hand and Compact layouts also work **upright** (phone standing next to the wheel): the button screen follows the phone's rotation, while the other screens still ask you to turn it sideways. Classic stays landscape as before.
+All of them fit the screen without scrolling. The Wheel, Left-hand and Compact layouts also work **upright** (phone standing next to the wheel): the button screen (and [Drift](#drift)) follows the phone's rotation, while the other screens still ask you to turn it sideways. Classic stays landscape as before (and, in full screen or installed as an app, it locks the phone in landscape, Drift included).
 
 For the wheel: icons wherever possible, white on near-black, a margin round the edges so a finger resting on the phone's edge presses nothing, vibration when pressing and a short flash when the tap is sent. Without pairing the buttons are shown dimmed and do nothing, as always.
 

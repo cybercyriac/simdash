@@ -218,18 +218,22 @@ Se cambia de pantalla **deslizando** a los lados o tocando las **pestañas** de 
 
 ### Drift
 
-Pensada para mirarla de reojo conduciendo, primero en Forza Horizon 6: números grandes y colores, nada que leer.
+Pensada para mirarla de reojo conduciendo, primero en Forza Horizon 6: números grandes y colores, nada que leer. Con el mismo aspecto que Conducción (paneles con esquinas cortadas, los colores y números del tema), en horizontal y **en vertical** (el móvil de pie junto al volante).
 
 ![Pantalla Drift](docs/capturas/drift/1-drift.png)
 
-Más: [corto de contravolante](docs/capturas/drift/2-corto.png), [pasado de la zona](docs/capturas/drift/3-pasado.png), [resumen y mejores](docs/capturas/drift/4-resumen.png), [aviso de trompo](docs/capturas/drift/5-trompo.png), [latigazo](docs/capturas/drift/6-latigazo.png) (todas con la demo de Forza, `--demo-forza`) y [una captura real de FH6 reproducida](docs/capturas/drift/0-fh6-real.png) (`--reproducir-forza`; esa captura va en recta, así que 0°).
+| En vertical | Resumen, en vertical | Trompo, en vertical |
+|---|---|---|
+| ![Drift en vertical](docs/capturas/drift/1-drift-v.png) | ![Resumen en vertical](docs/capturas/drift/4-resumen-v.png) | ![Trompo en vertical](docs/capturas/drift/5-trompo-v.png) |
 
-- **Ángulo de derrape**, grande en el centro, con un medidor en semicírculo: gris por debajo de la zona buena, **verde en la zona buena** (25–50° por defecto), **rojo al pasarse**. La marca blanca es el morro del coche respecto a hacia dónde va.
-- **Contravolante**, la barra bajo el número: la marca **blanca** es tu volante y el recuadro **verde**, el ideal para ese ángulo. El hueco entre los dos se pone **ámbar si vas corto** de contravolante y **azul si te pasas**.
-- Barras de **acelerador** (izquierda, verde) y **freno de mano** (derecha, roja). AC no tiene freno de mano en su memoria compartida: esa barra queda apagada.
-- **Ruedas traseras** (a los lados del cochecito): cuánto desliza cada una. Gris = agarre, ámbar = al límite, naranja = deslizando. Cuando **recuperan el agarre de golpe** sin haber salido del derrape, parpadean en **cian** con un marco cian alrededor de la pantalla: el coche va a dar el latigazo.
+Más: [corto de contravolante](docs/capturas/drift/2-corto.png), [pasado de la zona](docs/capturas/drift/3-pasado.png), [resumen y mejores](docs/capturas/drift/4-resumen.png), [aviso de trompo](docs/capturas/drift/5-trompo.png), [latigazo](docs/capturas/drift/6-latigazo.png) (todas con la demo de Forza, `--demo-forza`) y [una captura real de FH6 reproducida](docs/capturas/drift/0-fh6-real.png) (`--reproducir-forza`; esa captura va en recta, así que 0°). La pantalla de antes de este rediseño (0.6.0) está en [docs/capturas/drift/antes](docs/capturas/drift/antes).
+
+- **Ángulo de derrape**, grande en el centro, con un medidor en semicírculo de segmentos como el cuentarrevoluciones: las bandas van teñidas (oscuro por debajo de la zona buena, **verde en la zona buena**, 25–50° por defecto, **rojo al pasarse**) y se encienden de 0° hasta el ángulo actual con el color de la zona en la que estás. La marca blanca es el morro del coche respecto a hacia dónde va; bajo el número, la zona buena.
+- **Contravolante**, la barra de la franja de abajo: la marca **blanca** es tu volante y el recuadro **verde**, el ideal para ese ángulo. El hueco entre los dos se pone **ámbar si vas corto** de contravolante y **azul si te pasas**.
+- **Acelerador** (verde) y **freno de mano** (rojo), barras segmentadas como la de gasolina, bajo las traseras. AC no tiene freno de mano en su memoria compartida: esa barra queda apagada.
+- **Ruedas traseras** (panel de la izquierda, las casillas de Neumáticos alrededor del cochecito): cuánto desliza cada una (1,0 = al límite). Gris = agarre, ámbar = al límite, el color de acento del tema (naranja por defecto) = deslizando. Cuando **recuperan el agarre de golpe** sin haber salido del derrape, parpadean en **cian** con un marco cian alrededor de la pantalla: el coche va a dar el latigazo.
 - **Aviso de trompo**: toda la pantalla parpadea en **rojo** (y el móvil vibra) cuando el coche gira más deprisa de lo que tu contravolante puede corregir.
-- **Al acabar cada derrape**: la tarjeta de la derecha enseña su **ángulo máximo**, la **duración** y una **marca verde si ha sido limpio** (sin aviso de trompo, sin latigazo y sin pasarse de la zona buena) o una **cruz roja**. Mientras derrapas enseña el que va. Debajo, el mejor derrape limpio de la **sesión** (desde que se abrió la página) y de **hoy** (se guarda en el móvil hasta medianoche), como ángulo máximo · duración. Un marco morado: el último ha sido mejor marca.
+- **Al acabar cada derrape**: *Último derrape*, a la derecha, enseña su **ángulo máximo**, la **duración** y una **marca verde si ha sido limpio** (sin aviso de trompo, sin latigazo y sin pasarse de la zona buena) o una **cruz roja**, con una barra de 0–90° que marca la zona buena. Mientras derrapas enseña el que va. Debajo, en *Mejor*, el mejor derrape limpio de la **sesión** (desde que se abrió la página) y de **hoy** (se guarda en el móvil hasta medianoche), como ángulo máximo · duración, en morado como la mejor vuelta. El número en morado y *Nuevo mejor*: el último ha sido mejor marca.
 
 **Ajustes → Drift** (por móvil): la zona buena (desde–hasta, en grados), el **bloqueo de dirección** del coche en grados (Forza no lo manda; 45° vale para empezar, los coches de drift llegan a 60° o más) y *Reiniciar sesión*. La pantalla se puede apagar por móvil como las demás (*Ajustes → Pantallas → Drift*): el PC deja de mandarle sus datos.
 
@@ -266,7 +270,7 @@ Arriba, mientras estás en la botonera, sigues viendo marcha y velocidad.
 - **Zurdo**: el Volante en espejo, con la zona fija al otro lado.
 - **Compacto**: todos los grupos a la vez, cada uno en su zona, con botones más pequeños. Nada que cambiar.
 
-Todos caben en la pantalla sin hacer scroll. Volante, Zurdo y Compacto también funcionan **en vertical** (el móvil de pie junto al volante): la botonera sigue el giro del móvil y las demás pantallas siguen pidiendo ponerlo en horizontal. El Clásico sigue en horizontal, como siempre.
+Todos caben en la pantalla sin hacer scroll. Volante, Zurdo y Compacto también funcionan **en vertical** (el móvil de pie junto al volante): la botonera (y [Drift](#drift)) sigue el giro del móvil y las demás pantallas siguen pidiendo ponerlo en horizontal. El Clásico sigue en horizontal, como siempre (y, a pantalla completa o instalada como app, bloquea el móvil en horizontal, Drift incluida).
 
 Para el volante: iconos siempre que se puede, blanco sobre casi negro, un margen alrededor para que un dedo apoyado en el borde del móvil no pulse nada, vibración al apretar y un destello corto cuando sale el toque. Sin emparejar, los botones salen apagados y no hacen nada, como siempre.
 
