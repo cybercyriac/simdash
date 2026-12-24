@@ -32,7 +32,7 @@ Built for **classic AC + Content Manager + Custom Shaders Patch (CSP)**, with **
 New to all this? The [Windows setup guide](docs/windows-setup.md) goes through every step (download and hash, SmartScreen, firewall, network, certificate on Android and iPhone, CSP app, Content Manager keys with a wheel, OBS, start with Windows) and the common problems.
 
 1. **Download** `simdash.exe` from the [latest release](https://github.com/cybercyriac/simdash/releases/latest) and put it in a folder of your own, for example `C:\simdash\`. Next to it, it creates `simdash.json` (keys and options) and `simdash-datos\` (its HTTPS certificate).
-   *Optional, check it is the real one*: each release lists the exe's SHA-256. In PowerShell, `Get-FileHash .\simdash.exe` must print the same. Or don't trust the exe at all and build it yourself from the release tag (see [Development](#development-without-windows)).
+   *Optional, check it is the real one*: each release lists the exe's SHA-256. In PowerShell, `Get-FileHash .\simdash.exe` must print the same. Releases after v0.6.0 are built by GitHub Actions and carry a signed provenance attestation: see [Verifying the download](#verifying-the-download). Or don't trust the exe at all and build it yourself from the release tag (see [Development](#development-without-windows)).
 2. **Open it** with a double click. The exe is not signed, so Windows SmartScreen may say "Windows protected your PC": *More info → Run anyway*.
 3. **Firewall**: the first time, Windows asks whether simdash may use the network. Tick **only "Private networks"** and accept.
    - If it did not ask, or the phone cannot connect, open a console in the folder and run `simdash --firewall`. It asks for admin rights and creates **one** rule: *inbound, TCP, ports 8080 and 8443, private profile only, only for this simdash.exe*. Nothing is opened on public networks or for other programs. To remove it: `netsh advfirewall firewall delete rule name="simdash"`.
@@ -46,6 +46,16 @@ New to all this? The [Windows setup guide](docs/windows-setup.md) goes through e
 The simdash console logs what is going on: AC connected, car and track, phones connected, CSP app detected…
 
 > **Important:** keys go to the **active window**. AC has to be in the foreground (which it normally is while you drive). If you click on the simdash console or another window, the buttons will press keys there.
+
+### Verifying the download
+
+The attestation proves that this exact `simdash.exe` was built by this repository's [Release workflow](.github/workflows/release.yml) from its public code, and not on someone's PC. Releases up to v0.6.0 were built by hand and do not have one. With the [GitHub CLI](https://cli.github.com) installed and signed in (`gh auth login`), in the folder of the exe:
+
+```sh
+gh attestation verify simdash.exe --repo cybercyriac/simdash
+```
+
+It must say `Verification succeeded!`. If it fails, do not open the exe: download it again from the releases page and, if it still fails, report it (see [SECURITY.md](SECURITY.md)). The attestation says where the exe comes from; it is not a Windows signature, so SmartScreen may still warn.
 
 ## The CSP app (light and indicator telltales)
 
@@ -671,6 +681,8 @@ What could not be tested without Windows, in the order it makes sense to do it:
 10. Optional: HTTPS certificate and installing as an app; virtual gamepad with ViGEmBus.
 
 ## Development (without Windows)
+
+Want to contribute? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Requires the .NET 10 SDK (Windows works too; if you installed it with `dotnet-install` in your user folder, point `DOTNET_ROOT` there).
 

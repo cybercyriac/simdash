@@ -1,0 +1,89 @@
+name: Release
+
+# Pushing a v* tag builds simdash.exe, attests where it was built and publishes it with its SHA-256.
+# If the release already exists (made by hand), its exe is replaced by the one built here, because only that one
+# can be attested, and the hash in the notes is updated. The rest of the notes is left alone.
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  build:
+    name: Build simdash.exe
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: dotnet publish
+        run: dotnet publish src/SimDash -f net10.0-windows10.0.22621.0 -r win-x64 -c Release -o artifacts/win-x64
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simdash-exe
+          path: artifacts/win-x64/simdash.exe
+          if-no-files-found: error
+
+  # Separate job: the build runs third-party code (NuGet), so it never gets the write permissions.
+  publish:
+    name: Attest and publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: simdash-exe
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: simdash.exe
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          hash=$(sha256sum simdash.exe | cut -d' ' -f1)
+          printf '## SHA-256\n\n```\n%s  simdash.exe\n```\n\nBuilt by GitHub Actions. To check it: `gh attestation verify simdash.exe --repo %s`\n' \
+            "$hash" "$GH_REPO" > section.md
+
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            flags=()
+            # v1.0.0-beta and the like must not become the "latest" release.
+            if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+            if gh release create "$TAG" simdash.exe --verify-tag --title "simdash $TAG" \
+                 --generate-notes --notes-file section.md "${flags[@]}"; then
+              exit 0
+            fi
+            echo "::notice::Could not create the release; maybe it was just created by hand. Trying to update it."
+          fi
+
+          gh release view "$TAG" --json body --jq .body > notes.md
+          gh release upload "$TAG" simdash.exe --clobber
+
+          # Replace the hash on any "<sha256>  simdash.exe" line; add the section if there is none.
+          sed -E -i "s/\b[0-9a-fA-F]{64}([[:blank:]]+\*?simdash\.exe)/$hash\1/g" notes.md
+          if ! grep -q "$hash" notes.md; then
+            printf '\n' >> notes.md
+            cat section.md >> notes.md
+          fi
+          gh release edit "$TAG" --notes-file notes.md
